@@ -16,6 +16,8 @@ import (
 // agent_docs/SECURITY_CHECKLIST.md § S8.2). The dispatcher asks it before an
 // admin method runs; it holds the call, the desktop is shown what was asked
 // and by which device, and the call proceeds only on a yes. No answer is a no.
+// A browser's own call can also be answered by a step-up (AnswerSession): its
+// password and an authenticator code, checked while the call waits.
 //
 // Three rules it keeps:
 //
@@ -41,16 +43,22 @@ type remoteApproval struct {
 	reason    string
 	args      []json.RawMessage
 	requested time.Time
+	// session is the browser session that made the call, "" for a prompt
+	// that has none (the MCP bridge, a connector's consent). Only a step-up
+	// from that same session may answer it, so an entry without one can only
+	// be answered at the desktop.
+	session string
 	// answer is buffered, so Answer never waits on a caller that has already
 	// given up.
 	answer chan bool
 }
 
 const (
-	// remoteApprovalTimeout is how long a call waits for the desktop. Long
-	// enough to read what is being asked, shorter than the proxies in front of
-	// the listener are willing to hold a request open.
-	remoteApprovalTimeout = 60 * time.Second
+	// remoteApprovalTimeout is how long a call waits for the desktop or a
+	// step-up. Long enough to open an authenticator and type, under the 100 s
+	// after which Cloudflare closes a proxied request with no response
+	// (error 524).
+	remoteApprovalTimeout = 90 * time.Second
 	// remoteMaxApprovals bounds the prompts on screen across all devices.
 	remoteMaxApprovals = 4
 )
@@ -62,6 +70,7 @@ var (
 	ErrRemoteApprovalFull     = errors.New("too many requests are waiting on the desktop")
 	ErrRemoteApprovalGone     = errors.New("that request is no longer waiting")
 	ErrRemoteApprovalCanceled = errors.New("the request was withdrawn")
+	ErrStepUpNothingWaiting   = errors.New("nothing from this browser is waiting for approval")
 )
 
 func NewRemoteApprovals() *RemoteApprovals {
@@ -98,7 +107,7 @@ func (a *RemoteApprovals) Ask(ctx context.Context, req RemoteApprovalRequest) er
 		return err
 	}
 	entry := &remoteApproval{
-		id: id, device: req.Device, method: req.Method, reason: req.Reason, args: req.Args,
+		id: id, device: req.Device, method: req.Method, reason: req.Reason, args: req.Args, session: req.Session,
 		answer: make(chan bool, 1),
 	}
 	a.mu.Lock()
@@ -157,6 +166,39 @@ func (a *RemoteApprovals) Answer(id string, allow bool) error {
 	}
 	entry.answer <- allow
 	return nil
+}
+
+// AnswerSession is a browser's step-up: once verify passes it answers yes the
+// call waiting from that session, and returns that call's method. verify runs
+// without the lock, since it checks a password. A session with no waiting
+// call, or no session at all, is refused before verify runs, so a wrong code
+// is never counted against a call that is not there. If the desktop answered
+// while verify ran, the error is the one Answer gives.
+func (a *RemoteApprovals) AnswerSession(session string, verify func() error) (string, error) {
+	if session == "" {
+		return "", ErrStepUpNothingWaiting
+	}
+	var entry *remoteApproval
+	a.mu.Lock()
+	for _, p := range a.pending {
+		if p.session == session {
+			entry = p
+			break
+		}
+	}
+	a.mu.Unlock()
+	if entry == nil {
+		return "", ErrStepUpNothingWaiting
+	}
+	// The method travels with a refusal too, so the log line names what the
+	// failed step-up was for (§ S8.9).
+	if err := verify(); err != nil {
+		return entry.method, err
+	}
+	if err := a.Answer(entry.id, true); err != nil {
+		return entry.method, err
+	}
+	return entry.method, nil
 }
 
 // Pending lists the calls waiting on the desktop, oldest first, with their

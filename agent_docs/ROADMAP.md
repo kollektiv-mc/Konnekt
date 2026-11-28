@@ -324,6 +324,17 @@ under "Adding a tile" below is that cost, per tile.
   "remember this device". The log names the method and the device and never
   an argument. The desktop answers through `AnswerRemoteApproval`.
 
+- [x] **Authenticator approval of admin-tier calls** ([#529](../../issues/529),
+  [#530](../../issues/530), [#531](../../issues/531), [#532](../../issues/532)).
+  What is on disk: `remote_totp.go` (RFC 6238 over the standard library) and
+  `remote_stepup.go` (enrollment, the code check, backoff and lockout). The
+  call keeps waiting as above, now up to 90 seconds; a browser whose session
+  made it may answer it with `POST /api/stepup`, the password and a current
+  code, in parallel with the desktop. No challenge, grant or resend: the
+  waiting entry is the call. MCP calls and connector sign-ins carry no session,
+  so only the desktop answers them. No recovery codes: losing the phone falls
+  back to desktop approval, and the desktop removes the authenticator.
+
 - [x] **Phase 5 — Remote-mode adaptations** ([#47](../../issues/47)). The
   desktop's half: nine bound methods, all in `neverRemote`, over
   the password, the listener, the devices, the sessions and the answer to an

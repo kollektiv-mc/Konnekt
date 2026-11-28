@@ -345,13 +345,36 @@ Verify: find the test; add an unclassified method in a scratch branch and watch
 it fail.
 
 **S8.2 Nothing that amounts to code execution on the host is remote-callable
-without desktop approval.**
+without desktop approval or a step-up of password and authenticator code.**
 At minimum: `SaveServerConfig`, `InstallServer`, `UpdateLoader`,
 `WriteConfigFile`, `SaveAppSettings`, `DownloadAndInstallUpdate`,
 `ImportScheduleGraphJSON`, `SaveScheduleGraph`, and the native-host methods
 (`BrowseJarFile`, `BrowseDirectory`, `OpenDataDir`, `OpenBackupDir`,
 `OpenWorldFolder`).
 Verify: read the S8.1 allowlist.
+
+**S8.2a A step-up approves one call, the browser's own, and nothing else.**
+Holds when: `POST /api/stepup` answers only the waiting call that carries the
+asking browser's session ID (`RemoteApprovals.AnswerSession`), so a code never
+approves an MCP tool, a connector's sign-in, another browser's call or a call
+not yet made; step-up is off until an authenticator is enrolled and confirmed at
+the desktop, and every method that enrolls, removes or switches it is in
+`neverRemote`.
+Verify: the listener tests for another session's call, a call with no session,
+and `DangerWith` running with its own argument.
+
+**S8.2b A code is accepted once, and guessing switches step-up off.**
+Holds when: the last accepted time step is kept in `remote.json` and that step
+or any earlier one is refused; failed step-ups share the sign-in backoff keyed
+by device (§ S8.4); ten consecutive failures switch step-up off until the
+desktop switches it on; a wrong password and a wrong code give the same answer.
+Verify: `remote_stepup_test.go`'s replay, old-code, backoff and lockout tests.
+
+**S8.2c The authenticator secret is a credential and treated as one.**
+Holds when: it is 160 bits from `crypto/rand`, kept in its own owner-only file
+(`authenticator.secret`) and never in `remote.json` or `AppSettings`, returned
+once by `BeginAuthenticatorSetup` and never again, and never logged or emitted.
+Verify: the enrollment tests, and S2.1's grep over `remote_stepup.go`.
 
 **S8.3 The listener trusts nothing about where a request came from.**
 Holds when: it binds `127.0.0.1` only; every request, including the `/ws`

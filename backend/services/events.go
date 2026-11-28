@@ -102,4 +102,11 @@ const (
 	// sends to a browser (remote.go), so a phone cannot watch the desktop's
 	// prompts.
 	EventRemoteChanged = "remote:changed"
+
+	// EventRemoteStepUp tells the desktop that an admin call ran on a
+	// browser's password and authenticator code, or that step-up switched
+	// itself off after repeated failures (#531). The owner was by definition
+	// not at the desktop to see it. Payload models.RemoteStepUpEvent. In the
+	// "remote:" namespace, so it never reaches a browser.
+	EventRemoteStepUp = "remote:stepup"
 )

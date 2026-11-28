@@ -77,7 +77,7 @@ function pretty(arg: string): string {
  * has to beat an open modal, as EulaModal does (lib/layers.ts). Unlike every
  * other dialog a backdrop click or Escape does not close it: an unanswered
  * security prompt must not vanish by accident. A device request expires by
- * itself after five minutes and an approval is refused after one, so leaving
+ * itself after five minutes and an approval is refused after 90 seconds, so leaving
  * one alone is safe and is also an answer.
  *
  * The arguments of an approval are shown here and nowhere else: not logged,

@@ -7,7 +7,7 @@ import { RemoteBanner, RemoteSession } from './RemoteChrome'
 // The runtime is the remote half's whole world; a stand-in lets each test set
 // what the page knows and fire the subscription by hand.
 const mocks = vi.hoisted(() => ({
-  client: { device: '', waiting: [] } as RemoteClient,
+  client: { device: '', waiting: [], stepUp: null } as RemoteClient,
   watchers: new Set<() => void>(),
 }))
 
@@ -29,7 +29,7 @@ const setClient = (next: RemoteClient) =>
 afterEach(cleanup)
 
 beforeEach(() => {
-  mocks.client = { device: '', waiting: [] }
+  mocks.client = { device: '', waiting: [], stepUp: null }
   mocks.watchers.clear()
   vi.mocked(signOut).mockClear()
 })
@@ -44,6 +44,7 @@ describe('RemoteBanner', () => {
     mocks.client = {
       device: 'Pixel',
       waiting: ['SaveServerConfig', 'DeleteBackup', 'SaveServerConfig'],
+      stepUp: null,
     }
     render(<RemoteBanner />)
     const bar = screen.getByRole('status')
@@ -52,19 +53,31 @@ describe('RemoteBanner', () => {
     expect(screen.getByText('SaveServerConfig, DeleteBackup')).toBeTruthy()
   })
 
+  it('shortens the line while the code dialog is open', () => {
+    mocks.client = {
+      device: 'Pixel',
+      waiting: ['SaveServerConfig'],
+      stepUp: { method: 'SaveServerConfig' },
+    }
+    render(<RemoteBanner />)
+    const text = screen.getByRole('status').textContent ?? ''
+    expect(text).toContain('Waiting for approval')
+    expect(text).not.toContain('on the desktop')
+  })
+
   it('follows the subscription in and out', () => {
     render(<RemoteBanner />)
     expect(screen.queryByRole('status')).toBeNull()
-    setClient({ device: 'Pixel', waiting: ['SaveServerConfig'] })
+    setClient({ device: 'Pixel', waiting: ['SaveServerConfig'], stepUp: null })
     expect(screen.getByText('SaveServerConfig')).toBeTruthy()
-    setClient({ device: 'Pixel', waiting: [] })
+    setClient({ device: 'Pixel', waiting: [], stepUp: null })
     expect(screen.queryByRole('status')).toBeNull()
   })
 })
 
 describe('RemoteSession', () => {
   it('shows the device it is signed in as', () => {
-    mocks.client = { device: 'Pixel', waiting: [] }
+    mocks.client = { device: 'Pixel', waiting: [], stepUp: null }
     render(<RemoteSession />)
     expect(screen.getByText('Pixel')).toBeTruthy()
   })

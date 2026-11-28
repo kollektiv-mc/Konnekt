@@ -26,6 +26,10 @@ export function BanPlayer(arg1, arg2, arg3) {
   return window['go']['main']['App']['BanPlayer'](arg1, arg2, arg3);
 }
 
+export function BeginAuthenticatorSetup() {
+  return window['go']['main']['App']['BeginAuthenticatorSetup']();
+}
+
 export function BrowseDirectory() {
   return window['go']['main']['App']['BrowseDirectory']();
 }
@@ -36,6 +40,10 @@ export function BrowseJarFile() {
 
 export function CheckForUpdates() {
   return window['go']['main']['App']['CheckForUpdates']();
+}
+
+export function ConfirmAuthenticator(arg1) {
+  return window['go']['main']['App']['ConfirmAuthenticator'](arg1);
 }
 
 export function CreateBackup(arg1) {
@@ -390,6 +398,10 @@ export function RefreshKommands() {
   return window['go']['main']['App']['RefreshKommands']();
 }
 
+export function RemoveAuthenticator() {
+  return window['go']['main']['App']['RemoveAuthenticator']();
+}
+
 export function RemoveRemoteDevice(arg1) {
   return window['go']['main']['App']['RemoveRemoteDevice'](arg1);
 }
@@ -488,6 +500,10 @@ export function SetRemoteConnectorsEnabled(arg1) {
 
 export function SetRemotePassword(arg1) {
   return window['go']['main']['App']['SetRemotePassword'](arg1);
+}
+
+export function SetRemoteStepUp(arg1) {
+  return window['go']['main']['App']['SetRemoteStepUp'](arg1);
 }
 
 export function SetScheduleGraphEnabled(arg1, arg2, arg3) {

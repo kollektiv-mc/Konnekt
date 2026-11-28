@@ -16,6 +16,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"konnekt/backend/models"
 )
 
 // RemoteService is the embedded HTTP server behind Remote Access (#43): the
@@ -63,6 +65,8 @@ type RemoteService struct {
 	// mcp is the MCP endpoint's handler (remote_mcp.go, #513), nil until
 	// SetMCPServer; mcpFlags holds its switch and the idle hold.
 	mcp http.Handler
+	// approvals is what a step-up answers (SetApprovals), nil without one.
+	approvals *RemoteApprovals
 	// operate names the tools that need konnekt:operate (SetMCPOperateTools).
 	operate map[string]bool
 	mcpFlags
@@ -96,6 +100,14 @@ type remoteLoginServer interface {
 	ServeLogout(w http.ResponseWriter, r *http.Request)
 }
 
+// remoteStepUpChecker is the authenticator half of an authorizer. RemoteAuth
+// is the implementation; an authorizer without it leaves /api/stepup
+// answering 404.
+type remoteStepUpChecker interface {
+	CheckStepUp(session RemoteSession, password, code string) (time.Duration, error)
+	AuthenticatorState() models.AuthenticatorState
+}
+
 // remoteSessionKeeper is the other optional half: whether a session is still
 // good. writePump asks at every ping, so a socket does not outlive the session
 // it was opened with.
@@ -119,6 +131,8 @@ const (
 	// ReadTimeout, which would also run out under a bound method that takes
 	// longer than this to answer.
 	remoteLoginReadTimeout = 10 * time.Second
+	// remoteStepUpMaxBody bounds a step-up body: a password and six digits.
+	remoteStepUpMaxBody = 4 << 10
 )
 
 // remoteCSP is frontend/index.html's policy with frame-ancestors added: a
@@ -336,6 +350,7 @@ func (s *RemoteService) handler() http.Handler {
 	mux.HandleFunc("POST /api/login", s.handleLogin)
 	mux.HandleFunc("POST /api/login/wait", s.handleLoginWait)
 	mux.HandleFunc("POST /api/logout", s.handleLogout)
+	mux.HandleFunc("POST /api/stepup", s.handleStepUp)
 	mux.HandleFunc("GET /api/session", s.handleSession)
 	mux.HandleFunc("GET /ws", s.handleWS)
 	mux.HandleFunc("POST "+RemoteMCPPath, s.handleMCP)
@@ -487,7 +502,7 @@ func (s *RemoteService) handleRPC(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tier, known := s.dispatcher.Tier(req.Method)
-	result, err := s.dispatcher.Invoke(r.Context(), session.Device, req.Method, req.Args)
+	result, err := s.dispatcher.Invoke(withRemoteSession(r.Context(), session.ID), session.Device, req.Method, req.Args)
 	// One line per call, naming the method and the device and never an
 	// argument or a result: a config file's content or a console command are
 	// both arguments, and neither belongs in konnekt.log (§ S8.9). A name the
@@ -551,6 +566,101 @@ func (s *RemoteService) loginServer() remoteLoginServer {
 	return login
 }
 
+func (s *RemoteService) stepUpChecker() remoteStepUpChecker {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	checker, ok := s.auth.(remoteStepUpChecker)
+	if !ok {
+		return nil
+	}
+	return checker
+}
+
+// SetApprovals gives the listener the waiting calls a step-up answers.
+func (s *RemoteService) SetApprovals(a *RemoteApprovals) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.approvals = a
+}
+
+type remoteStepUpRequest struct {
+	Password string `json:"password"`
+	Code     string `json:"code"`
+}
+
+// handleStepUp approves the calling session's own waiting admin call with the
+// Remote Access password and an authenticator code. Only an entry carrying
+// this session's ID can be answered, so a prompt from the MCP bridge or a
+// connector's consent stays a desktop decision.
+func (s *RemoteService) handleStepUp(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	session, ok := s.authorize(w, r)
+	if !ok {
+		return
+	}
+	checker := s.stepUpChecker()
+	s.mu.Lock()
+	approvals := s.approvals
+	s.mu.Unlock()
+	if checker == nil || approvals == nil {
+		http.NotFound(w, r)
+		return
+	}
+	if ct := r.Header.Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+		http.Error(w, "expected application/json", http.StatusUnsupportedMediaType)
+		return
+	}
+	deadline := time.Now().Add(remoteLoginReadTimeout)
+	if err := http.NewResponseController(w).SetReadDeadline(deadline); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		slog.Warn("remote: step-up read deadline", "error", err)
+	}
+	var req remoteStepUpRequest
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, remoteStepUpMaxBody))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
+		http.Error(w, "malformed request", http.StatusBadRequest)
+		return
+	}
+	code := strings.TrimSpace(req.Code)
+	var wait time.Duration
+	method, err := approvals.AnswerSession(session.ID, func() error {
+		var verr error
+		wait, verr = checker.CheckStepUp(session, req.Password, code)
+		return verr
+	})
+	// The method and the device, never the password, the code or an argument
+	// (§ S8.9).
+	logStepUp := func(outcome string) {
+		slog.Info("remote: step-up", "method", method, "device", session.Device, "outcome", outcome)
+	}
+	switch {
+	case err == nil:
+		logStepUp("approved")
+		s.bus.Emit(EventRemoteStepUp, models.RemoteStepUpEvent{Device: session.Device, Method: method, Outcome: "approved"})
+		w.WriteHeader(http.StatusNoContent)
+	case errors.Is(err, ErrStepUpNothingWaiting), errors.Is(err, ErrRemoteApprovalGone):
+		// Gone is the desktop answering while the code was being checked.
+		logStepUp("nothing-waiting")
+		writeRemoteJSON(w, http.StatusConflict, map[string]string{"error": ErrStepUpNothingWaiting.Error()})
+	case wait > 0:
+		logStepUp("backoff")
+		writeRemoteRetry(w, wait)
+	case errors.Is(err, ErrStepUpLocked):
+		logStepUp("locked")
+		s.bus.Emit(EventRemoteStepUp, models.RemoteStepUpEvent{Device: session.Device, Outcome: "locked"})
+		writeRemoteJSON(w, http.StatusForbidden, map[string]string{"error": err.Error()})
+	case errors.Is(err, ErrStepUpOff):
+		logStepUp("off")
+		writeRemoteJSON(w, http.StatusForbidden, map[string]string{"error": err.Error()})
+	case errors.Is(err, ErrStepUpWrong):
+		logStepUp("wrong")
+		writeRemoteJSON(w, http.StatusForbidden, map[string]string{"error": err.Error()})
+	default:
+		slog.Warn("remote: step-up", "device", session.Device, "error", err)
+		http.Error(w, "step-up failed", http.StatusInternalServerError)
+	}
+}
+
 func (s *RemoteService) handleLogin(w http.ResponseWriter, r *http.Request) {
 	login := s.loginServer()
 	if login == nil {
@@ -584,6 +694,9 @@ func (s *RemoteService) handleLogout(w http.ResponseWriter, r *http.Request) {
 type remoteSessionInfo struct {
 	Device string   `json:"device"`
 	Admin  []string `json:"admin"`
+	// StepUp is whether a waiting admin call can be approved from this
+	// browser with the password and an authenticator code.
+	StepUp bool `json:"stepUp"`
 }
 
 func (s *RemoteService) handleSession(w http.ResponseWriter, r *http.Request) {
@@ -592,9 +705,11 @@ func (s *RemoteService) handleSession(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	checker := s.stepUpChecker()
 	writeRemoteJSON(w, http.StatusOK, remoteSessionInfo{
 		Device: session.Device,
 		Admin:  s.dispatcher.MethodsInTier(RemoteTierAdmin),
+		StepUp: checker != nil && checker.AuthenticatorState().StepUp,
 	})
 }
 

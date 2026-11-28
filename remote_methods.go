@@ -197,6 +197,10 @@ var neverRemote = map[string]string{
 	"RemoveRemoteDevice":         "the desktop's list of who may sign in",
 	"RevokeRemoteSessions":       "revocation is the desktop's (§ S8.5)",
 	"AnswerRemoteApproval":       "the approval itself (§ S8.2); a browser that could call it could approve its own admin calls",
+	"BeginAuthenticatorSetup":    "returns the authenticator secret; shown at the desktop once (#530)",
+	"ConfirmAuthenticator":       "enrolls the authenticator, a factor; set up at the desktop only (#530)",
+	"RemoveAuthenticator":        "the desktop's control over its own factors",
+	"SetRemoteStepUp":            "a browser that could switch it on could re-arm step-up after a lockout (#531)",
 
 	// A bucket credential is typed at the desktop. An admin call's approval card
 	// prints the call's arguments (§ S8.2), so a secret sent from a browser would

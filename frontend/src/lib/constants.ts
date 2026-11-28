@@ -42,6 +42,7 @@ export const EVENTS = {
   UPDATE_PROGRESS: 'update:progress',
   COMMANDS_CHANGED: 'commands:changed',
   REMOTE_CHANGED: 'remote:changed',
+  REMOTE_STEPUP: 'remote:stepup',
 } as const
 
 export const COLS = 6

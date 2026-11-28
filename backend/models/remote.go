@@ -61,6 +61,34 @@ type RemoteAccessState struct {
 	// LocalMCP is the local bridge's switch and endpoint (#511), read with
 	// the rest so Settings has one state to draw.
 	LocalMCP LocalMCPState `json:"localMcp"`
+	// Authenticator is the step-up switch (#529): whether an authenticator is
+	// set up, and whether its code may approve an admin call from a browser.
+	Authenticator AuthenticatorState `json:"authenticator"`
+}
+
+// AuthenticatorState is what Settings shows about the authenticator (#530).
+// StepUp is never true while Enrolled is false.
+type AuthenticatorState struct {
+	Enrolled bool `json:"enrolled"`
+	StepUp   bool `json:"stepUp"`
+}
+
+// AuthenticatorSetup is the one time the authenticator's secret leaves the
+// backend (#530): the otpauth URI the QR code carries, and the same key as
+// base32 for typing in by hand. Nothing reads it back afterwards.
+type AuthenticatorSetup struct {
+	URI    string `json:"uri"`
+	Secret string `json:"secret"`
+}
+
+// RemoteStepUpEvent is remote:stepup's payload: a browser's admin call that
+// ran on the authenticator's say rather than the desktop's, or step-up
+// switching itself off after repeated failures. Outcome is "approved" or
+// "locked"; Method is empty for "locked".
+type RemoteStepUpEvent struct {
+	Device  string `json:"device"`
+	Method  string `json:"method"`
+	Outcome string `json:"outcome"`
 }
 
 // ConnectorsState is what the desktop shows about the MCP endpoint on the

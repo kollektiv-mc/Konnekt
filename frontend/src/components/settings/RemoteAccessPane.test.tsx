@@ -24,6 +24,7 @@ const access = (over: Partial<RemoteAccessState> = {}): RemoteAccessState =>
     tunnel: { status: 'off', url: '', error: '', percent: 0, version: '2026.9.3', named: NONE },
     connectors: { enabled: false, url: '', grants: [] },
     localMcp: { enabled: false, running: false, addr: '', command: '', executable: '' },
+    authenticator: { enrolled: false, stepUp: false },
     ...over,
   }) as RemoteAccessState
 
@@ -44,10 +45,20 @@ const actions = {
   setConnectorsEnabled: ok(),
   revokeGrant: ok(),
   revokeAllGrants: ok(),
+  confirmAuthenticator: ok(),
+  removeAuthenticator: ok(),
+  setStepUp: ok(),
 }
 
 const seed = (over: Partial<RemoteAccessState> = {}, extra: object = {}) =>
-  useRemoteStore.setState({ access: access(over), loaded: true, error: null, ...actions, ...extra })
+  useRemoteStore.setState({
+    access: access(over),
+    loaded: true,
+    error: null,
+    ...actions,
+    beginAuthenticator: () => Promise.resolve(null),
+    ...extra,
+  })
 
 // Two switches: remote access first, the tunnel after it.
 const toggle = () => screen.getAllByRole('switch')[0] as HTMLButtonElement
@@ -252,6 +263,21 @@ describe('RemoteAccessPane', () => {
       expect(screen.getByText('A password is set.')).toBeTruthy()
       expect(screen.getByRole('button', { name: 'Change password' })).toBeTruthy()
       expect(screen.getByText('Changing it signs every device out.')).toBeTruthy()
+    })
+  })
+
+  describe('the authenticator', () => {
+    it('is hidden until a password is set', () => {
+      seed({ passwordSet: false })
+      render(<RemoteAccessPane />)
+      expect(screen.queryByText('Authenticator')).toBeNull()
+    })
+
+    it('switches approval by code through the store', async () => {
+      seed({ authenticator: { enrolled: true, stepUp: false } })
+      render(<RemoteAccessPane />)
+      fireEvent.click(screen.getByRole('switch', { name: 'Approve by code' }))
+      await waitFor(() => expect(actions.setStepUp).toHaveBeenCalledWith(true))
     })
   })
 
