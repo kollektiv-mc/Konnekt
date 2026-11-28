@@ -62,6 +62,8 @@ const state = {
   // `GET /api/session`. Only used to say "waiting on the desktop" while one is
   // in flight; the server is what enforces it.
   admin: new Set<string>(),
+  // Whether an authenticator code may approve those methods, from the same reply.
+  stepUp: false,
 }
 
 // ── What the page knows about itself ────────────────────────────────────
@@ -71,9 +73,15 @@ export interface RemoteClient {
   device: string
   /** Admin-tier calls in flight, each waiting for someone at the desktop to answer. */
   waiting: readonly string[]
+  /**
+   * The waiting admin-tier call that an authenticator code could approve, when
+   * the desktop has set one up. One at a time: the server holds one waiting call
+   * per device.
+   */
+  stepUp: { method: string } | null
 }
 
-const NO_CLIENT: RemoteClient = { device: '', waiting: [] }
+const NO_CLIENT: RemoteClient = { device: '', waiting: [], stepUp: null }
 let client = NO_CLIENT
 const watchers = new Set<() => void>()
 
@@ -102,12 +110,13 @@ function fireLocked(): void {
   state.onLocked()
 }
 
-function post(method: string, args: unknown[]): Promise<Response> {
+function post(method: string, args: unknown[], signal?: AbortSignal): Promise<Response> {
   return fetch('/api/rpc', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'same-origin',
     body: JSON.stringify({ method, args }),
+    signal,
   })
 }
 
@@ -153,12 +162,13 @@ function refusalMessage(text: string): string {
  * which is what Wails v2's own runtime rejects with, so `errMsg` and every
  * caller's catch read it the same either way.
  */
-async function send(method: string, args: unknown[]): Promise<unknown> {
+async function send(method: string, args: unknown[], signal?: AbortSignal): Promise<unknown> {
   let res: Response
   try {
-    res = await post(method, args)
+    res = await post(method, args, signal)
   } catch {
-    throw new Error(UNREACHABLE)
+    // Aborted by `cancelStepUp`: the same words a desktop decline would give.
+    throw new Error(signal?.aborted ? 'Not approved: cancelled.' : UNREACHABLE)
   }
   if (res.status === 401) {
     if (state.confirmed) fireLocked()
@@ -222,13 +232,99 @@ async function call(method: string, args: unknown[]): Promise<unknown> {
   const mine = local[method]
   if (mine) return mine(...args)
   if (!state.admin.has(method)) return send(method, args)
-  setClient({ ...client, waiting: [...client.waiting, method] })
+  // Only one call can ask for a code at a time, as the server allows one
+  // waiting call per device; a second waits on the desktop alone.
+  const stepUp = state.stepUp && client.stepUp === null ? new AbortController() : undefined
+  if (stepUp) stepUpAbort = stepUp
+  setClient({
+    ...client,
+    waiting: [...client.waiting, method],
+    stepUp: stepUp ? { method } : client.stepUp,
+  })
   try {
-    return await send(method, args)
+    return await send(method, args, stepUp?.signal)
   } finally {
     const at = client.waiting.indexOf(method)
-    setClient({ ...client, waiting: client.waiting.filter((_, i) => i !== at) })
+    const own = stepUp !== undefined && stepUpAbort === stepUp
+    if (own) stepUpAbort = null
+    setClient({
+      ...client,
+      waiting: client.waiting.filter((_, i) => i !== at),
+      stepUp: own ? null : client.stepUp,
+    })
   }
+}
+
+// The fetch of the call that is asking for a code, so `cancelStepUp` can end it.
+let stepUpAbort: AbortController | null = null
+
+/** What `submitStepUp` tells the dialog. */
+export type StepUpResult =
+  | { status: 'approved' }
+  // Wrong code or a wait: the dialog stays open for another try.
+  | { status: 'retry'; message: string }
+  // Off, locked out or signed out: the call keeps waiting on the desktop.
+  | { status: 'closed'; message: string }
+
+const WRONG_CODE = 'Wrong password or code.'
+const RETRY_409_MS = 500
+
+function sentence(text: string): string {
+  const t = text.charAt(0).toUpperCase() + text.slice(1)
+  return /[.!?]$/.test(t) ? t : `${t}.`
+}
+
+function postStepUp(body: string): Promise<Response> {
+  return fetch('/api/stepup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body,
+  })
+}
+
+/**
+ * Approves the waiting call with the Remote Access password and an
+ * authenticator code. On 204 the call's own request completes by itself. The
+ * password and code live in the request body only.
+ */
+export async function submitStepUp(password: string, code: string): Promise<StepUpResult> {
+  const body = JSON.stringify({ password, code })
+  let res: Response
+  try {
+    res = await postStepUp(body)
+    // The call may not have reached the server yet, or was answered a moment ago.
+    if (res.status === 409) {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_409_MS))
+      res = await postStepUp(body)
+    }
+  } catch {
+    return { status: 'retry', message: UNREACHABLE }
+  }
+  if (res.status === 204) return { status: 'approved' }
+  if (res.status === 401) {
+    if (state.confirmed) fireLocked()
+    return { status: 'closed', message: 'Signed out. Sign in again to continue.' }
+  }
+  if (res.status === 429) {
+    const raw = res.headers.get('Retry-After')?.trim() ?? ''
+    return {
+      status: 'retry',
+      message: /^\d+$/.test(raw)
+        ? `Too many attempts. Try again in ${raw} seconds.`
+        : 'Too many attempts. Try again later.',
+    }
+  }
+  const message = sentence(await failureMessage(res))
+  // The off and lockout texts end the dialog; a wrong code, a 409 that held and
+  // anything unexpected leave it open for another try.
+  const ends = res.status === 403 && message !== WRONG_CODE
+  return { status: ends ? 'closed' : 'retry', message }
+}
+
+/** Gives up on the waiting call: it is withdrawn on the server and rejects as a decline does. */
+export function cancelStepUp(): void {
+  stepUpAbort?.abort()
 }
 
 /**
@@ -250,6 +346,7 @@ export async function probeSession(): Promise<SessionState> {
     state.admin = new Set(
       Array.isArray(info.admin) ? info.admin.filter((m) => typeof m === 'string') : [],
     )
+    state.stepUp = info.stepUp === true
     setClient({ ...client, device: typeof info.device === 'string' ? info.device : '' })
   }
   return 'ok'
@@ -561,6 +658,8 @@ export function installRemoteRuntime(options: RemoteRuntimeOptions = {}): void {
   state.run = ''
   state.activeServer = undefined
   state.admin = new Set()
+  state.stepUp = false
+  stepUpAbort = null
   client = NO_CLIENT
   listeners.clear()
 

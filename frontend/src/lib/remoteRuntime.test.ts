@@ -19,6 +19,8 @@ import {
   installRemoteRuntime,
   probeSession,
   signOut,
+  cancelStepUp,
+  submitStepUp,
   subscribeRemoteClient,
 } from './remoteRuntime'
 
@@ -399,6 +401,132 @@ describe('an admin-tier call', () => {
   })
 })
 
+describe('an authenticator step-up', () => {
+  const session = (stepUp: boolean) => {
+    fetchMock.mockResolvedValueOnce(json({ device: 'Pixel', admin: ['SaveServerConfig'], stepUp }))
+    return probeSession()
+  }
+  // The waiting /api/rpc fetch, which rejects with an AbortError when aborted.
+  const waitingRpc = () => {
+    let resolve: (r: Response) => void = () => {}
+    fetchMock.mockImplementationOnce(
+      (_url, init) =>
+        new Promise<Response>((res, rej) => {
+          resolve = res
+          init?.signal?.addEventListener('abort', () =>
+            rej(new DOMException('aborted', 'AbortError')),
+          )
+        }),
+    )
+    return { resolve: (r: Response) => resolve(r) }
+  }
+  const save = () => SaveServerConfig({} as never)
+
+  it('raises a request for a waiting admin call', async () => {
+    await session(true)
+    waitingRpc()
+    void save().catch(() => {})
+    expect(getRemoteClient().stepUp).toEqual({ method: 'SaveServerConfig' })
+  })
+
+  it('raises nothing when the desktop has no authenticator', async () => {
+    await session(false)
+    waitingRpc()
+    void save().catch(() => {})
+    expect(getRemoteClient().stepUp).toBeNull()
+  })
+
+  it('clears the request once the approved call completes', async () => {
+    await session(true)
+    const rpc = waitingRpc()
+    const call = save()
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    await expect(submitStepUp('pw', '123456')).resolves.toEqual({ status: 'approved' })
+    const [url, init] = fetchMock.mock.calls[2]
+    expect(url).toBe('/api/stepup')
+    expect(init?.body).toBe(JSON.stringify({ password: 'pw', code: '123456' }))
+    expect(getRemoteClient().stepUp).not.toBeNull()
+    rpc.resolve(json({}))
+    await call
+    expect(getRemoteClient().stepUp).toBeNull()
+  })
+
+  it('reports a wrong code and keeps the request', async () => {
+    await session(true)
+    waitingRpc()
+    void save().catch(() => {})
+    fetchMock.mockResolvedValueOnce(json({ error: 'wrong password or code' }, 403))
+    await expect(submitStepUp('pw', '000000')).resolves.toEqual({
+      status: 'retry',
+      message: 'Wrong password or code.',
+    })
+    expect(getRemoteClient().stepUp).not.toBeNull()
+  })
+
+  it('ends the dialog when the approval is off', async () => {
+    await session(true)
+    waitingRpc()
+    void save().catch(() => {})
+    fetchMock.mockResolvedValueOnce(json({ error: 'authenticator approval is off' }, 403))
+    await expect(submitStepUp('pw', '000000')).resolves.toEqual({
+      status: 'closed',
+      message: 'Authenticator approval is off.',
+    })
+  })
+
+  it('retries once after a 409', async () => {
+    vi.useFakeTimers()
+    await session(true)
+    waitingRpc()
+    void save().catch(() => {})
+    fetchMock
+      .mockResolvedValueOnce(json({ error: 'nothing from this browser is waiting' }, 409))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    const result = submitStepUp('pw', '123456')
+    await vi.advanceTimersByTimeAsync(500)
+    await expect(result).resolves.toEqual({ status: 'approved' })
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+  })
+
+  it('shows the 409 text when the retry still finds nothing', async () => {
+    vi.useFakeTimers()
+    await session(true)
+    waitingRpc()
+    void save().catch(() => {})
+    const nothing = () => json({ error: 'nothing from this browser is waiting' }, 409)
+    fetchMock.mockResolvedValueOnce(nothing()).mockResolvedValueOnce(nothing())
+    const result = submitStepUp('pw', '123456')
+    await vi.advanceTimersByTimeAsync(500)
+    await expect(result).resolves.toEqual({
+      status: 'retry',
+      message: 'Nothing from this browser is waiting.',
+    })
+  })
+
+  it('reports the wait on a 429', async () => {
+    await session(true)
+    waitingRpc()
+    void save().catch(() => {})
+    fetchMock.mockResolvedValueOnce(
+      new Response('{}', { status: 429, headers: { 'Retry-After': '30' } }),
+    )
+    await expect(submitStepUp('pw', '123456')).resolves.toEqual({
+      status: 'retry',
+      message: 'Too many attempts. Try again in 30 seconds.',
+    })
+  })
+
+  it('cancel withdraws the call and rejects as a decline does', async () => {
+    await session(true)
+    waitingRpc()
+    const call = save()
+    cancelStepUp()
+    await expect(call).rejects.toThrow('Not approved: cancelled.')
+    expect(getRemoteClient().stepUp).toBeNull()
+    expect(getRemoteClient().waiting).toEqual([])
+  })
+})
+
 describe('signOut', () => {
   const stubLocation = () => {
     const reload = vi.fn()
@@ -431,9 +559,13 @@ describe('installRemoteRuntime', () => {
     await probeSession()
     fetchMock.mockReturnValueOnce(new Promise<Response>(() => {}))
     void SaveServerConfig({} as never)
-    expect(getRemoteClient()).toEqual({ device: 'Pixel', waiting: ['SaveServerConfig'] })
+    expect(getRemoteClient()).toEqual({
+      device: 'Pixel',
+      waiting: ['SaveServerConfig'],
+      stepUp: null,
+    })
     installRemoteRuntime({ onLocked, onResync })
-    expect(getRemoteClient()).toEqual({ device: '', waiting: [] })
+    expect(getRemoteClient()).toEqual({ device: '', waiting: [], stepUp: null })
   })
 })
 

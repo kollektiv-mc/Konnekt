@@ -12,7 +12,7 @@ import { Tooltip } from './ui/Tooltip'
 
 /** Shown while an admin-tier call waits for someone at the desktop to answer it. */
 export function RemoteBanner() {
-  const { waiting } = useRemoteClient()
+  const { waiting, stepUp } = useRemoteClient()
   if (waiting.length === 0) return null
 
   return (
@@ -22,7 +22,11 @@ export function RemoteBanner() {
       className="bg-canvas text-warning border-warning/30 text-2xs z-popover border-hairline fixed top-1.5 left-1/2 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2 rounded px-3 py-1"
     >
       <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />
-      <span className="shrink-0">Waiting for approval on the desktop</span>
+      <span className="shrink-0">
+        {stepUp
+          ? 'Waiting for approval on the desktop or your authenticator'
+          : 'Waiting for approval on the desktop'}
+      </span>
       <span className="truncate font-mono">{[...new Set(waiting)].join(', ')}</span>
     </div>
   )

@@ -66,6 +66,9 @@ const SettingsModal = lazy(() =>
 const RemoteBanner = lazy(() =>
   import('./components/RemoteChrome').then((m) => ({ default: m.RemoteBanner })),
 )
+const StepUpDialog = lazy(() =>
+  import('./components/StepUpDialog').then((m) => ({ default: m.StepUpDialog })),
+)
 
 function App() {
   const { activeId } = useServerConfigStore()
@@ -762,6 +765,7 @@ function App() {
       {isRemoteBrowser() && (
         <Suspense fallback={null}>
           <RemoteBanner />
+          <StepUpDialog />
         </Suspense>
       )}
       {installOpen && <ServerInstallModal />}
