@@ -63,7 +63,7 @@ func (a *listenerStepUpAuth) checkCount() int {
 	return a.checks
 }
 
-type stepUpFixture struct {
+type listenerFixture struct {
 	t         *testing.T
 	s         *RemoteService
 	target    *remoteTarget
@@ -72,7 +72,7 @@ type stepUpFixture struct {
 	h         http.Handler
 }
 
-func newStepUpFixture(t *testing.T) *stepUpFixture {
+func newListenerFixture(t *testing.T) *listenerFixture {
 	t.Helper()
 	s, target := newTestRemote(t)
 	approvals := NewRemoteApprovals()
@@ -80,12 +80,12 @@ func newStepUpFixture(t *testing.T) *stepUpFixture {
 	s.SetApprovals(approvals)
 	auth := &listenerStepUpAuth{stepUp: true}
 	s.SetAuthorizer(auth)
-	return &stepUpFixture{t: t, s: s, target: target, approvals: approvals, auth: auth, h: s.Handler()}
+	return &listenerFixture{t: t, s: s, target: target, approvals: approvals, auth: auth, h: s.Handler()}
 }
 
 // call sends an RPC as a session and returns its eventual response. The
 // handler blocks on the approval, as it does behind the listener.
-func (f *stepUpFixture) call(session, body string) <-chan *httptest.ResponseRecorder {
+func (f *listenerFixture) call(session, body string) <-chan *httptest.ResponseRecorder {
 	r := rpcRequest("", body)
 	r.Header.Set(testSessionHeader, session)
 	done := make(chan *httptest.ResponseRecorder, 1)
@@ -93,7 +93,7 @@ func (f *stepUpFixture) call(session, body string) <-chan *httptest.ResponseReco
 	return done
 }
 
-func (f *stepUpFixture) stepUp(session, body string) *httptest.ResponseRecorder {
+func (f *listenerFixture) stepUp(session, body string) *httptest.ResponseRecorder {
 	r := httptest.NewRequest(http.MethodPost, "/api/stepup", strings.NewReader(body))
 	r.Host = testHost
 	r.Header.Set("Origin", "http://"+testHost)
@@ -102,7 +102,7 @@ func (f *stepUpFixture) stepUp(session, body string) *httptest.ResponseRecorder 
 	return do(f.h, r)
 }
 
-func (f *stepUpFixture) waitPending(n int) {
+func (f *listenerFixture) waitPending(n int) {
 	f.t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
@@ -114,7 +114,7 @@ func (f *stepUpFixture) waitPending(n int) {
 	f.t.Fatalf("want %d waiting calls, have %d", n, len(f.approvals.Pending()))
 }
 
-func (f *stepUpFixture) response(done <-chan *httptest.ResponseRecorder) *httptest.ResponseRecorder {
+func (f *listenerFixture) response(done <-chan *httptest.ResponseRecorder) *httptest.ResponseRecorder {
 	f.t.Helper()
 	select {
 	case w := <-done:
@@ -125,7 +125,7 @@ func (f *stepUpFixture) response(done <-chan *httptest.ResponseRecorder) *httpte
 	}
 }
 
-func (f *stepUpFixture) stillWaiting(done <-chan *httptest.ResponseRecorder) {
+func (f *listenerFixture) stillWaiting(done <-chan *httptest.ResponseRecorder) {
 	f.t.Helper()
 	select {
 	case w := <-done:
@@ -138,7 +138,7 @@ const stepUpBody = `{"password":"pw","code":"123456"}`
 const dangerBody = `{"method":"Danger","args":[]}`
 
 func TestStepUpRightCodeRunsTheWaitingCallOnce(t *testing.T) {
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	done := f.call("s1", dangerBody)
 	f.waitPending(1)
 	expectStatus(t, "step-up", f.stepUp("s1", `{"password":"pw","code":" 123456 "}`), http.StatusNoContent)
@@ -153,7 +153,7 @@ func TestStepUpRightCodeRunsTheWaitingCallOnce(t *testing.T) {
 }
 
 func TestStepUpWrongCodeLeavesTheCallWaiting(t *testing.T) {
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	done := f.call("s1", dangerBody)
 	f.waitPending(1)
 	f.auth.err = ErrStepUpWrong
@@ -176,7 +176,7 @@ func TestStepUpWrongCodeLeavesTheCallWaiting(t *testing.T) {
 }
 
 func TestStepUpWithNothingWaitingIs409(t *testing.T) {
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	w := f.stepUp("s1", stepUpBody)
 	expectStatus(t, "nothing waiting", w, http.StatusConflict)
 	if !strings.Contains(w.Body.String(), ErrStepUpNothingWaiting.Error()) {
@@ -188,7 +188,7 @@ func TestStepUpWithNothingWaitingIs409(t *testing.T) {
 }
 
 func TestStepUpDoesNotAnswerAnotherSessionsCall(t *testing.T) {
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	done := f.call("s2", dangerBody)
 	f.waitPending(1)
 	expectStatus(t, "other session", f.stepUp("s1", stepUpBody), http.StatusConflict)
@@ -203,7 +203,7 @@ func TestStepUpDoesNotAnswerAnotherSessionsCall(t *testing.T) {
 }
 
 func TestStepUpNeverAnswersAPromptWithoutASession(t *testing.T) {
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	// An MCP-style prompt: device only, no session.
 	asked := make(chan error, 1)
 	go func() {
@@ -231,7 +231,7 @@ func TestStepUpNeverAnswersAPromptWithoutASession(t *testing.T) {
 }
 
 func TestStepUpAfterTheDesktopAnsweredIs409(t *testing.T) {
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	done := f.call("s1", dangerBody)
 	f.waitPending(1)
 	id := f.approvals.Pending()[0].ID
@@ -243,7 +243,7 @@ func TestStepUpAfterTheDesktopAnsweredIs409(t *testing.T) {
 }
 
 func TestStepUpFirstMakesTheDesktopsAnswerGone(t *testing.T) {
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	done := f.call("s1", dangerBody)
 	f.waitPending(1)
 	id := f.approvals.Pending()[0].ID
@@ -258,7 +258,7 @@ func TestStepUpFirstMakesTheDesktopsAnswerGone(t *testing.T) {
 }
 
 func TestStepUpLosesToADesktopAnswerDuringTheCheck(t *testing.T) {
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	done := f.call("s1", dangerBody)
 	f.waitPending(1)
 	id := f.approvals.Pending()[0].ID
@@ -275,7 +275,7 @@ func TestStepUpLosesToADesktopAnswerDuringTheCheck(t *testing.T) {
 }
 
 func TestStepUpRunsTheCallWithItsOwnArgument(t *testing.T) {
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	done := f.call("s1", `{"method":"DangerWith","args":["rm"]}`)
 	f.waitPending(1)
 	expectStatus(t, "step-up", f.stepUp("s1", stepUpBody), http.StatusNoContent)
@@ -286,7 +286,7 @@ func TestStepUpRunsTheCallWithItsOwnArgument(t *testing.T) {
 }
 
 func TestStepUpBackoffAnswers429WithRetryAfter(t *testing.T) {
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	done := f.call("s1", dangerBody)
 	f.waitPending(1)
 	f.auth.wait, f.auth.err = 2500*time.Millisecond, ErrStepUpWrong
@@ -326,7 +326,7 @@ func expectStepUpEvent(t *testing.T, events <-chan models.RemoteStepUpEvent, wan
 }
 
 func TestStepUpLockedAnswers403AndEmitsLocked(t *testing.T) {
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	events := tapEvents(f.s)
 	done := f.call("s1", dangerBody)
 	f.waitPending(1)
@@ -344,7 +344,7 @@ func TestStepUpLockedAnswers403AndEmitsLocked(t *testing.T) {
 }
 
 func TestStepUpApprovedEmitsTheMethod(t *testing.T) {
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	events := tapEvents(f.s)
 	done := f.call("s1", `{"method":"DangerWith","args":["x"]}`)
 	f.waitPending(1)
@@ -363,7 +363,7 @@ func TestStepUpOtherFailuresMapToStatuses(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			f := newStepUpFixture(t)
+			f := newListenerFixture(t)
 			done := f.call("s1", dangerBody)
 			f.waitPending(1)
 			f.auth.err = c.err
@@ -381,7 +381,7 @@ func TestStepUpOtherFailuresMapToStatuses(t *testing.T) {
 }
 
 func TestStepUpRequestShapeIsEnforced(t *testing.T) {
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	expectStatus(t, "unknown field", f.stepUp("s1", `{"password":"p","code":"1","extra":1}`), http.StatusBadRequest)
 	expectStatus(t, "not json", f.stepUp("s1", `nope`), http.StatusBadRequest)
 	big := `{"password":"` + strings.Repeat("a", remoteStepUpMaxBody) + `","code":"1"}`
@@ -397,7 +397,7 @@ func TestStepUpRequestShapeIsEnforced(t *testing.T) {
 func TestStepUpIsAbsentWithoutACheckerOrApprovals(t *testing.T) {
 	s, _ := newTestRemote(t)
 	s.SetAuthorizer(stubAuthorizer{device: "phone"})
-	f := &stepUpFixture{t: t, h: s.Handler()}
+	f := &listenerFixture{t: t, h: s.Handler()}
 	expectStatus(t, "no checker", f.stepUp("s1", stepUpBody), http.StatusNotFound)
 
 	s.SetAuthorizer(&listenerStepUpAuth{stepUp: true})
@@ -405,7 +405,7 @@ func TestStepUpIsAbsentWithoutACheckerOrApprovals(t *testing.T) {
 }
 
 func TestStepUpRefusesAForeignOriginAndAnUnknownSession(t *testing.T) {
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	r := httptest.NewRequest(http.MethodPost, "/api/stepup", strings.NewReader(stepUpBody))
 	r.Host = testHost
 	r.Header.Set("Origin", "https://evil.example")
@@ -425,7 +425,7 @@ func TestStepUpRefusesAForeignOriginAndAnUnknownSession(t *testing.T) {
 }
 
 func TestSessionReportsWhetherStepUpIsOn(t *testing.T) {
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	get := func() remoteSessionInfo {
 		r := httptest.NewRequest(http.MethodGet, "/api/session", nil)
 		r.Host = testHost
@@ -452,7 +452,7 @@ func TestSessionReportsWhetherStepUpIsOn(t *testing.T) {
 
 func TestStepUpLogHoldsNeitherPasswordNorCode(t *testing.T) {
 	logs := captureLog(t)
-	f := newStepUpFixture(t)
+	f := newListenerFixture(t)
 	done := f.call("s1", `{"method":"DangerWith","args":["arg-secret"]}`)
 	f.waitPending(1)
 	f.auth.err = ErrStepUpWrong

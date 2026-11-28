@@ -190,11 +190,13 @@ func (a *RemoteApprovals) AnswerSession(session string, verify func() error) (st
 	if entry == nil {
 		return "", ErrStepUpNothingWaiting
 	}
+	// The method travels with a refusal too, so the log line names what the
+	// failed step-up was for (§ S8.9).
 	if err := verify(); err != nil {
-		return "", err
+		return entry.method, err
 	}
 	if err := a.Answer(entry.id, true); err != nil {
-		return "", err
+		return entry.method, err
 	}
 	return entry.method, nil
 }
