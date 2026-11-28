@@ -23,9 +23,9 @@ export function RemoteBanner() {
     >
       <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />
       <span className="shrink-0">
-        {stepUp
-          ? 'Waiting for approval on the desktop or your authenticator'
-          : 'Waiting for approval on the desktop'}
+        {/* The step-up dialog already says the desktop can answer too, and the
+            longer line ran under the title bar's controls on a phone. */}
+        {stepUp ? 'Waiting for approval' : 'Waiting for approval on the desktop'}
       </span>
       <span className="truncate font-mono">{[...new Set(waiting)].join(', ')}</span>
     </div>

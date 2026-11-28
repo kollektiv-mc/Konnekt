@@ -123,7 +123,7 @@
             <dl class="doc-facts">
               <div class="doc-fact">
                 <dt class="label">Topics</dt>
-                <dd>Remote access · Tunnel · Claude</dd>
+                <dd>Remote access · Tunnel · Claude · Authenticator</dd>
               </div>
             </dl>
           </header>
@@ -143,8 +143,11 @@
                   <a href="#password"><span class="num">04</span><span>Password</span></a>
                 </li>
                 <li>
+                  <a href="#authenticator"><span class="num">05</span><span>Authenticator</span></a>
+                </li>
+                <li>
                   <a href="#approved-devices"
-                    ><span class="num">05</span><span>Approved devices</span></a
+                    ><span class="num">06</span><span>Approved devices</span></a
                   >
                 </li>
               </ol>
@@ -254,8 +257,9 @@
                               scheduled tasks without a yes
                             </td>
                             <td>
-                              Each waits for <b>Allow once</b> on the desktop. The prompt reads
-                              <em>wants to make a change</em> and refuses itself after 60 seconds.
+                              Each waits for <b>Allow once</b> on the desktop, or for a code from
+                              <a href="#authenticator">your authenticator</a>. The prompt reads
+                              <em>wants to make a change</em> and refuses itself after 90 seconds.
                             </td>
                           </tr>
                         </tbody>
@@ -772,12 +776,113 @@
               </section>
               <section
                 class="doc-section block"
+                id="authenticator"
+                aria-labelledby="authenticator-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">05</span>
+                    <h2 id="authenticator-title">Authenticator</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <p class="doc-prose">
+                      <b>Authenticator</b> lets a remote browser approve its own changes with the
+                      password and a 6-digit code from an authenticator app.<br />
+                      The desktop can still approve them too, and whichever answers first counts.
+                    </p>
+                    <ol class="doc-steps">
+                      <li>Set a password in <b>Password</b>.</li>
+                      <li>Under <b>Authenticator</b>, press <b>Set up</b>.</li>
+                      <li>Scan the QR code with an authenticator app, or type the key into it.</li>
+                      <li>Type the app's current code and press <b>Confirm</b>.</li>
+                    </ol>
+                    <p class="doc-prose">
+                      When a remote browser asks for a change, a dialog names it and asks for the
+                      password and the code.<br />
+                      <b>Approve</b> lets the change run, and <b>Cancel</b> refuses it.
+                    </p>
+                    <div class="doc-note" data-tone="warn">
+                      <span class="label">Heads up</span>
+                      <p>
+                        If the phone you approve from also holds the authenticator, that phone and
+                        the password are enough.
+                      </p>
+                    </div>
+                    <ul class="doc-points">
+                      <li>The key is shown once, at setup.</li>
+                      <li>Each code works once.</li>
+                      <li>
+                        <b>Approve by code</b> switches itself off after 10 wrong tries in a row,
+                        and a notification says so.<br />
+                        Switch it on again on the desktop.
+                      </li>
+                      <li>A notification names each change a browser approved by code.</li>
+                      <li>
+                        <b>Remove</b> deletes the key, and every change waits for the desktop again.
+                      </li>
+                      <li>Claude's tools and connector sign-ins always wait for the desktop.</li>
+                    </ul>
+                    <div class="doc-table-wrap">
+                      <table class="doc-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Error</th>
+                            <th scope="col">Do</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>Wrong password or code.</td>
+                            <td>Type the password and the app's current code again.</td>
+                          </tr>
+                          <tr>
+                            <td>Too many attempts. Try again in <em>N</em> seconds.</td>
+                            <td>Wait, then try again.</td>
+                          </tr>
+                          <tr>
+                            <td>start the authenticator setup again</td>
+                            <td>Press <b>Set up</b> again and scan the new code.</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-ui"
+                      role="img"
+                      aria-label="Settings · Remote Access, with Confirm and On marked."
+                    >
+                      <div class="fig-ui-title">Settings · Remote Access</div>
+                      <div class="fig-ui-row"><span class="fig-ui-text">Authenticator</span></div>
+                      <div class="fig-ui-row">
+                        <span class="fig-ui-field">QR code</span><span class="fig-ui-text">Key</span
+                        ><span class="fig-ui-btn">Copy</span>
+                      </div>
+                      <div class="fig-ui-row">
+                        <span class="fig-ui-field">6-digit code</span
+                        ><span class="fig-ui-btn is-hit">Confirm</span
+                        ><span class="fig-ui-btn">Cancel</span>
+                      </div>
+                      <div class="fig-ui-row">
+                        <span class="fig-ui-text">Approve by code</span
+                        ><span class="fig-ui-btn is-hit">On</span
+                        ><span class="fig-ui-btn">Remove</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
                 id="approved-devices"
                 aria-labelledby="approved-devices-title"
               >
                 <div class="band doc-band">
                   <div class="band-title">
-                    <span class="num">05</span>
+                    <span class="num">06</span>
                     <h2 id="approved-devices-title">Approved devices</h2>
                   </div>
                 </div>

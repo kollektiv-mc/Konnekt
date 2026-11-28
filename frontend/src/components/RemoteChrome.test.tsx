@@ -53,16 +53,16 @@ describe('RemoteBanner', () => {
     expect(screen.getByText('SaveServerConfig, DeleteBackup')).toBeTruthy()
   })
 
-  it('offers the authenticator when a code can approve the call', () => {
+  it('shortens the line while the code dialog is open', () => {
     mocks.client = {
       device: 'Pixel',
       waiting: ['SaveServerConfig'],
       stepUp: { method: 'SaveServerConfig' },
     }
     render(<RemoteBanner />)
-    expect(screen.getByRole('status').textContent).toContain(
-      'Waiting for approval on the desktop or your authenticator',
-    )
+    const text = screen.getByRole('status').textContent ?? ''
+    expect(text).toContain('Waiting for approval')
+    expect(text).not.toContain('on the desktop')
   })
 
   it('follows the subscription in and out', () => {

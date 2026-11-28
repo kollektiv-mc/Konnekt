@@ -6,7 +6,7 @@ shelf: settings
 order: 7
 summary: Browser access, the tunnel and Claude.
 facts:
-  Topics: Remote access · Tunnel · Claude
+  Topics: Remote access · Tunnel · Claude · Authenticator
 related:
   - /docs/settings/notifications.html
   - /docs/first-server.html
@@ -58,7 +58,7 @@ A remote browser cannot do these.
 | Read the log, or change which server the desktop shows | Nothing. |
 | Install an update | **Update Konnekt from the desktop.** stands in its place. |
 | Keep **Appearance**, **Console** or **Notifications** changes past a reload | **Changes here apply to this browser until it reloads.** |
-| Change a server's settings or files, app settings, installs or scheduled tasks without a yes | Each waits for **Allow once** on the desktop. The prompt reads *wants to make a change* and refuses itself after 60 seconds. |
+| Change a server's settings or files, app settings, installs or scheduled tasks without a yes | Each waits for **Allow once** on the desktop, or for a code from [your authenticator](#authenticator). The prompt reads *wants to make a change* and refuses itself after 90 seconds. |
 
 ## Tunnel {#tunnel}
 
@@ -222,6 +222,44 @@ Password | A password is set.
   The wait starts at 5 seconds, doubles with each miss and tops out at 15 minutes.
 - A device that is already approved has its own count.
   An hour without a miss clears it.
+
+## Authenticator {#authenticator}
+
+**Authenticator** lets a remote browser approve its own changes with the password and a 6-digit code from an authenticator app.
+The desktop can still approve them too, and whichever answers first counts.
+
+1. Set a password in **Password**.
+2. Under **Authenticator**, press **Set up**.
+3. Scan the QR code with an authenticator app, or type the key into it.
+4. Type the app's current code and press **Confirm**.
+
+```ui
+# Settings · Remote Access
+Authenticator
+{QR code} | Key | [Copy]
+{6-digit code} | [*Confirm*] | [Cancel]
+Approve by code | [*On*] | [Remove]
+```
+
+When a remote browser asks for a change, a dialog names it and asks for the password and the code.
+**Approve** lets the change run, and **Cancel** refuses it.
+
+> [!WARNING]
+> If the phone you approve from also holds the authenticator, that phone and the password are enough.
+
+- The key is shown once, at setup.
+- Each code works once.
+- **Approve by code** switches itself off after 10 wrong tries in a row, and a notification says so.
+  Switch it on again on the desktop.
+- A notification names each change a browser approved by code.
+- **Remove** deletes the key, and every change waits for the desktop again.
+- Claude's tools and connector sign-ins always wait for the desktop.
+
+| Error | Do |
+| --- | --- |
+| Wrong password or code. | Type the password and the app's current code again. |
+| Too many attempts. Try again in *N* seconds. | Wait, then try again. |
+| start the authenticator setup again | Press **Set up** again and scan the new code. |
 
 ## Approved devices {#approved-devices}
 
