@@ -2,10 +2,13 @@ import { create } from 'zustand'
 import { errMsg } from '../lib/ipc'
 import {
   AnswerRemoteApproval,
+  BeginAuthenticatorSetup,
+  ConfirmAuthenticator,
   ApproveRemoteDevice,
   DenyRemoteDevice,
   ForgetRemoteTunnel,
   GetRemoteAccessState,
+  RemoveAuthenticator,
   RemoveRemoteDevice,
   RevokeAllRemoteGrants,
   RevokeRemoteGrant,
@@ -14,6 +17,7 @@ import {
   SetLocalMCPEnabled,
   SetRemoteConnectorsEnabled,
   SetRemotePassword,
+  SetRemoteStepUp,
   StartRemoteAccess,
   StartRemoteTunnel,
   StopRemoteAccess,
@@ -38,6 +42,8 @@ export type RemoteAccessState = Omit<
 export type RemoteDevice = models.RemoteDevice
 export type RemotePendingDevice = models.RemotePendingDevice
 export type RemoteApproval = models.RemoteApproval
+/** The key and otpauth URI of an enrolment in progress. Held by the caller, never the store. */
+export type AuthenticatorSetup = models.AuthenticatorSetup
 
 /** Remote Access as a fresh install has it: off, no password, nobody known. */
 const OFF: RemoteAccessState = {
@@ -92,6 +98,17 @@ interface RemoteStore {
   /** Ends one connector's grant (#514); it signs in again from scratch. */
   revokeGrant: (id: string) => Promise<void>
   revokeAllGrants: () => Promise<void>
+  /**
+   * Starts an authenticator enrolment. Resolves with the key to show once, or
+   * null when the backend refused (the reason is in `error`). Nothing of it is
+   * kept here, so the secret lives only as long as the caller holds it.
+   */
+  beginAuthenticator: () => Promise<AuthenticatorSetup | null>
+  /** Finishes the enrolment with a code from the app; a wrong code rejects. */
+  confirmAuthenticator: (code: string) => Promise<void>
+  removeAuthenticator: () => Promise<void>
+  /** Switches approving admin calls by password and code on or off. */
+  setStepUp: (on: boolean) => Promise<void>
 }
 
 /**
@@ -151,5 +168,18 @@ export const useRemoteStore = create<RemoteStore>((set, get) => {
     setConnectorsEnabled: (on) => act(() => SetRemoteConnectorsEnabled(on)),
     revokeGrant: (id) => act(() => RevokeRemoteGrant(id)),
     revokeAllGrants: () => act(() => RevokeAllRemoteGrants()),
+
+    beginAuthenticator: async () => {
+      set({ error: null })
+      try {
+        return await BeginAuthenticatorSetup()
+      } catch (e) {
+        set({ error: errMsg(e) })
+        return null
+      }
+    },
+    confirmAuthenticator: (code) => act(() => ConfirmAuthenticator(code)),
+    removeAuthenticator: () => act(() => RemoveAuthenticator()),
+    setStepUp: (on) => act(() => SetRemoteStepUp(on)),
   }
 })

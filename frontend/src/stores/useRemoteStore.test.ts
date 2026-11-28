@@ -21,6 +21,7 @@ const state = (over: Partial<RemoteAccessState> = {}): models.RemoteAccessState 
     tunnel: { status: 'off', url: '', error: '', percent: 0, version: '2026.9.3', named: NONE },
     connectors: { enabled: false, url: '', grants: [] },
     localMcp: { enabled: false, running: false, addr: '', command: '', executable: '' },
+    authenticator: { enrolled: false, stepUp: false },
     ...over,
   })
 
@@ -48,6 +49,9 @@ describe('useRemoteStore', () => {
       App.SetRemoteConnectorsEnabled,
       App.RevokeRemoteGrant,
       App.RevokeAllRemoteGrants,
+      App.ConfirmAuthenticator,
+      App.RemoveAuthenticator,
+      App.SetRemoteStepUp,
     ]) {
       vi.mocked(fn).mockResolvedValue(undefined)
     }
@@ -139,6 +143,24 @@ describe('useRemoteStore', () => {
       () => App.RevokeAllRemoteGrants,
       [],
     ],
+    [
+      'confirmAuthenticator',
+      () => useRemoteStore.getState().confirmAuthenticator('123456'),
+      () => App.ConfirmAuthenticator,
+      ['123456'],
+    ],
+    [
+      'removeAuthenticator',
+      () => useRemoteStore.getState().removeAuthenticator(),
+      () => App.RemoveAuthenticator,
+      [],
+    ],
+    [
+      'setStepUp',
+      () => useRemoteStore.getState().setStepUp(true),
+      () => App.SetRemoteStepUp,
+      [true],
+    ],
   ]
 
   it.each(actions)(
@@ -188,5 +210,26 @@ describe('useRemoteStore, the named tunnel', () => {
     ).rejects.toThrow()
     expect(useRemoteStore.getState().error).toContain('not a DNS name')
     expect(App.GetRemoteAccessState).not.toHaveBeenCalled()
+  })
+})
+
+describe('useRemoteStore, beginAuthenticator', () => {
+  const setup = models.AuthenticatorSetup.createFrom({ uri: 'otpauth://totp/x', secret: 'ABCD' })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    useRemoteStore.setState({ ...initial, error: null })
+  })
+
+  it('returns the setup and keeps none of it in the store', async () => {
+    vi.mocked(App.BeginAuthenticatorSetup).mockResolvedValue(setup)
+    expect(await useRemoteStore.getState().beginAuthenticator()).toEqual(setup)
+    expect(JSON.stringify(useRemoteStore.getState().access)).not.toContain('ABCD')
+  })
+
+  it('returns null and records the refusal', async () => {
+    vi.mocked(App.BeginAuthenticatorSetup).mockRejectedValue(new Error('set a password first'))
+    expect(await useRemoteStore.getState().beginAuthenticator()).toBeNull()
+    expect(useRemoteStore.getState().error).toBe('set a password first')
   })
 })

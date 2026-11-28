@@ -5,6 +5,7 @@ import { relativeMs } from '../../lib/format'
 import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime'
 import { SettingRow } from '../ui/SettingRow'
 import { Toggle } from '../ui/Toggle'
+import { AuthenticatorSection } from './AuthenticatorSection'
 import { ClaudeSection } from './ClaudeSection'
 import { CopyButton } from './CopyButton'
 import { PendingDeviceCard } from './PendingDeviceCard'
@@ -74,6 +75,10 @@ export function RemoteAccessPane() {
     setConnectorsEnabled,
     revokeGrant,
     revokeAllGrants,
+    beginAuthenticator,
+    confirmAuthenticator,
+    removeAuthenticator,
+    setStepUp,
   } = useRemoteStore()
   const [busy, setBusy] = useState(false)
   const [password, setPasswordText] = useState('')
@@ -87,6 +92,25 @@ export function RemoteAccessPane() {
       return true
     } catch {
       return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // A wrong code rejects so the form keeps its field; `busy` still clears.
+  const confirmCode = async (code: string) => {
+    setBusy(true)
+    try {
+      await confirmAuthenticator(code)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const beginSetup = async () => {
+    setBusy(true)
+    try {
+      return await beginAuthenticator()
     } finally {
       setBusy(false)
     }
@@ -180,6 +204,18 @@ export function RemoteAccessPane() {
           <p className="text-text-muted mt-1.5 text-xs">Changing it signs every device out.</p>
         )}
       </div>
+
+      {passwordSet && (
+        <AuthenticatorSection
+          enrolled={access.authenticator.enrolled}
+          stepUp={access.authenticator.stepUp}
+          disabled={disabled}
+          onBegin={beginSetup}
+          onConfirm={confirmCode}
+          onStepUp={(on) => void run(() => setStepUp(on))}
+          onRemove={() => void run(removeAuthenticator)}
+        />
+      )}
 
       <div className="py-3">
         <span className="text-text-primary text-sm">Approved devices</span>
