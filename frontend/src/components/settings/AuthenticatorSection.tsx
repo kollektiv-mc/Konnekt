@@ -152,6 +152,10 @@ export function AuthenticatorSection({
     <div className="border-border-subtle border-b-hairline py-3">
       <span className="text-text-primary text-sm">Authenticator</span>
       <p className="text-text-muted mt-0.5 text-xs">
+        A browser can approve its own changes with the password and a code from an authenticator
+        app.
+      </p>
+      <p className="text-text-muted text-xs">
         If the phone you approve from also holds the authenticator, that phone and the password are
         enough.
       </p>
