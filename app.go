@@ -109,6 +109,7 @@ func NewApp() *App {
 		dispatcher.SetApprover(app.remoteApprovals.Ask)
 	}
 	app.remoteService = services.NewRemoteService(bus, dispatcher)
+	app.remoteService.SetApprovals(app.remoteApprovals)
 	// Who may use it (#45). Until SetRemotePassword has been called every
 	// sign-in is refused, and StartRemoteAccess will not start without one.
 	app.remoteAuth = services.NewRemoteAuth()

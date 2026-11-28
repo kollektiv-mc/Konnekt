@@ -74,6 +74,17 @@ type RemoteApprovalRequest struct {
 	Method string
 	Reason string
 	Args   []json.RawMessage
+	// Session is the browser session behind the call, "" when it has none.
+	Session string
+}
+
+type remoteSessionKey struct{}
+
+// withRemoteSession carries a browser's session ID to Invoke, which hands it
+// to the approver. A context value keeps Invoke's signature for the MCP
+// callers, whose calls have no session.
+func withRemoteSession(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, remoteSessionKey{}, id)
 }
 
 // RemoteApprover decides one admin call. nil allows it; an error refuses it
@@ -202,7 +213,9 @@ func (d *RemoteDispatcher) Invoke(ctx context.Context, device, method string, ar
 		if approve == nil {
 			return nil, fmt.Errorf("%w: %s", ErrRemoteApprovalRequired, method)
 		}
-		if err := approve(ctx, RemoteApprovalRequest{Device: device, Method: method, Reason: m.reason, Args: args}); err != nil {
+		session, _ := ctx.Value(remoteSessionKey{}).(string)
+		req := RemoteApprovalRequest{Device: device, Method: method, Reason: m.reason, Args: args, Session: session}
+		if err := approve(ctx, req); err != nil {
 			return nil, fmt.Errorf("%w: %s: %w", ErrRemoteApprovalRequired, method, err)
 		}
 	}
