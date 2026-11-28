@@ -62,6 +62,13 @@ type RemoteAuth struct {
 	// oauth is the authorization server's working state (remote_oauth.go).
 	oauth remoteOAuthState
 
+	// The authenticator (remote_stepup.go). secret is the enrolled key, read
+	// from its own file; setup is the key a QR code is showing, not yet proven.
+	secret        []byte
+	setup         []byte
+	setupExpires  time.Time
+	stepUpFailing int
+
 	// verifyMu serialises argon2: one derivation holds 64 MiB, and without this
 	// a burst of sign-ins would hold that many at once.
 	verifyMu sync.Mutex
@@ -137,10 +144,16 @@ const (
 )
 
 // remoteAuthState is remote.json. Nothing in it is a usable credential: the
-// password is an argon2id hash and each device token a SHA-256 (§ S2.3).
+// password is an argon2id hash and each device token a SHA-256 (§ S2.3). The
+// authenticator's key is in its own owner-only file; here is only whether it
+// counts and the last step a code was accepted for.
 type remoteAuthState struct {
 	Password string               `json:"password,omitempty"`
 	Devices  []remoteDeviceRecord `json:"devices,omitempty"`
+	// StepUp lets a browser approve its own admin call with the password and
+	// a code; StepUpLastStep is what keeps a spent code from working twice.
+	StepUp         bool   `json:"stepUp,omitempty"`
+	StepUpLastStep uint64 `json:"stepUpLastStep,omitempty"`
 	// Connectors is the "Allow Claude connectors" switch (#513), and Grants
 	// are the MCP clients it has let in (remote_grants.go).
 	Connectors bool                `json:"connectors,omitempty"`
@@ -214,6 +227,7 @@ func (a *RemoteAuth) SetDataDir(dir string) {
 	defer a.mu.Unlock()
 	a.dir = dir
 	a.state = remoteAuthState{}
+	a.secret, a.setup, a.stepUpFailing = nil, nil, 0
 	data, err := os.ReadFile(filepath.Join(dir, remoteAuthFile))
 	if errors.Is(err, os.ErrNotExist) {
 		return
@@ -228,6 +242,7 @@ func (a *RemoteAuth) SetDataDir(dir string) {
 		return
 	}
 	a.state = state
+	a.loadSecretLocked()
 }
 
 // OnRevoke registers what to tell when sessions end before their time: the
