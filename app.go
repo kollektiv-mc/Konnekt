@@ -1163,6 +1163,7 @@ func (a *App) GetRemoteAccessState() (models.RemoteAccessState, error) {
 		Tunnel:         a.tunnelService.State(),
 		Connectors:     a.connectorsState(),
 		LocalMCP:       a.localMCP.State(mcpBridgeExecutable()),
+		Authenticator:  a.remoteAuth.AuthenticatorState(),
 	}, nil
 }
 
@@ -1324,4 +1325,31 @@ func (a *App) RevokeRemoteSessions() error {
 // (§ S8.2, #462).
 func (a *App) AnswerRemoteApproval(id string, allow bool) error {
 	return a.remoteApprovals.Answer(id, allow)
+}
+
+// BeginAuthenticatorSetup makes a new authenticator secret (#530) and returns
+// it once, for the QR code. Nothing changes until ConfirmAuthenticator.
+func (a *App) BeginAuthenticatorSetup() (models.AuthenticatorSetup, error) {
+	label, err := os.Hostname()
+	if err != nil || label == "" {
+		label = "Konnekt"
+	}
+	return a.remoteAuth.BeginAuthenticator(label)
+}
+
+// ConfirmAuthenticator takes one code from the app the QR was scanned into.
+// A valid one stores the secret and switches authenticator approval on.
+func (a *App) ConfirmAuthenticator(code string) error {
+	return a.remoteAuth.ConfirmAuthenticator(code)
+}
+
+// RemoveAuthenticator deletes the secret; admin calls wait on the desktop only.
+func (a *App) RemoveAuthenticator() error {
+	return a.remoteAuth.RemoveAuthenticator()
+}
+
+// SetRemoteStepUp switches authenticator approval on or off (#529), for
+// example after repeated wrong codes switched it off.
+func (a *App) SetRemoteStepUp(on bool) error {
+	return a.remoteAuth.SetStepUp(on)
 }

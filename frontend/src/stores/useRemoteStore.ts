@@ -58,6 +58,7 @@ const OFF: RemoteAccessState = {
   },
   connectors: { enabled: false, url: '', grants: [] },
   localMcp: { enabled: false, running: false, addr: '', command: '', executable: '' },
+  authenticator: { enrolled: false, stepUp: false },
 }
 
 interface RemoteStore {

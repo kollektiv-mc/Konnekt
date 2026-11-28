@@ -15,11 +15,15 @@ export function BackupWorld(arg1:string,arg2:string):Promise<models.Backup>;
 
 export function BanPlayer(arg1:string,arg2:string,arg3:string):Promise<void>;
 
+export function BeginAuthenticatorSetup():Promise<models.AuthenticatorSetup>;
+
 export function BrowseDirectory():Promise<string>;
 
 export function BrowseJarFile():Promise<string>;
 
 export function CheckForUpdates():Promise<models.UpdateInfo>;
+
+export function ConfirmAuthenticator(arg1:string):Promise<void>;
 
 export function CreateBackup(arg1:string):Promise<models.Backup>;
 
@@ -197,6 +201,8 @@ export function ReadConfigFile(arg1:string,arg2:string):Promise<string>;
 
 export function RefreshKommands():Promise<models.KommandsStatus>;
 
+export function RemoveAuthenticator():Promise<void>;
+
 export function RemoveRemoteDevice(arg1:string):Promise<void>;
 
 export function RenameWorld(arg1:string,arg2:string,arg3:string):Promise<void>;
@@ -246,6 +252,8 @@ export function SetLocalMCPEnabled(arg1:boolean):Promise<void>;
 export function SetRemoteConnectorsEnabled(arg1:boolean):Promise<void>;
 
 export function SetRemotePassword(arg1:string):Promise<void>;
+
+export function SetRemoteStepUp(arg1:boolean):Promise<void>;
 
 export function SetScheduleGraphEnabled(arg1:string,arg2:string,arg3:boolean):Promise<void>;
 

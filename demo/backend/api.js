@@ -345,6 +345,7 @@ export const api = {
     },
     connectors: { enabled: false, url: "", grants: [] },
     localMcp: { enabled: false, running: false, addr: "", command: "", executable: "" },
+    authenticator: { enrolled: true, stepUp: true },
   }),
   SetRemotePassword: refuse("Remote access"),
   StartRemoteAccess: refuse("Remote access"),
@@ -363,6 +364,10 @@ export const api = {
   RemoveRemoteDevice: refuse("Remote access"),
   RevokeRemoteSessions: refuse("Remote access"),
   AnswerRemoteApproval: refuse("Remote access"),
+  BeginAuthenticatorSetup: refuse("Remote access"),
+  ConfirmAuthenticator: refuse("Remote access"),
+  RemoveAuthenticator: refuse("Remote access"),
+  SetRemoteStepUp: refuse("Remote access"),
   // Bucket destinations hold a credential and test it against a live endpoint,
   // so the demo lists the DH graph's one and refuses every write.
   ListDestinations: read(DESTINATIONS),

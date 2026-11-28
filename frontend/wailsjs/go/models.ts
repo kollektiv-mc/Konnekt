@@ -88,6 +88,34 @@ export namespace models {
 	        this.error = source["error"];
 	    }
 	}
+	export class AuthenticatorSetup {
+	    uri: string;
+	    secret: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new AuthenticatorSetup(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.uri = source["uri"];
+	        this.secret = source["secret"];
+	    }
+	}
+	export class AuthenticatorState {
+	    enrolled: boolean;
+	    stepUp: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new AuthenticatorState(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.enrolled = source["enrolled"];
+	        this.stepUp = source["stepUp"];
+	    }
+	}
 	export class Backup {
 	    filename: string;
 	    createdAt: number;
@@ -1550,6 +1578,7 @@ export namespace models {
 	    tunnel: TunnelState;
 	    connectors: ConnectorsState;
 	    localMcp: LocalMCPState;
+	    authenticator: AuthenticatorState;
 	
 	    static createFrom(source: any = {}) {
 	        return new RemoteAccessState(source);
@@ -1567,6 +1596,7 @@ export namespace models {
 	        this.tunnel = this.convertValues(source["tunnel"], TunnelState);
 	        this.connectors = this.convertValues(source["connectors"], ConnectorsState);
 	        this.localMcp = this.convertValues(source["localMcp"], LocalMCPState);
+	        this.authenticator = this.convertValues(source["authenticator"], AuthenticatorState);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
