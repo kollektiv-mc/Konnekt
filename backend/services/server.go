@@ -111,9 +111,6 @@ var (
 	// format.
 	rePlayerLogin = regexp.MustCompile(`^` + rePlayerName + `\[/(\S+)\] logged in`)
 	rePlayerLost  = regexp.MustCompile(`^` + rePlayerName + ` lost connection:`)
-	reTPSPaper    = regexp.MustCompile(`TPS from.*?:\s*[*‡]*\s*(\d+(?:\.\d+)?)`)
-	reTPSForge    = regexp.MustCompile(`(?i)Mean TPS:\s*(\d+(?:\.\d+)?)`)
-	reTickQuery   = regexp.MustCompile(`(\d+(?:\.\d+)?)\s*ms\s*per tick`)
 	// reServerStop marks a deliberate shutdown. Anchored like the rest, or a
 	// player typing "Stopping the server" moves a running server to stopping.
 	reServerStop = regexp.MustCompile(`(?i)^Stopping the server`)
@@ -1192,10 +1189,61 @@ func (s *serverInstance) recordRconTPS(tps float64, ok bool) {
 	}
 }
 
+// tpsProbe is one server flavour's way of reporting TPS over RCON: the command,
+// and a pattern whose first group is TPS, or milliseconds per tick when mspt.
+type tpsProbe struct {
+	flavor  string
+	command string
+	re      *regexp.Regexp
+	mspt    bool
+}
+
+// tpsProbes are tried in order until one parses. A decimal comma is accepted
+// because NeoForge formats with the JVM's default locale.
+var tpsProbes = []tpsProbe{
+	// Paper/Spigot/Purpur: "TPS from last 1m, 5m, 15m: *20.0, 20.0, 20.0"
+	{"paper", "tps", regexp.MustCompile(`TPS from.*?:\s*[*‡]*\s*(\d+(?:[.,]\d+)?)`), false},
+	// NeoForge, whose command root is "neoforge": one line per dimension, then
+	// "Overall: 20.000 TPS (3.123 ms/tick)".
+	{"neoforge", "neoforge tps", regexp.MustCompile(`Overall:\s*(\d+(?:[.,]\d+)?)\s*TPS`), false},
+	// Forge: "Overall: Mean tick time: 3.123 ms. Mean TPS: 20.000"
+	{"forge", "forge tps", regexp.MustCompile(`(?i)Mean TPS:\s*(\d+(?:[.,]\d+)?)`), false},
+	// Vanilla 1.20.3+: "Average time per tick: 3.2ms (Target: 50.0ms)"
+	{"vanilla", "tick query", regexp.MustCompile(`Average time per tick:\s*(\d+(?:[.,]\d+)?)\s*ms`), true},
+}
+
+// tpsFlavorUnsupported marks a server that answered every probe without any
+// parsing, so the poller stops asking for the rest of the boot. Each probe is
+// an RCON connection, and the server logs every one.
+const tpsFlavorUnsupported = "unsupported"
+
+func (p tpsProbe) parse(resp string) (float64, bool) {
+	m := p.re.FindStringSubmatch(resp)
+	if m == nil {
+		return 0, false
+	}
+	v, err := strconv.ParseFloat(strings.Replace(m[1], ",", ".", 1), 64)
+	if err != nil {
+		return 0, false
+	}
+	if p.mspt {
+		if v <= 0 {
+			return 0, false
+		}
+		v = 1000.0 / v
+	}
+	return math.Min(v, 20.0), true
+}
+
+// queryTPSViaRcon asks with the probe that answered earlier this boot, or
+// detects it by trying each in turn and caching the first that parses.
 func (s *serverInstance) queryTPSViaRcon() (float64, bool) {
 	s.tpsMu.RLock()
 	flavor := s.rconFlavor
 	s.tpsMu.RUnlock()
+	if flavor == tpsFlavorUnsupported {
+		return 0, false
+	}
 
 	// Snapshot the RCON coordinates once: start() rewrites them under s.mu on
 	// every boot, and this runs on the poller goroutine.
@@ -1203,78 +1251,32 @@ func (s *serverInstance) queryTPSViaRcon() (float64, bool) {
 	addr, pw := s.rconAddr, s.rconPassword
 	s.mu.Unlock()
 
-	// Fast path: server flavor already known — one RCON call only.
-	switch flavor {
-	case "paper":
-		resp, err := s.rcon.Execute(addr, pw, "tps")
-		if err == nil {
-			if m := reTPSPaper.FindStringSubmatch(resp); m != nil {
-				if tps, e := strconv.ParseFloat(m[1], 64); e == nil {
-					return math.Min(tps, 20.0), true
-				}
-			}
+	for _, p := range tpsProbes {
+		if flavor != "" && p.flavor != flavor {
+			continue
 		}
-		return 0, false
-	case "forge":
-		resp, err := s.rcon.Execute(addr, pw, "forge tps")
-		if err == nil {
-			if m := reTPSForge.FindStringSubmatch(resp); m != nil {
-				if tps, e := strconv.ParseFloat(m[1], 64); e == nil {
-					return math.Min(tps, 20.0), true
-				}
-			}
+		resp, err := s.rcon.Execute(addr, pw, p.command)
+		if err != nil {
+			// RCON itself failed rather than the command: the next probe
+			// would fail the same way, and nothing here says which flavour
+			// this is.
+			return 0, false
 		}
-		return 0, false
-	case "vanilla":
-		resp, err := s.rcon.Execute(addr, pw, "tick query")
-		if err == nil {
-			if m := reTickQuery.FindStringSubmatch(resp); m != nil {
-				if mspt, e := strconv.ParseFloat(m[1], 64); e == nil && mspt > 0 {
-					return math.Min(1000.0/mspt, 20.0), true
-				}
-			}
-		}
-		return 0, false
-	}
-
-	// Detection path: try each flavor in turn, cache the first that succeeds.
-	// Paper/Spigot/Purpur: /tps → "TPS from last 1m, 5m, 15m: *20.0, 20.0, 20.0"
-	resp, err := s.rcon.Execute(addr, pw, "tps")
-	if err == nil {
-		if m := reTPSPaper.FindStringSubmatch(resp); m != nil {
-			if tps, e := strconv.ParseFloat(m[1], 64); e == nil {
+		if tps, ok := p.parse(resp); ok {
+			if flavor == "" {
 				s.tpsMu.Lock()
-				s.rconFlavor = "paper"
+				s.rconFlavor = p.flavor
 				s.tpsMu.Unlock()
-				return math.Min(tps, 20.0), true
 			}
+			return tps, true
+		}
+		if flavor != "" {
+			return 0, false
 		}
 	}
-	// NeoForge/Forge: /forge tps → "Mean TPS: 20.0 ..."
-	resp, err = s.rcon.Execute(addr, pw, "forge tps")
-	if err == nil {
-		if m := reTPSForge.FindStringSubmatch(resp); m != nil {
-			if tps, e := strconv.ParseFloat(m[1], 64); e == nil {
-				s.tpsMu.Lock()
-				s.rconFlavor = "forge"
-				s.tpsMu.Unlock()
-				return math.Min(tps, 20.0), true
-			}
-		}
-	}
-	// Vanilla 1.21+: /tick query → "Xms per tick"
-	resp, err = s.rcon.Execute(addr, pw, "tick query")
-	if err != nil {
-		return 0, false
-	}
-	if m := reTickQuery.FindStringSubmatch(resp); m != nil {
-		if mspt, e := strconv.ParseFloat(m[1], 64); e == nil && mspt > 0 {
-			s.tpsMu.Lock()
-			s.rconFlavor = "vanilla"
-			s.tpsMu.Unlock()
-			return math.Min(1000.0/mspt, 20.0), true
-		}
-	}
+	s.tpsMu.Lock()
+	s.rconFlavor = tpsFlavorUnsupported
+	s.tpsMu.Unlock()
 	return 0, false
 }
 

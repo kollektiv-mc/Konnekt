@@ -163,7 +163,7 @@ type serverInstance struct {
 	// when RCON stops answering after it had answered, or by a crash report,
 	// since either way the tick loop the log figure assumes may be gone.
 	tpsLost    bool
-	rconFlavor string // "paper", "forge", "vanilla", or "" (unknown — re-detect next poll)
+	rconFlavor string // a tpsProbes flavor, tpsFlavorUnsupported, or "" (unknown, re-detect next poll)
 
 	// --- logTPSMu: log-derived TPS fallback (always active while running)
 	logTPSMu       sync.RWMutex
