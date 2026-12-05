@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Commands sizes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&amp;family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg-base:#05060a;--bg-surface:rgba(255,255,255,.025);--bg-elevated:rgba(18,20,30,.82);--bg-overlay:#10111a;--hover-surface:rgba(255,255,255,.05);--active-surface:rgba(255,255,255,.08);--border-subtle:rgba(255,255,255,.06);--border-hover:rgba(255,255,255,.12);--text-primary:#fff;--text-secondary:rgba(255,255,255,.6);--text-muted:rgba(255,255,255,.4);--text-faint:rgba(255,255,255,.25);--accent:#4ade80;--success:#22c55e;--warning:#f59e0b;--danger:#f87171;--danger-surface:rgba(248,113,113,.1);--text-1xs:11px;--text-xs:12px;--text-base:13px;--text-sm:14px;--text-xl:20px;--text-2xl:28px;--font-sans:'Schibsted Grotesk',sans-serif;--font-mono:'JetBrains Mono',monospace;--hairline:.5px}
+body{margin:0;background:var(--bg-base)}
+button{font:inherit;cursor:pointer}
+.e-pan{background:var(--bg-surface);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;flex:none}
+.e-hd{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px}
+.e-hd h2{margin:0;font-size:var(--text-base);font-weight:600}.e-hd span{color:var(--text-muted)}
+.e-bd{padding:4px 12px 12px;display:grid;grid-template-rows:repeat(7,minmax(0,1fr));min-height:0;flex:1;overflow:hidden}
+.cap{margin:0 0 10px;color:var(--text-muted)}.cap b{color:var(--text-primary);font-weight:600;margin-right:8px}
+.c{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:16px;align-items:center;background:none;border:0;padding:0 8px;margin:0 -8px;color:var(--text-primary);text-align:left;min-width:0}
+.c:hover,.c.hv{background:var(--hover-surface)}
+.c span:first-child{white-space:nowrap;overflow:hidden}
+.k{min-width:0;font-family:var(--font-mono);font-size:var(--text-1xs);color:var(--text-muted);white-space:nowrap;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+.more{color:var(--text-muted)}
+.p{background:none;border:0;color:var(--text-primary);padding:6px 8px}.p:hover,.p.hv{background:var(--hover-surface)}
+</style>
+</helmet>
+<div style="width: 1520px; height: 740px; box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; gap: 40px; background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-base)">
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div>
+      <p class="cap"><b>Column</b>2×4 · 233 × 279</p>
+      <section class="e-pan" style="width: 233px; height: 279px">
+        <div class="e-hd"><h2>Commands</h2><span>12</span></div>
+        <div class="e-bd">
+          <button class="c" style="grid-template-columns: minmax(0, 1fr)"><span>Save all</span></button>
+          <button class="c hv" style="grid-template-columns: minmax(0, 1fr)"><span>TPS</span></button>
+          <button class="c" style="grid-template-columns: minmax(0, 1fr)"><span>Sharpness V</span></button>
+          <button class="c" style="grid-template-columns: minmax(0, 1fr)"><span>Night vision</span></button>
+          <button class="c" style="grid-template-columns: minmax(0, 1fr)"><span>Freeze daylight</span></button>
+          <button class="c" style="grid-template-columns: minmax(0, 1fr)"><span>Clear weather</span></button>
+          <button class="c more" style="grid-template-columns: minmax(0, 1fr)"><span>6 more</span></button>
+        </div>
+      </section>
+    </div>
+    <div>
+      <p class="cap"><b>Card</b>3×4 · 352 × 279, also Tall</p>
+      <section class="e-pan" style="width: 352px; height: 279px">
+        <div class="e-hd"><h2>Commands</h2><span>12</span></div>
+        <div class="e-bd">
+          <button class="c"><span>Save all</span><span class="k">save-all</span></button>
+          <button class="c hv"><span>TPS</span><span class="k">tps</span></button>
+          <button class="c"><span>Sharpness V</span><span class="k">give @p minecraft:diamond_sword[enchantments={levels:{sharpness:5}}]</span></button>
+          <button class="c"><span>Night vision</span><span class="k">effect give @a night_vision</span></button>
+          <button class="c"><span>Freeze daylight</span><span class="k">gamerule doDaylightCycle false</span></button>
+          <button class="c"><span>Clear weather</span><span class="k">weather clear</span></button>
+          <button class="c more"><span>6 more</span></button>
+        </div>
+      </section>
+    </div>
+    <div>
+      <p class="cap"><b>Strip</b>6×2 · 711 × 136</p>
+      <section class="e-pan" style="width: 711px; height: 136px">
+        <div class="e-hd"><h2>Commands</h2><span>12</span></div>
+        <div class="e-bd" style="display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; padding-left: 4px">
+          <button class="p">Save all</button>
+          <button class="p hv">TPS</button>
+          <button class="p">Sharpness V</button>
+          <button class="p">Night vision</button>
+          <button class="p">Freeze daylight</button>
+          <button class="p">Clear weather</button>
+          <button class="p">Spawn</button>
+          <button class="p">Restart warning</button>
+          <button class="p">Peaceful</button>
+          <button class="p">Daytime</button>
+          <button class="p">Keep inventory</button>
+          <button class="p">Creative</button>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div>
+    <p class="cap"><b>Wide</b>8×4 · 950 × 279</p>
+    <section class="e-pan" style="width: 950px; height: 279px">
+      <div class="e-hd"><h2>Commands</h2><span>12</span></div>
+      <div class="e-bd" style="grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(7, minmax(0, 1fr)); grid-auto-flow: column; column-gap: 40px">
+        <button class="c" style="grid-template-columns: 128px minmax(0, 1fr)"><span>Save all</span><span class="k">save-all</span></button>
+        <button class="c hv" style="grid-template-columns: 128px minmax(0, 1fr)"><span>TPS</span><span class="k">tps</span></button>
+        <button class="c" style="grid-template-columns: 128px minmax(0, 1fr)"><span>Sharpness V</span><span class="k">give @p minecraft:diamond_sword[enchantments={levels:{sharpness:5}}]</span></button>
+        <button class="c" style="grid-template-columns: 128px minmax(0, 1fr)"><span>Night vision</span><span class="k">effect give @a night_vision</span></button>
+        <button class="c" style="grid-template-columns: 128px minmax(0, 1fr)"><span>Freeze daylight</span><span class="k">gamerule doDaylightCycle false</span></button>
+        <button class="c" style="grid-template-columns: 128px minmax(0, 1fr)"><span>Clear weather</span><span class="k">weather clear</span></button>
+        <button class="c" style="grid-template-columns: 128px minmax(0, 1fr)"><span>Spawn</span><span class="k">tp @s 0 80 0</span></button>
+        <button class="c" style="grid-template-columns: 128px minmax(0, 1fr)"><span>Restart warning</span><span class="k">say Restarting in 5 minutes</span></button>
+        <button class="c" style="grid-template-columns: 128px minmax(0, 1fr)"><span>Peaceful</span><span class="k">difficulty peaceful</span></button>
+        <button class="c" style="grid-template-columns: 128px minmax(0, 1fr)"><span>Daytime</span><span class="k">time set day</span></button>
+        <button class="c" style="grid-template-columns: 128px minmax(0, 1fr)"><span>Keep inventory</span><span class="k">gamerule keepInventory true</span></button>
+        <button class="c" style="grid-template-columns: 128px minmax(0, 1fr)"><span>Creative</span><span class="k">gamemode creative @p</span></button>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1520,"height":740}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

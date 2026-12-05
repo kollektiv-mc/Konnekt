@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Players sizes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&amp;family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg-base:#05060a;--bg-surface:rgba(255,255,255,.025);--bg-elevated:rgba(18,20,30,.82);--bg-overlay:#10111a;--hover-surface:rgba(255,255,255,.05);--active-surface:rgba(255,255,255,.08);--border-subtle:rgba(255,255,255,.06);--border-hover:rgba(255,255,255,.12);--text-primary:#fff;--text-secondary:rgba(255,255,255,.6);--text-muted:rgba(255,255,255,.4);--text-faint:rgba(255,255,255,.25);--accent:#4ade80;--success:#22c55e;--warning:#f59e0b;--danger:#f87171;--danger-surface:rgba(248,113,113,.1);--text-1xs:11px;--text-xs:12px;--text-base:13px;--text-sm:14px;--text-xl:20px;--text-2xl:28px;--font-sans:'Schibsted Grotesk',sans-serif;--font-mono:'JetBrains Mono',monospace;--hairline:.5px}
+body{margin:0;background:var(--bg-base)}
+button{font:inherit;cursor:pointer}
+.e-pan{background:var(--bg-surface);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;flex:none}
+.e-hd{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px}
+.e-hd h2{margin:0;font-size:var(--text-base);font-weight:600}.e-hd span{color:var(--text-muted)}
+.e-bd{padding:4px 12px 12px;display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;overflow:hidden}
+.cap{margin:0 0 10px;color:var(--text-muted)}.cap b{color:var(--text-primary);font-weight:600;margin-right:8px}
+.r{display:flex;align-items:center;gap:8px;min-width:0;height:28px}.r i{width:18px;height:18px;flex:none}
+.fd{flex:1;min-width:0;white-space:nowrap;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+.mu{color:var(--text-muted)}
+.tb{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) 120px;align-items:center;column-gap:16px;height:32px;padding:0 8px;margin:0 -8px}
+.e-btn{background:var(--hover-surface);color:var(--text-primary);border:0;padding:4px 10px}
+</style>
+</helmet>
+<div style="width: 1520px; height: 880px; box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; gap: 40px; background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-base)">
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div>
+      <p class="cap"><b>Column</b>2×5 · 233 × 350</p>
+      <section class="e-pan" style="width: 233px; height: 350px">
+        <div class="e-hd"><h2>Players</h2><span>5 of 20</span></div>
+        <div class="e-bd" style="gap: 2px">
+          <div class="r"><i style="background: #6b4f3a"></i><span class="fd">Snadrochka</span></div>
+          <div class="r"><i style="background: #3f6b3a"></i><span class="fd">crocodealer420</span></div>
+          <div class="r"><i style="background: #3a5a6b"></i><span class="fd">frogipogi</span></div>
+          <div class="r"><i style="background: #6b3a55"></i><span class="fd">ceramichello</span></div>
+          <div class="r"><i style="background: #5a5a3a"></i><span class="fd">Matzzz__</span></div>
+        </div>
+      </section>
+    </div>
+    <div>
+      <p class="cap"><b>Card</b>3×5 · 352 × 350, also Tall</p>
+      <section class="e-pan" style="width: 352px; height: 350px">
+        <div class="e-hd"><h2>Players</h2><span>5 of 20</span></div>
+        <div class="e-bd" style="gap: 2px">
+          <div class="r"><i style="background: #6b4f3a"></i><span class="fd">Snadrochka</span><span class="mu">1 h 11</span></div>
+          <div class="r"><i style="background: #3f6b3a"></i><span class="fd">crocodealer420</span><span class="mu">1 h 10</span></div>
+          <div class="r"><i style="background: #3a5a6b"></i><span class="fd">frogipogi</span><span class="mu">1 h 07</span></div>
+          <div class="r"><i style="background: #6b3a55"></i><span class="fd">ceramichello</span><span class="mu">1 h 03</span></div>
+          <div class="r"><i style="background: #5a5a3a"></i><span class="fd">Matzzz__</span><span class="mu">2 min</span></div>
+        </div>
+      </section>
+    </div>
+    <div>
+      <p class="cap"><b>Strip</b>4×2 · 472 × 136</p>
+      <section class="e-pan" style="width: 472px; height: 136px">
+        <div class="e-hd"><h2>Players</h2><span>5 of 20</span></div>
+        <div class="e-bd" style="padding-top: 8px; gap: 12px">
+          <div style="display: flex; gap: 6px">
+            <span aria-label="Snadrochka" role="img" style="width: 28px; height: 28px; background: #6b4f3a"></span>
+            <span aria-label="crocodealer420" role="img" style="width: 28px; height: 28px; background: #3f6b3a"></span>
+            <span aria-label="frogipogi" role="img" style="width: 28px; height: 28px; background: #3a5a6b"></span>
+            <span aria-label="ceramichello" role="img" style="width: 28px; height: 28px; background: #6b3a55"></span>
+            <span aria-label="Matzzz__" role="img" style="width: 28px; height: 28px; background: #5a5a3a"></span>
+          </div>
+          <span class="mu">Matzzz__ joined 2 min ago</span>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div>
+    <p class="cap"><b>Wide</b>8×5 · 950 × 350, row hovered</p>
+    <section class="e-pan" style="width: 950px; height: 350px">
+      <div class="e-hd"><h2>Players</h2><span>5 of 20</span></div>
+      <div class="e-bd" style="gap: 0">
+        <div class="tb mu"><span>Player</span><span>Group</span><span>Session</span><span>IP</span><span></span></div>
+        <div class="tb"><span class="r"><i style="background: #6b4f3a"></i><span class="fd">Snadrochka</span></span><span class="mu">Admin</span><span class="mu">1 h 11</span><span class="fd mu">203.0.113.24</span><span></span></div>
+        <div class="tb" style="background: var(--hover-surface)"><span class="r"><i style="background: #3f6b3a"></i><span class="fd">crocodealer420</span></span><span class="mu">Builder</span><span class="mu">1 h 10</span><span class="fd mu">198.51.100.7</span><span style="display: flex; gap: 6px; justify-content: flex-end"><button class="e-btn">Kick</button><button class="e-btn">Ban</button></span></div>
+        <div class="tb"><span class="r"><i style="background: #3a5a6b"></i><span class="fd">frogipogi</span></span><span class="mu">Member</span><span class="mu">1 h 07</span><span class="fd mu">203.0.113.81</span><span></span></div>
+        <div class="tb"><span class="r"><i style="background: #6b3a55"></i><span class="fd">ceramichello</span></span><span class="mu">Member</span><span class="mu">1 h 03</span><span class="fd mu">198.51.100.142</span><span></span></div>
+        <div class="tb"><span class="r"><i style="background: #5a5a3a"></i><span class="fd">Matzzz__</span></span><span class="mu">Member</span><span class="mu">2 min</span><span class="fd mu">203.0.113.5</span><span></span></div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1520,"height":880}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Config sizes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&amp;family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg-base:#05060a;--bg-surface:rgba(255,255,255,.025);--bg-elevated:rgba(18,20,30,.82);--bg-overlay:#10111a;--hover-surface:rgba(255,255,255,.05);--active-surface:rgba(255,255,255,.08);--border-subtle:rgba(255,255,255,.06);--border-hover:rgba(255,255,255,.12);--text-primary:#fff;--text-secondary:rgba(255,255,255,.6);--text-muted:rgba(255,255,255,.4);--text-faint:rgba(255,255,255,.25);--accent:#4ade80;--success:#22c55e;--warning:#f59e0b;--danger:#f87171;--danger-surface:rgba(248,113,113,.1);--text-1xs:11px;--text-xs:12px;--text-base:13px;--text-sm:14px;--text-xl:20px;--text-2xl:28px;--font-sans:'Schibsted Grotesk',sans-serif;--font-mono:'JetBrains Mono',monospace;--hairline:.5px}
+body{margin:0;background:var(--bg-base)}
+.e-pan{background:var(--bg-surface);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;flex:none}
+.e-hd{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px}
+.e-hd h2{margin:0;font-size:var(--text-base);font-weight:600}.e-hd span{color:var(--text-muted)}
+.e-bd{padding:4px 12px 12px;display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;overflow:hidden}
+.cap{margin:0 0 10px;color:var(--text-muted)}.cap b{color:var(--text-primary);font-weight:600;margin-right:8px}
+.g{display:grid;column-gap:24px;row-gap:4px;align-content:start}
+.p{display:flex;flex-direction:column;justify-content:center;height:40px;min-width:0}
+.p span:first-child{color:var(--text-muted);font-size:var(--text-xs)}
+.p span{white-space:nowrap;overflow:hidden}
+.motd{white-space:nowrap;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+</style>
+</helmet>
+<div style="width: 1520px; height: 880px; box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; gap: 40px; background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-base)">
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div>
+      <p class="cap"><b>Column</b>2×5 · 233 × 350</p>
+      <section class="e-pan" style="width: 233px; height: 350px">
+        <div class="e-hd"><h2>Config</h2></div>
+        <div class="e-bd">
+          <div class="motd"><span style="color: #55ff55">Creative</span><span style="color: #aaaaaa"> on Konnekt, LODs everywhere</span></div>
+          <div class="g" style="grid-template-columns: minmax(0, 1fr)">
+            <div class="p"><span>Max players</span><span>20</span></div>
+            <div class="p"><span>Gamemode</span><span>Creative</span></div>
+            <div class="p"><span>Difficulty</span><span>Normal</span></div>
+            <div class="p"><span>View distance</span><span>12</span></div>
+            <div class="p"><span>Port</span><span>25565</span></div>
+            <div class="p"><span style="color: var(--text-muted); font-size: var(--text-base)">50 more</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div>
+      <p class="cap"><b>Card</b>3×5 · 352 × 350, also Tall</p>
+      <section class="e-pan" style="width: 352px; height: 350px">
+        <div class="e-hd"><h2>Config</h2></div>
+        <div class="e-bd">
+          <div class="motd"><span style="color: #55ff55">Creative</span><span style="color: #aaaaaa"> on Konnekt, LODs everywhere</span></div>
+          <div class="g" style="grid-template-columns: repeat(2, minmax(0, 1fr))">
+            <div class="p"><span>Max players</span><span>20</span></div>
+            <div class="p"><span>Gamemode</span><span>Creative</span></div>
+            <div class="p"><span>Difficulty</span><span>Normal</span></div>
+            <div class="p"><span>View distance</span><span>12</span></div>
+            <div class="p"><span>Simulation distance</span><span>10</span></div>
+            <div class="p"><span>Port</span><span>25565</span></div>
+            <div class="p"><span>PvP</span><span>On</span></div>
+            <div class="p"><span>Whitelist</span><span>Off</span></div>
+            <div class="p"><span>Online mode</span><span>On</span></div>
+            <div class="p"><span>Allow flight</span><span>On</span></div>
+            <div class="p"><span>Spawn protection</span><span>16</span></div>
+            <div class="p"><span style="color: var(--text-muted); font-size: var(--text-base)">44 more</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div>
+      <p class="cap"><b>Strip</b>6×2 · 711 × 136</p>
+      <section class="e-pan" style="width: 711px; height: 136px">
+        <div class="e-hd"><h2>Config</h2></div>
+        <div class="e-bd">
+          <div class="motd"><span style="color: #55ff55">Creative</span><span style="color: #aaaaaa"> on Konnekt, LODs everywhere</span></div>
+          <div class="g" style="grid-template-columns: repeat(4, minmax(0, 1fr))">
+            <div class="p"><span>Max players</span><span>20</span></div>
+            <div class="p"><span>Gamemode</span><span>Creative</span></div>
+            <div class="p"><span>Difficulty</span><span>Normal</span></div>
+            <div class="p"><span>Port</span><span>25565</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div>
+    <p class="cap"><b>Wide</b>8×5 · 950 × 350, one field changed</p>
+    <section class="e-pan" style="width: 950px; height: 350px">
+      <div class="e-hd"><h2>Config</h2><span>1 unsaved change</span></div>
+      <div class="e-bd">
+        <div class="motd"><span style="color: #55ff55">Creative</span><span style="color: #aaaaaa"> on Konnekt, LODs everywhere</span></div>
+        <div class="g" style="grid-template-columns: repeat(4, minmax(0, 1fr))">
+          <div class="p"><span>Max players</span><span>20</span></div>
+          <div class="p"><span>Gamemode</span><span>Creative</span></div>
+          <div class="p"><span>Difficulty</span><span>Normal</span></div>
+          <div class="p"><span>Port</span><span>25565</span></div>
+          <div class="p"><span>View distance</span><span>16</span></div>
+          <div class="p"><span>Simulation distance</span><span>10</span></div>
+          <div class="p"><span>PvP</span><span>On</span></div>
+          <div class="p"><span>Whitelist</span><span>Off</span></div>
+          <div class="p"><span>Online mode</span><span>On</span></div>
+          <div class="p"><span>Allow flight</span><span>On</span></div>
+          <div class="p"><span>Spawn protection</span><span>16</span></div>
+          <div class="p"><span>Hardcore</span><span>Off</span></div>
+          <div class="p"><span>Level name</span><span>Overworld</span></div>
+          <div class="p"><span>Level seed</span><span class="motd">-4172144997902289642</span></div>
+          <div class="p"><span>Enable RCON</span><span>On</span></div>
+          <div class="p"><span>Max world size</span><span>29999984</span></div>
+          <div class="p"><span>Max tick time</span><span>60000</span></div>
+          <div class="p"><span>Generate structures</span><span>On</span></div>
+          <div class="p"><span>Spawn monsters</span><span>On</span></div>
+          <div class="p"><span>Enable command blocks</span><span>Off</span></div>
+          <div class="p"><span>Force gamemode</span><span>Off</span></div>
+          <div class="p"><span>Player idle timeout</span><span>0</span></div>
+          <div class="p"><span>Enforce secure profile</span><span>On</span></div>
+          <div class="p"><span style="color: var(--text-muted); font-size: var(--text-base)">32 more</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1520,"height":880}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
