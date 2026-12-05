@@ -25,11 +25,28 @@
   --z-index-splash: 500;
 }
 
-/* No @font-face rules live here. Satoshi, Excon and Ranade are under the ITF Free
+/* Schibsted Grotesk and JetBrains Mono, the suite's --font-sans and --font-mono,
+   are OFL and bundled from Fontsource. Satoshi and Excon are under the ITF Free
    Font License, which forbids redistributing the files through a public
-   repository, so they are not bundled (#442). The families stay first in the
-   --font-* stacks on purpose: someone with them installed locally still gets
-   them, and everyone else falls through to the system faces the stacks end in. */
+   repository, so they are not bundled (#442); they stay first in their stacks
+   so someone with them installed still gets them. */
+@font-face {
+  font-family: 'Schibsted Grotesk';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2')
+    format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2')
+    format('woff2');
+}
 
 /* Runtime state, not a design token: applySkin() overwrites this on every call,
    and its gradient form is composed from --accent-rgb rather than being a value

@@ -17,6 +17,7 @@
   --color-overlay: var(--bg-overlay);
   --color-surface: var(--bg-surface);
   --color-hover: var(--hover-surface);
+  --color-active-surface: var(--active-surface);
   --color-border-subtle: var(--border-subtle);
   --color-border-hover: var(--border-hover);
   --color-text-primary: var(--text-primary);
@@ -46,13 +47,15 @@
   --text-2xs: 10px;
   --text-1xs: 11px;
   --text-xs: 12px;
+  --text-base: 13px;
   --text-sm: 14px;
   --text-lg: 18px;
   --text-xl: 20px;
+  --text-2xl: 28px;
 
-  --font-sans: 'Ranade', system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif;
+  --font-sans: 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif;
   --font-title: 'Excon', var(--font-sans);
-  --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', 'Segoe UI Mono', 'Consolas', 'Liberation Mono', monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', 'SF Mono', 'Segoe UI Mono', 'Consolas', 'Liberation Mono', monospace;
   --font-display: 'Satoshi', var(--font-sans);
   --font-site: 'Geist', var(--font-sans);
   --font-site-mono: 'Geist Mono', var(--font-mono);
@@ -140,6 +143,7 @@
   --bg-overlay: #10111a;
   --bg-surface: rgba(255, 255, 255, 0.025);
   --hover-surface: rgba(255, 255, 255, 0.05);
+  --active-surface: rgba(255, 255, 255, 0.08);
   --border-subtle: rgba(255, 255, 255, 0.06);
   --border-hover: rgba(255, 255, 255, 0.12);
   --text-primary: #ffffff;
@@ -170,6 +174,7 @@
   --bg-overlay: #eeeff6;
   --bg-surface: rgba(0, 0, 0, 0.03);
   --hover-surface: rgba(0, 0, 0, 0.05);
+  --active-surface: rgba(0, 0, 0, 0.08);
   --border-subtle: rgba(0, 0, 0, 0.09);
   --border-hover: rgba(0, 0, 0, 0.18);
   --text-primary: #0b0d12;
