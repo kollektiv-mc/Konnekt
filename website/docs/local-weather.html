@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Konnekt docs: Match the weather outside</title>
+    <meta
+      name="description"
+      content="Match the weather outside: Make it rain in the game while it rains where the computer is."
+    />
+    <link rel="canonical" href="https://konnekt.pages.dev/docs/local-weather.html" />
+
+    <meta property="og:site_name" content="Konnekt" />
+    <meta property="og:title" content="Konnekt docs: Match the weather outside" />
+    <meta
+      property="og:description"
+      content="Match the weather outside: Make it rain in the game while it rains where the computer is."
+    />
+    <meta property="og:url" content="https://konnekt.pages.dev/docs/local-weather.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://konnekt.pages.dev/assets/img/social-card.png" />
+    <meta property="og:image:width" content="1715" />
+    <meta property="og:image:height" content="1123" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Konnekt docs: Match the weather outside" />
+    <meta
+      name="twitter:description"
+      content="Match the weather outside: Make it rain in the game while it rains where the computer is."
+    />
+    <meta name="twitter:image" content="https://konnekt.pages.dev/assets/img/social-card.png" />
+
+    <meta name="theme-color" content="#05060a" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/assets/img/favicon.png" />
+    <link rel="apple-touch-icon" href="/assets/img/app-icon.png" />
+    <link
+      rel="preload"
+      href="/assets/fonts/Geist-Variable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/tokens.css" />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/docs.css" />
+    <script>
+      document.documentElement.className = document.documentElement.className.replace('no-js', '')
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="page">
+      <div class="group">
+        <!-- Canonical nav. Byte-identical on every page, hrefs included; site.js
+           marks the current page and scrolls same-page anchors. -->
+        <nav class="nav block block-raised" id="nav" aria-label="Main">
+          <a class="nav-brand" href="/index.html"
+            ><picture
+              ><source media="(min-resolution: 2dppx)" srcset="/assets/img/mark.svg" />
+              <img
+                class="mark"
+                src="/assets/img/mark-24.svg"
+                width="24"
+                height="24"
+                alt="" /></picture
+            >Konnekt</a
+          >
+          <button
+            class="nav-menu"
+            type="button"
+            aria-expanded="false"
+            aria-controls="nav-links"
+            aria-label="Menu"
+          >
+            <span></span><span></span>
+          </button>
+          <ul class="nav-links" id="nav-links">
+            <li><a href="/index.html#features">Features</a></li>
+            <li><a href="/index.html#scheduler">Scheduler</a></li>
+            <li><a href="/docs.html">Docs</a></li>
+            <li><a href="/roadmap.html">Roadmap</a></li>
+            <li><a href="/changelog.html">Changelog</a></li>
+          </ul>
+          <a
+            class="nav-side"
+            href="https://github.com/kollektiv-mc/Konnekt"
+            target="_blank"
+            rel="noopener"
+            >GitHub</a
+          >
+          <a class="btn btn-primary" href="/download.html"
+            ><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path
+                d="M7 1v9M3 6.5 7 10.5 11 6.5M1.5 13h11"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+              /></svg
+            >Download</a
+          >
+        </nav>
+        <main id="main" class="group">
+          <!-- Written by scripts/gen-docs.mjs from docs/website/local-weather.md. Edit that file. -->
+          <header class="doc-head block">
+            <div class="doc-head-main">
+              <div class="doc-trail">
+                <span class="kind" data-kind="guide">Guide</span>
+                <nav aria-label="Breadcrumb">
+                  <ol class="doc-crumbs">
+                    <li><a href="/docs.html">Docs</a></li>
+                    <li><a href="/docs.html#tutorials">Tutorials</a></li>
+                    <li><span aria-current="page">Match the weather outside</span></li>
+                  </ol>
+                </nav>
+              </div>
+              <h1>Match the weather outside</h1>
+              <p class="doc-lead">Make it rain in the game while it rains where the computer is.</p>
+            </div>
+            <dl class="doc-facts">
+              <div class="doc-fact">
+                <dt class="label">Duration</dt>
+                <dd>~5 min</dd>
+              </div>
+              <div class="doc-fact">
+                <dt class="label">Requirements</dt>
+                <dd>A running server · An open Konnekt</dd>
+              </div>
+              <div class="doc-fact">
+                <dt class="label">Topics</dt>
+                <dd>Scheduler · HTTP</dd>
+              </div>
+            </dl>
+          </header>
+          <div class="doc-layout">
+            <nav class="doc-toc" aria-label="On this page">
+              <ol>
+                <li>
+                  <a href="#before-you-start"
+                    ><span class="num">00</span><span>Before you start</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#what-you-build"
+                    ><span class="num">01</span><span>What you build</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#add-the-trigger"
+                    ><span class="num">02</span><span>Add the trigger</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#ask"><span class="num">03</span><span>Ask for the rain</span></a>
+                </li>
+                <li>
+                  <a href="#check"><span class="num">04</span><span>Check for rain</span></a>
+                </li>
+                <li>
+                  <a href="#set"><span class="num">05</span><span>Set the weather</span></a>
+                </li>
+                <li>
+                  <a href="#switch-it-on"><span class="num">06</span><span>Switch it on</span></a>
+                </li>
+                <li>
+                  <a href="#when-it-refuses"
+                    ><span class="num">07</span><span>When it refuses</span></a
+                  >
+                </li>
+              </ol>
+            </nav>
+            <div class="doc-flow">
+              <section
+                class="doc-section block"
+                id="before-you-start"
+                aria-labelledby="before-you-start-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">00</span>
+                    <h2 id="before-you-start-title">Before you start</h2>
+                  </div>
+                </div>
+                <div class="doc-body">
+                  <ul class="doc-checks">
+                    <li class="doc-check">
+                      <span class="doc-check-text"
+                        ><span>Konnekt left open</span
+                        ><span class="doc-check-desc"
+                          >Graphs run only while Konnekt is open.</span
+                        ></span
+                      >
+                    </li>
+                    <li class="doc-check">
+                      <span class="doc-check-text"
+                        ><span>The scheduler editor</span
+                        ><span class="doc-check-desc"
+                          >Maximize the Scheduler tile to open it.</span
+                        ></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
+                id="what-you-build"
+                aria-labelledby="what-you-build-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">01</span>
+                    <h2 id="what-you-build-title">What you build</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <p class="doc-prose">
+                      Five blocks that ask a weather service every 15 minutes whether it is raining,
+                      and set the game's weather to match.
+                    </p>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Interval 15 minutes, then on onComplete, HTTP Request GET wttr.in, then on onComplete, Condition Response body == 0.0mm, on onTrue, Command weather clear 1200s, on onFalse, Command weather rain 1200s."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Interval</span
+                        ><span class="fig-value">15 minutes</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node">
+                        <span class="fig-kind">HTTP Request</span
+                        ><span class="fig-value">GET wttr.in</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">Response body == 0.0mm</span>
+                      </div>
+                      <div class="fig-lanes">
+                        <div class="fig-lane">
+                          <span class="fig-wire"><span class="fig-port">onTrue</span></span>
+                          <div class="fig-node">
+                            <span class="fig-kind">Command</span
+                            ><span class="fig-value">weather clear 1200s</span>
+                          </div>
+                        </div>
+                        <div class="fig-lane">
+                          <span class="fig-wire"><span class="fig-port">onFalse</span></span>
+                          <div class="fig-node">
+                            <span class="fig-kind">Command</span
+                            ><span class="fig-value">weather rain 1200s</span>
+                          </div>
+                        </div>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
+                id="add-the-trigger"
+                aria-labelledby="add-the-trigger-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">02</span>
+                    <h2 id="add-the-trigger-title">Add the trigger</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>Open the editor and select <b>Open blocks</b>.</li>
+                      <li>
+                        Under <b>trigger</b>, click
+                        <a href="/docs/blocks/trigger-interval.html">Interval</a>.
+                      </li>
+                      <li>Set <b>Interval (minutes)</b> to <code>15</code>.</li>
+                    </ol>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Interval 15 minutes."
+                    >
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Interval</span
+                        ><span class="fig-value">15 minutes</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section class="doc-section block" id="ask" aria-labelledby="ask-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">03</span>
+                    <h2 id="ask-title">Ask for the rain</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>Add <a href="/docs/blocks/action-httpRequest.html">HTTP Request</a>.</li>
+                      <li>Set <b>Method</b> to <b>GET</b>.</li>
+                      <li>Set <b>URL</b> to <code>https://wttr.in/?m&amp;format=%p</code>.</li>
+                      <li>
+                        Drag from <b>onComplete</b> on <b>Interval</b> to <b>trigger</b> on
+                        <b>HTTP Request</b>.
+                      </li>
+                    </ol>
+                    <div class="doc-note" data-tone="note">
+                      <span class="label">Note</span>
+                      <p>
+                        <a href="https://wttr.in" target="_blank" rel="noopener">wttr.in</a> is a
+                        free weather service.<br />
+                        With no place in the URL, it answers for the place this computer's internet
+                        address belongs to.<br />
+                        <code>format=%p</code> asks for the rain of the last hours alone, such as
+                        <code>0.0mm</code> or <code>1.2mm</code>.<br />
+                        To pick a place, put it after the slash:
+                        <code>https://wttr.in/Graz?m&amp;format=%p</code>.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Interval 15 minutes, then on onComplete, HTTP Request GET wttr.in."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Interval</span
+                        ><span class="fig-value">15 minutes</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">HTTP Request</span
+                        ><span class="fig-value">GET wttr.in</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section class="doc-section block" id="check" aria-labelledby="check-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">04</span>
+                    <h2 id="check-title">Check for rain</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>Add <a href="/docs/blocks/control-condition.html">Condition</a>.</li>
+                      <li>
+                        Set <b>Operator</b> to <code>==</code> and <b>B</b> to <code>0.0mm</code>.
+                      </li>
+                      <li>
+                        Drag from <b>onComplete</b> on <b>HTTP Request</b> to <b>trigger</b> on
+                        <b>Condition</b>.
+                      </li>
+                      <li>
+                        Drag from <b>Response body</b> on <b>HTTP Request</b> to <b>A</b> on
+                        <b>Condition</b>.
+                      </li>
+                    </ol>
+                    <div class="doc-note" data-tone="note">
+                      <span class="label">Note</span>
+                      <p>
+                        <b>Condition</b> leaves by <b>onTrue</b> when no rain fell, and by
+                        <b>onFalse</b> when some did.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: HTTP Request GET wttr.in, then on onComplete, Condition Response body == 0.0mm."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">HTTP Request</span
+                        ><span class="fig-value">GET wttr.in</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">Response body == 0.0mm</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section class="doc-section block" id="set" aria-labelledby="set-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">05</span>
+                    <h2 id="set-title">Set the weather</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>
+                        Add two <a href="/docs/blocks/action-command.html">Command</a> blocks.
+                      </li>
+                      <li>Set the first <b>Command</b> to <code>weather clear 1200s</code>.</li>
+                      <li>Set the second <b>Command</b> to <code>weather rain 1200s</code>.</li>
+                      <li>
+                        Drag from <b>onTrue</b> on <b>Condition</b> to <b>trigger</b> on the first
+                        <b>Command</b>.
+                      </li>
+                      <li>
+                        Drag from <b>onFalse</b> on <b>Condition</b> to <b>trigger</b> on the second
+                        <b>Command</b>.
+                      </li>
+                    </ol>
+                    <div class="doc-note" data-tone="note">
+                      <span class="label">Note</span>
+                      <p>
+                        <code>1200s</code> holds the weather for 20 minutes, which outlasts the 15
+                        minutes to the next check.<br />
+                        In cold biomes, rain falls as snow.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Condition Response body == 0.0mm, on onTrue, Command weather clear 1200s, on onFalse, Command weather rain 1200s."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">Response body == 0.0mm</span>
+                      </div>
+                      <div class="fig-lanes">
+                        <div class="fig-lane">
+                          <span class="fig-wire"><span class="fig-port">onTrue</span></span>
+                          <div class="fig-node is-hit">
+                            <span class="fig-kind">Command</span
+                            ><span class="fig-value">weather clear 1200s</span>
+                          </div>
+                        </div>
+                        <div class="fig-lane">
+                          <span class="fig-wire"><span class="fig-port">onFalse</span></span>
+                          <div class="fig-node is-hit">
+                            <span class="fig-kind">Command</span
+                            ><span class="fig-value">weather rain 1200s</span>
+                          </div>
+                        </div>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
+                id="switch-it-on"
+                aria-labelledby="switch-it-on-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">06</span>
+                    <h2 id="switch-it-on-title">Switch it on</h2>
+                  </div>
+                </div>
+                <div class="doc-body">
+                  <ol class="doc-steps">
+                    <li>Select <b>Graph actions</b>, then <b>Save</b>.</li>
+                    <li>Select <b>run</b> to test it.</li>
+                    <li>Select <b>[off]</b> so it reads <b>[on]</b>.</li>
+                  </ol>
+                  <div class="doc-note" data-tone="note">
+                    <span class="label">Note</span>
+                    <p>
+                      The first check after switching on starts the timer, and the first run comes
+                      15 minutes later.
+                    </p>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
+                id="when-it-refuses"
+                aria-labelledby="when-it-refuses-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">07</span>
+                    <h2 id="when-it-refuses-title">When it refuses</h2>
+                  </div>
+                </div>
+                <div class="doc-body">
+                  <div class="doc-table-wrap">
+                    <table class="doc-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">What you see</th>
+                          <th scope="col">Do</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>It always rains, or never does</td>
+                          <td>
+                            Open <code>https://wttr.in/?m&amp;format=%p</code> in a browser and
+                            check that it answers like <code>0.0mm</code>.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>The weather is for the wrong place</td>
+                          <td>A VPN moves the internet address. Put the place in the URL.</td>
+                        </tr>
+                        <tr>
+                          <td>HTTP 500 or above</td>
+                          <td>The weather service had a problem. The next check tries again.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+          <nav class="doc-related block" aria-label="Related">
+            <div class="shelf-label"><span class="label">Related</span></div>
+            <a class="related-link" href="/docs/blocks/action-httpRequest.html"
+              ><span class="kind" data-kind="reference">Reference</span>HTTP Request</a
+            ><a class="related-link" href="/docs/blocks/control-condition.html"
+              ><span class="kind" data-kind="reference">Reference</span>Condition</a
+            ><a class="related-link" href="/docs/blocks/trigger-interval.html"
+              ><span class="kind" data-kind="reference">Reference</span>Interval</a
+            ><a class="related-link" href="/docs/graphs.html"
+              ><span class="kind" data-kind="concept">Concept</span>How a graph runs</a
+            >
+          </nav>
+        </main>
+      </div>
+
+      <!-- Canonical footer. Byte-identical on every page. -->
+      <footer class="site-foot">
+        <span>Konnekt &middot; <a href="https://kommands.pages.dev/">Kommands</a></span>
+        <span>Not affiliated with Mojang or Microsoft</span>
+      </footer>
+    </div>
+
+    <script src="/release.js"></script>
+    <script src="/site.js"></script>
+  </body>
+</html>
