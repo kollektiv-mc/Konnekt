@@ -117,8 +117,14 @@ func (e *ExecContext) GetFloat(key string, def float64) float64 {
 //     strings "NaN" and "Inf". Comparing those numerically would make even
 //     "NaN" == "NaN" false, so they stay on the text path where they behave.
 func (e *ExecContext) GetNumber(key string) (float64, bool) {
-	v, ok := e.Config[key]
-	if !ok || v == nil {
+	return numberValue(e.Config[key])
+}
+
+// numberValue is GetNumber for a value already in hand. A trigger's config is
+// read outside any ExecContext (triggerConfig), and its number fields go
+// through here so a wired "300" and a typed 300 read alike.
+func numberValue(v interface{}) (float64, bool) {
+	if v == nil {
 		return 0, false
 	}
 	if _, isBool := v.(bool); isBool {

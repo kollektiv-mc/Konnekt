@@ -99,3 +99,46 @@ func TestAttributeLookupStillToleratesTheSigil(t *testing.T) {
 		}
 	}
 }
+
+// Write Attribute takes 1 and 0 for server.whitelist but writes the words, so
+// @server.whitelist reads back what was written (#847).
+func TestWhitelistWriteReadsBack(t *testing.T) {
+	cases := []struct {
+		value string
+		want  bool
+	}{{"1", true}, {"0", false}, {"true", true}, {"FALSE", false}}
+	for _, c := range cases {
+		t.Run(c.value, func(t *testing.T) {
+			deps := propsDeps(t, "white-list=false")
+			e := &ExecContext{ServerID: testServerID, svc: deps, Config: map[string]interface{}{
+				"attribute": "server.whitelist",
+				"value":     c.value,
+			}}
+			if res := execWriteAttribute(e); res.Err != nil {
+				t.Fatalf("write %q: %v", c.value, res.Err)
+			}
+			got, err := readBuiltinAttribute(deps, testServerID, "server.whitelist")
+			if err != nil {
+				t.Fatalf("read after writing %q: %v", c.value, err)
+			}
+			if got != c.want {
+				t.Errorf("read after writing %q = %v, want %v", c.value, got, c.want)
+			}
+		})
+	}
+}
+
+func TestWhitelistWriteRefusesOtherText(t *testing.T) {
+	deps := propsDeps(t, "white-list=true")
+	e := &ExecContext{ServerID: testServerID, svc: deps, Config: map[string]interface{}{
+		"attribute": "server.whitelist",
+		"value":     "maybe",
+	}}
+	if res := execWriteAttribute(e); res.Port != "onFailed" {
+		t.Fatalf("port = %q, want onFailed", res.Port)
+	}
+	got, err := readBuiltinAttribute(deps, testServerID, "server.whitelist")
+	if err != nil || got != true {
+		t.Errorf("white-list after a refused write = %v, %v; want it untouched", got, err)
+	}
+}

@@ -403,6 +403,19 @@ func execBackup(e *ExecContext) ExecResult {
 	return ExecResult{Port: "onComplete"}
 }
 
+// whitelistValue reads what Write Attribute was given for server.whitelist.
+// 1 and 0 are accepted beside the words because an expression or the Condition
+// block's output hands the block a number.
+func whitelistValue(raw string) (on bool, ok bool) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "true", "1":
+		return true, true
+	case "false", "0":
+		return false, true
+	}
+	return false, false
+}
+
 func execWriteAttribute(e *ExecContext) ExecResult {
 	attr := strings.TrimPrefix(e.GetString("attribute"), "@")
 	value := e.GetString("value")
@@ -441,12 +454,19 @@ func execWriteAttribute(e *ExecContext) ExecResult {
 			return ExecResult{Port: "onFailed", Err: writeErr}
 		}
 	case "server.whitelist":
-		if writeErr := writeProperty(propsPath, "white-list", value); writeErr != nil {
+		// server.properties takes only true or false for a boolean, and
+		// @server.whitelist reads only those back (#847), so 1 and 0 are
+		// written as the words.
+		on, ok := whitelistValue(value)
+		if !ok {
+			return ExecResult{Port: "onFailed", Err: fmt.Errorf("server.whitelist takes true, false, 1 or 0, got %q", value)}
+		}
+		if writeErr := writeProperty(propsPath, "white-list", strconv.FormatBool(on)); writeErr != nil {
 			return ExecResult{Port: "onFailed", Err: writeErr}
 		}
 		// Also apply at runtime via console command if server is running.
 		cmd := "whitelist off"
-		if value == "true" || value == "1" {
+		if on {
 			cmd = "whitelist on"
 		}
 		_ = e.Server().SendCommand(e.ServerID, cmd) //nolint:errcheck // UX nicety only; writeProperty above already persisted the source of truth
@@ -860,7 +880,9 @@ func execMathOp(e *ExecContext) ExecResult {
 		}
 		result = a / b
 	case "mod":
-		if b == 0 {
+		// The operands are truncated to integers, so a B between -1 and 1 is a
+		// zero divisor too, and Go panics on an integer division by zero.
+		if int(b) == 0 {
 			return ExecResult{Port: "onFailed", Err: fmt.Errorf("modulo by zero")}
 		}
 		result = float64(int(a) % int(b))

@@ -23,7 +23,7 @@ Cron Schedule: 0 4 * * *
 | --- | --- |
 | `players.max` | `max-players` |
 | `server.motd` | `motd` |
-| `server.whitelist` | `white-list`, and sends `whitelist on` to a running server for `true` or `1`, otherwise `whitelist off` |
+| `server.whitelist` | `white-list` as `true` or `false`, from `true`, `false`, `1` or `0`, and sends `whitelist on` or `whitelist off` to a running server. Other text fails the block. |
 | `server.port` | `server-port` |
 | `server.gamemode` | `gamemode`, and sends `defaultgamemode` with the value to a running server |
 | `server.world` | `level-name` |

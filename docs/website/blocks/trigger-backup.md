@@ -8,7 +8,8 @@
 - **Backup filename** carries the new file's name on **onComplete**.
 - **Backup filename** is not set on **onFailed**.
 - One cooldown covers both ports.
-- A value wired into **Cooldown** is not read.
+- A value wired into **Cooldown** replaces its field and is read each time the block is checked.
+  Only a data block such as **Constant**, **Math**, **Random Number** or **Read Attribute** can feed it.
 - A failed restore does not fire the block.
 - The block fires only for the server the backup belongs to.
 

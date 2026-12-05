@@ -72,12 +72,16 @@ func (s *SchedulerService) emitNextRuns() {
 // node, honouring the in-memory lastFired bookkeeping. Returns the zero time
 // for non-time triggers or expressions that cannot match.
 func (s *SchedulerService) nextFireForNode(g models.Graph, node models.Node, now time.Time) time.Time {
+	// Each case reads triggerConfig, as the ticker does, so the countdown
+	// agrees with what fires.
 	switch node.Type {
 	case "trigger.interval":
 		return s.nextInterval(g, node, now)
 	case "trigger.timeOfDay":
+		node.Config = s.triggerConfig(g, node)
 		return nextTimeOfDay(node, now)
 	case "trigger.cron":
+		node.Config = s.triggerConfig(g, node)
 		return nextCron(node, now)
 	default:
 		return time.Time{}
@@ -85,11 +89,7 @@ func (s *SchedulerService) nextFireForNode(g models.Graph, node models.Node, now
 }
 
 func (s *SchedulerService) nextInterval(g models.Graph, node models.Node, now time.Time) time.Time {
-	minutes := 60.0
-	if v, ok := node.Config["intervalMinutes"].(float64); ok && v > 0 {
-		minutes = v
-	}
-	interval := time.Duration(minutes) * time.Minute
+	interval := triggerInterval(s.triggerConfig(g, node))
 
 	key := g.ID + ":" + node.ID
 	s.cooldownMu.Lock()
@@ -137,13 +137,14 @@ func nextTimeOfDay(node models.Node, now time.Time) time.Time {
 
 func nextCron(node models.Node, now time.Time) time.Time {
 	expr, _ := node.Config["cron"].(string)
-	if strings.TrimSpace(expr) == "" {
+	sched, err := parseCron(expr)
+	if err != nil {
 		return time.Time{}
 	}
 	start := now.Truncate(time.Minute).Add(time.Minute)
 	for i := 0; i < cronScanWindow; i++ {
 		t := start.Add(time.Duration(i) * time.Minute)
-		if cronMatches(expr, t) {
+		if sched.matches(t) {
 			return t
 		}
 	}

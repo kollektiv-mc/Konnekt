@@ -8,7 +8,8 @@
 - **Player IP** carries the address on **Joined**.
 - **Player IP** is empty on **Left**.
 - **Player IP** can also be empty on **Joined**, when the server logs the address after the join message.
-- A value wired into **Cooldown** is not read.
+- A value wired into **Cooldown** replaces its field and is read each time the block is checked.
+  Only a data block such as **Constant**, **Math**, **Random Number** or **Read Attribute** can feed it.
 - The block fires only for the server the graph belongs to.
 
 > [!WARNING]

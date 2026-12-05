@@ -150,6 +150,12 @@ func (a *AttrScope) IsCustom(name string) bool {
 	return ok
 }
 
+// Knows reports whether name is a built-in or a run-scoped custom attribute.
+func (a *AttrScope) Knows(name string) bool {
+	_, builtin := builtinAttrs[name]
+	return builtin || a.IsCustom(name)
+}
+
 // Resolve returns the live value of an attribute, evaluating custom-attribute
 // expressions lazily. Cycles among custom attributes return an error.
 func (a *AttrScope) Resolve(name string) (interface{}, error) {
