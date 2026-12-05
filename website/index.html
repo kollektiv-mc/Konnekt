@@ -202,20 +202,6 @@
                   <text y="38" class="faint">offline</text>
                 </g>
               </svg>
-              <div class="console" aria-hidden="true">
-                <div class="console-log">
-                  <div class="faint">[14:02:11] Starting minecraft server version 1.21.1</div>
-                  <div>[14:02:17] Done (6.129s)! For help, type "help"</div>
-                  <div>[14:03:40] Snadrochka joined the game</div>
-                </div>
-                <div class="console-prompt">
-                  <span class="console-dot"></span>
-                  <span
-                    >&gt; <span class="console-input">save-all</span
-                    ><span class="console-caret"></span
-                  ></span>
-                </div>
-              </div>
             </div>
           </header>
 
@@ -261,10 +247,7 @@
               <span class="strip-plus" aria-hidden="true">+</span>
             </button>
             <div class="strip-panel" id="feature-dashboard">
-              <div class="strip-head">
-                <h3 tabindex="-1">Tile dashboard</h3>
-                <span class="num">01 / 09</span>
-              </div>
+              <h3 tabindex="-1">Tile dashboard</h3>
               <video
                 class="strip-video"
                 poster="https://konnekt-demo.pages.dev/scenes/dashboard.webp"
@@ -311,10 +294,7 @@
               <span class="strip-plus" aria-hidden="true">+</span>
             </button>
             <div class="strip-panel" id="feature-console">
-              <div class="strip-head">
-                <h3 tabindex="-1">Live console</h3>
-                <span class="num">02 / 09</span>
-              </div>
+              <h3 tabindex="-1">Live console</h3>
               <video
                 class="strip-video"
                 muted
@@ -351,10 +331,7 @@
               <span class="strip-plus" aria-hidden="true">+</span>
             </button>
             <div class="strip-panel" id="feature-players">
-              <div class="strip-head">
-                <h3 tabindex="-1">Players</h3>
-                <span class="num">03 / 09</span>
-              </div>
+              <h3 tabindex="-1">Players</h3>
               <video
                 class="strip-video"
                 muted
@@ -391,10 +368,7 @@
               <span class="strip-plus" aria-hidden="true">+</span>
             </button>
             <div class="strip-panel" id="feature-performance">
-              <div class="strip-head">
-                <h3 tabindex="-1">Performance</h3>
-                <span class="num">04 / 09</span>
-              </div>
+              <h3 tabindex="-1">Performance</h3>
               <video
                 class="strip-video"
                 muted
@@ -431,10 +405,7 @@
               <span class="strip-plus" aria-hidden="true">+</span>
             </button>
             <div class="strip-panel" id="feature-worlds">
-              <div class="strip-head">
-                <h3 tabindex="-1">Worlds</h3>
-                <span class="num">05 / 09</span>
-              </div>
+              <h3 tabindex="-1">Worlds</h3>
               <video
                 class="strip-video"
                 muted
@@ -471,10 +442,7 @@
               <span class="strip-plus" aria-hidden="true">+</span>
             </button>
             <div class="strip-panel" id="feature-backups">
-              <div class="strip-head">
-                <h3 tabindex="-1">Backups</h3>
-                <span class="num">06 / 09</span>
-              </div>
+              <h3 tabindex="-1">Backups</h3>
               <video
                 class="strip-video"
                 muted
@@ -511,10 +479,7 @@
               <span class="strip-plus" aria-hidden="true">+</span>
             </button>
             <div class="strip-panel" id="feature-config">
-              <div class="strip-head">
-                <h3 tabindex="-1">Config editor</h3>
-                <span class="num">07 / 09</span>
-              </div>
+              <h3 tabindex="-1">Config editor</h3>
               <video
                 class="strip-video"
                 muted
@@ -551,10 +516,7 @@
               <span class="strip-plus" aria-hidden="true">+</span>
             </button>
             <div class="strip-panel" id="feature-mods">
-              <div class="strip-head">
-                <h3 tabindex="-1">Mods and plugins</h3>
-                <span class="num">08 / 09</span>
-              </div>
+              <h3 tabindex="-1">Mods and plugins</h3>
               <video
                 class="strip-video"
                 muted
@@ -591,10 +553,7 @@
               <span class="strip-plus" aria-hidden="true">+</span>
             </button>
             <div class="strip-panel" id="feature-servers">
-              <div class="strip-head">
-                <h3 tabindex="-1">Multi-server</h3>
-                <span class="num">09 / 09</span>
-              </div>
+              <h3 tabindex="-1">Multi-server</h3>
               <video
                 class="strip-video"
                 muted
@@ -797,32 +756,11 @@
           </div>
         </div>
         <div class="flow-picks" id="flow-picks" hidden></div>
-        <div class="cells">
-          <div class="cell">
-            <h3>Triggers</h3>
-            <p>A time, an interval, or something the server did.</p>
-          </div>
-          <div class="cell">
-            <h3>Attributes</h3>
-            <p>Read live server values, and write settings back.</p>
-          </div>
-          <div class="cell">
-            <h3>Conditions</h3>
-            <p>Compare values and branch. Failures get their own path.</p>
-          </div>
-          <div class="cell">
-            <h3>Actions</h3>
-            <p>Commands, backups, delays, notifications, webhooks.</p>
-          </div>
-        </div>
       </section>
 
       <div class="group">
         <section class="local block" id="local" aria-labelledby="local-title">
-          <div class="local-head">
-            <span class="num">03</span>
-            <h2 id="local-title">Local-first</h2>
-          </div>
+          <h2 class="label local-label" id="local-title">Local-first</h2>
           <div class="cell">
             <h3>No telemetry</h3>
             <p>No analytics, no crash reports. Nothing phones home.</p>
