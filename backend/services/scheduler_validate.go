@@ -276,3 +276,20 @@ func validateGraphRetention(g models.Graph) []models.GraphWarning {
 	}
 	return issues
 }
+
+// cronWarnings returns one warning per Cron Schedule node whose expression
+// parseCron rejects, with the reason. Such a node never fires.
+func cronWarnings(g models.Graph) []models.GraphWarning {
+	var warnings []models.GraphWarning
+	for _, n := range g.Nodes {
+		if n.Type != "trigger.cron" {
+			continue
+		}
+		expr, _ := n.Config["cron"].(string)
+		if _, err := parseCron(expr); err != nil {
+			warnings = append(warnings, models.GraphWarning{NodeID: n.ID,
+				Text: fmt.Sprintf("The cron expression cannot be read and the block never fires: %s.", err)})
+		}
+	}
+	return warnings
+}
