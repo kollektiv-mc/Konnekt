@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>E players</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&amp;family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+.tg{width:32px;height:18px;border:0;padding:0;background:var(--active-surface);position:relative;flex:none}.tg::after{content:'';position:absolute;top:3px;left:3px;width:12px;height:12px;background:var(--text-secondary)}.tg[aria-checked='true']{background:var(--text-secondary)}.tg[aria-checked='true']::after{left:17px;background:var(--bg-base)}
+:root{--bg-base:#05060a;--bg-surface:rgba(255,255,255,.025);--bg-elevated:rgba(18,20,30,.82);--bg-overlay:#10111a;--hover-surface:rgba(255,255,255,.05);--active-surface:rgba(255,255,255,.08);--border-subtle:rgba(255,255,255,.06);--border-hover:rgba(255,255,255,.12);--text-primary:#fff;--text-secondary:rgba(255,255,255,.6);--text-muted:rgba(255,255,255,.4);--text-faint:rgba(255,255,255,.25);--accent:#4ade80;--success:#22c55e;--warning:#f59e0b;--danger:#f87171;--danger-surface:rgba(248,113,113,.1);--text-1xs:11px;--text-xs:12px;--text-base:13px;--text-sm:14px;--text-xl:20px;--text-2xl:28px;--font-sans:'Schibsted Grotesk',sans-serif;--font-mono:'JetBrains Mono',monospace;--hairline:.5px}
+body{margin:0;background:var(--bg-base)}
+button{font:inherit;cursor:pointer}
+.wc{width:46px;border:0;background:none;color:var(--text-secondary);display:flex;align-items:center;justify-content:center;padding:0}.wc:hover{background:var(--hover-surface);color:var(--text-primary)}.wc-x:hover{background:var(--danger-surface);color:var(--danger)}
+.e-btn{background:var(--hover-surface);color:var(--text-primary);border:0;padding:6px 12px;font-size: var(--text-base)}
+.e-pan{background:var(--bg-surface);display:flex;flex-direction:column;min-height:0;min-width:0}
+.e-in{background:var(--bg-base);border:0;color:var(--text-primary);padding:8px 12px;font-family:inherit;font-size: var(--text-base);outline:none}
+.e-kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0}
+.e-row{display:grid;gap:12px;align-items:center;padding:12px 12px;color:var(--text-primary);text-decoration:none}
+</style>
+</helmet>
+<div style="width: 100%; height: 900px; display: flex; flex-direction: column; background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-base)">
+  <header style="height: 46px; flex: none; display: flex; align-items: stretch; padding: 0">
+    <button aria-label="Menu" style="background: none; border: 0; color: var(--text-secondary); display: flex; align-items: center; padding: 0 12px 0 16px; margin-right: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.667" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+    <span style="font-weight: 600; font-size: var(--text-sm); display: flex; align-items: center; margin-right: 24px">Konnekt</span>
+    <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: var(--text-primary); text-decoration: none; font-weight: 600; border-bottom: 2px solid var(--accent)">Creative</a>
+    <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: var(--text-muted); text-decoration: none; border-bottom: 2px solid transparent">Survival</a>
+    <button aria-label="Add server" style="display: flex; align-items: center; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-muted); padding: 0 16px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.875" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 6px"><button class="e-btn">Close Players</button></div>
+  <span aria-hidden="true" style="width: 0; margin: 12px 0 12px 16px; border-left: var(--hairline) solid var(--border-hover)"></span><div style="display: flex; align-items: stretch"><button class="wc" aria-label="Minimize window"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.143" aria-hidden="true"><path d="M5 12h14"></path></svg></button><button class="wc" aria-label="Maximize window"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect></svg></button><button class="wc wc-x" aria-label="Close window"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.143" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+  </header>
+  <div style="flex: 1; min-height: 0; padding: 0 6px 6px; display: flex; gap: 6px">
+    <section class="e-pan" style="flex: 1; padding: 8px 0">
+      <div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px 12px">
+        <h1 style="margin: 0; font-size: var(--text-sm); font-weight: 600">Players</h1>
+        <span style="color: var(--text-muted); margin-right: 8px">5 of 20 online</span>
+        <div role="tablist" aria-label="Players" style="display: flex; background: var(--bg-base); padding: 2px">
+          <button role="tab" aria-selected="true" style="border: 0; padding: 4px 12px; background: var(--active-surface); color: var(--text-primary)">Online</button>
+          <button role="tab" aria-selected="false" style="border: 0; padding: 4px 12px; background: none; color: var(--text-secondary)">Whitelist</button>
+          <button role="tab" aria-selected="false" style="border: 0; padding: 4px 12px; background: none; color: var(--text-secondary)">Banned</button>
+        </div>
+        <label for="p-q" style="position: absolute; left: -9999px">Search players</label>
+        <input id="p-q" class="e-in" placeholder="Search" style="margin-left: auto; width: 240px">
+      </div>
+      <div class="e-row" style="grid-template-columns: 28px minmax(0, 1fr) 120px 80px 170px; color: var(--text-muted); padding-top: 4px; padding-bottom: 4px"><span></span><span>Name</span><span>Group</span><span>OP level</span><span>Status</span></div>
+      <sc-for list="{{ players }}" as="p" hint-placeholder-count="5">
+        <a href="#" class="e-row" style="grid-template-columns: 28px minmax(0, 1fr) 120px 80px 170px; background: {{ p.bg }}"><span style="width: 28px; height: 28px; background: {{ p.skin }}"></span><span style="font-weight: 500">{{ p.name }}</span><span style="color: var(--text-secondary)">{{ p.group }}</span><span style="color: var(--text-secondary)">{{ p.op }}</span><span style="color: var(--text-secondary)">{{ p.seen }}</span></a>
+      </sc-for>
+    </section>
+    <aside class="e-pan" style="width: 320px; flex: none; padding: 16px; box-sizing: border-box; gap: 16px">
+      <div style="display: flex; align-items: center; gap: 12px"><span style="width: 48px; height: 48px; background: #6b4f3a; flex: none"></span><div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: var(--text-xl); font-weight: 600">Snadrochka</h2><span style="color: var(--accent)">Online, 1 h 11 min</span></div></div>
+      <dl style="margin: 0; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px 12px"><dt style="color: var(--text-muted)">Edition</dt><dd style="margin: 0; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent)">Java</dd><dt style="color: var(--text-muted)">UUID</dt><dd style="margin: 0; min-width: 0"><button aria-label="Copy UUID" style="display: block; width: 100%; border: 0; background: none; color: inherit; padding: 0; text-align: left; white-space: nowrap; overflow: hidden; cursor: copy; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);">5d818448-9c12-4adb-b41b-bda6a2d5938d</button></dd><dt style="color: var(--text-muted)">IP</dt><dd style="margin: 0; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent)">192.168.1.24</dd></dl>
+      <h3 style="margin: 4px 0 0; font-size: var(--text-base); font-weight: 600; color: var(--text-secondary)">Access</h3>
+      <dl style="margin: 0; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px 12px"><dt style="color: var(--text-muted)">Groups</dt><dd style="margin: 0; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent)">owner, staff</dd><dt style="color: var(--text-muted)">OP level</dt><dd style="margin: 0; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent)">4</dd><dt style="color: var(--text-muted)">Whitelist</dt><dd style="margin: 0; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent)">Yes</dd></dl>
+      <h3 style="margin: 4px 0 0; font-size: var(--text-base); font-weight: 600; color: var(--text-secondary)">In game</h3>
+      <dl style="margin: 0; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px 12px"><dt style="color: var(--text-muted)">Dimension</dt><dd style="margin: 0; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent)">Overworld</dd><dt style="color: var(--text-muted)">Position</dt><dd style="margin: 0; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent)">128, 71, -244</dd><dt style="color: var(--text-muted)">Game mode</dt><dd style="margin: 0; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent)">Creative</dd></dl>
+      <div style="display: flex; flex-direction: column; gap: 6px; margin-top: auto">
+        <label for="p-reason" style="color: var(--text-muted)">Reason</label>
+        <input id="p-reason" class="e-in" placeholder="Optional">
+        <div style="display: flex; gap: 6px; margin-top: 6px"><button class="e-btn" style="flex: 1; padding: 8px 12px">Kick</button><button class="e-btn" style="flex: 1; padding: 8px 12px; color: var(--danger)">Ban</button></div>
+      </div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {"players": [{"name": "Snadrochka", "group": "owner", "op": "4", "seen": "Online, 1 h 11 min", "skin": "#6b4f3a", "bg": "var(--hover-surface)"}, {"name": "crocodealer420", "group": "builder", "op": "0", "seen": "Online, 1 h 10 min", "skin": "#3f6b3a", "bg": "transparent"}, {"name": "frogipogi", "group": "member", "op": "0", "seen": "Online, 1 h 07 min", "skin": "#3a5a6b", "bg": "transparent"}, {"name": "ceramichello", "group": "member", "op": "0", "seen": "Online, 1 h 03 min", "skin": "#6b3a55", "bg": "transparent"}, {"name": "Matzzz__", "group": "staff", "op": "3", "seen": "Online, 2 min", "skin": "#5a5a3a", "bg": "transparent"}]};
+  }
+}
+</script>
+</body>
+</html>
