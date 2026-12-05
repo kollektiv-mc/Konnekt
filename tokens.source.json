@@ -22,6 +22,10 @@
       "hover-surface": {
         "dark": { "hex": "#ffffff", "alpha": 0.05 },
         "light": { "hex": "#000000", "alpha": 0.05 }
+      },
+      "active-surface": {
+        "dark": { "hex": "#ffffff", "alpha": 0.08 },
+        "light": { "hex": "#000000", "alpha": 0.08 }
       }
     },
     "border": {
@@ -96,7 +100,7 @@
   "type": {
     "family": {
       "sans": [
-        "Ranade",
+        "Schibsted Grotesk",
         "system-ui",
         "-apple-system",
         "Segoe UI",
@@ -107,6 +111,7 @@
       ],
       "title": ["Excon", "@sans"],
       "mono": [
+        "JetBrains Mono",
         "ui-monospace",
         "Cascadia Code",
         "SF Mono",
@@ -126,9 +131,11 @@
         "2xs": 10,
         "1xs": 11,
         "xs": 12,
+        "base": 13,
         "sm": 14,
         "lg": 18,
-        "xl": 20
+        "xl": 20,
+        "2xl": 28
       }
     },
     "weight": {
@@ -148,7 +155,8 @@
       "3": 12,
       "4": 16,
       "5": 20,
-      "6": 24
+      "6": 24,
+      "8": 32
     }
   },
   "radius": {
