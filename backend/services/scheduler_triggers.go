@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"strconv"
@@ -127,7 +128,7 @@ func (s *SchedulerService) fireTypedEventTriggers(serverID, triggerType, configT
 				continue
 			}
 			cooldownKey := g.ID + ":" + node.ID
-			if !s.cooldownAllows(cooldownKey, node.Config) {
+			if !s.cooldownAllows(cooldownKey, s.triggerConfig(g, node)) {
 				continue
 			}
 			seed := map[string]map[string]interface{}{
@@ -159,7 +160,7 @@ func (s *SchedulerService) fireRoutedEventTriggers(serverID, triggerType string,
 				continue
 			}
 			cooldownKey := g.ID + ":" + node.ID
-			if !s.cooldownAllows(cooldownKey, node.Config) {
+			if !s.cooldownAllows(cooldownKey, s.triggerConfig(g, node)) {
 				continue
 			}
 			seed := map[string]map[string]interface{}{
@@ -189,16 +190,10 @@ func (s *SchedulerService) fireTPSTriggers(serverID string, snap models.StatsSna
 			if node.Type != "trigger.tpsThreshold" {
 				continue
 			}
+			cfg := s.triggerConfig(g, node)
 			threshold := 14.0
-			if v, ok := node.Config["threshold"]; ok {
-				switch n := v.(type) {
-				case float64:
-					threshold = n
-				case string:
-					if f, err := strconv.ParseFloat(n, 64); err == nil {
-						threshold = f
-					}
-				}
+			if n, ok := numberValue(cfg["threshold"]); ok {
+				threshold = n
 			}
 			// A negative TPS means it is not measured (CurrentTPS), which is
 			// not lag (#748).
@@ -206,7 +201,7 @@ func (s *SchedulerService) fireTPSTriggers(serverID string, snap models.StatsSna
 				continue
 			}
 			cooldownKey := g.ID + ":" + node.ID
-			if !s.cooldownAllows(cooldownKey, node.Config) {
+			if !s.cooldownAllows(cooldownKey, cfg) {
 				continue
 			}
 			seed := map[string]map[string]interface{}{
@@ -265,15 +260,11 @@ func (s *SchedulerService) graphAnswersTo(g models.Graph, serverID string) bool 
 
 // cooldownAllows returns true if enough time has elapsed since this trigger last
 // fired. Default cooldown is 5 minutes; configurable via "cooldownSeconds".
+// config is the trigger's triggerConfig, read before cooldownMu is taken.
 func (s *SchedulerService) cooldownAllows(key string, config map[string]interface{}) bool {
 	cooldown := 5 * 60 * time.Second
-	if v, ok := config["cooldownSeconds"]; ok {
-		switch n := v.(type) {
-		case float64:
-			if n >= 0 {
-				cooldown = time.Duration(n) * time.Second
-			}
-		}
+	if n, ok := numberValue(config["cooldownSeconds"]); ok && n >= 0 {
+		cooldown = time.Duration(n) * time.Second
 	}
 
 	s.cooldownMu.Lock()
@@ -284,6 +275,64 @@ func (s *SchedulerService) cooldownAllows(key string, config map[string]interfac
 	}
 	s.lastFired[key] = time.Now()
 	return true
+}
+
+// triggerConfigTimeout bounds pulling the values wired into one trigger. The
+// checks run one after another, so a Read Attribute that cannot reach the
+// server must not hold up the triggers after it for long.
+const triggerConfigTimeout = 5 * time.Second
+
+// triggerConfig is the config a trigger is checked with: its fields, overlaid
+// with the values wired into its data inputs, as executeNode overlays them for
+// every other block (port id == config key). A trigger fires before any run
+// exists, so the data blocks feeding it are pulled here, on every check. A
+// source that is not a pure data block, such as an action's output, yields
+// nothing and the field stands, as it does in a run.
+//
+// A node with no data edge into it gets node.Config back and nothing is built:
+// the TPS triggers are checked on every stats snapshot and the time triggers
+// every minute. Callers hold neither s.mu nor s.cooldownMu, since a data block
+// can reach the server.
+func (s *SchedulerService) triggerConfig(g models.Graph, node models.Node) map[string]interface{} {
+	wired := false
+	for _, e := range g.Edges {
+		if e.Kind == "data" && e.Target == node.ID {
+			wired = true
+			break
+		}
+	}
+	if !wired {
+		return node.Config
+	}
+
+	nodeByID := make(map[string]models.Node, len(g.Nodes))
+	for _, n := range g.Nodes {
+		nodeByID[n.ID] = n
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), triggerConfigTimeout)
+	defer cancel()
+	outputs := make(map[string]map[string]interface{})
+	scope := newAttrScope(s.deps, s.runServerID(g), nil)
+	s.pullDataDependencies(ctx, node.ID, g.Edges, nodeByID, outputs, scope, make(map[string]bool))
+
+	cfg := make(map[string]interface{}, len(node.Config))
+	for k, v := range node.Config {
+		cfg[k] = v
+	}
+	for k, v := range resolveDataInputs(node.ID, g.Edges, outputs) {
+		cfg[k] = v
+	}
+	return cfg
+}
+
+// triggerInterval is an Interval trigger's period from its triggerConfig: an
+// hour unless intervalMinutes is a positive number.
+func triggerInterval(cfg map[string]interface{}) time.Duration {
+	minutes := 60.0
+	if n, ok := numberValue(cfg["intervalMinutes"]); ok && n > 0 {
+		minutes = n
+	}
+	return time.Duration(minutes) * time.Minute
 }
 
 // runTimeTicker evaluates time-based triggers once per minute.
@@ -342,16 +391,7 @@ func (s *SchedulerService) evaluateTimeTriggers(now time.Time) {
 
 func (s *SchedulerService) maybeFireInterval(g models.Graph, node models.Node, now time.Time) {
 	key := g.ID + ":" + node.ID
-	minutes := 60.0
-	if v, ok := node.Config["intervalMinutes"]; ok {
-		switch n := v.(type) {
-		case float64:
-			if n > 0 {
-				minutes = n
-			}
-		}
-	}
-	interval := time.Duration(minutes) * time.Minute
+	interval := triggerInterval(s.triggerConfig(g, node))
 
 	s.cooldownMu.Lock()
 	last, ok := s.lastFired[key]
@@ -374,6 +414,7 @@ func (s *SchedulerService) maybeFireInterval(g models.Graph, node models.Node, n
 }
 
 func (s *SchedulerService) maybeFireTimeOfDay(g models.Graph, node models.Node, now time.Time) {
+	node.Config = s.triggerConfig(g, node)
 	h, m, ok := parseTimeOfDay(node)
 	if !ok || now.Hour() != h || now.Minute() != m {
 		return
@@ -398,7 +439,7 @@ func (s *SchedulerService) maybeFireTimeOfDay(g models.Graph, node models.Node, 
 // An expression parseCron rejects never fires; the editor warns about it
 // (cronWarnings).
 func (s *SchedulerService) maybeFireCron(g models.Graph, node models.Node, now time.Time) {
-	expr, _ := node.Config["cron"].(string)
+	expr, _ := s.triggerConfig(g, node)["cron"].(string)
 	sched, err := parseCron(expr)
 	if err != nil || !sched.matches(now) {
 		return

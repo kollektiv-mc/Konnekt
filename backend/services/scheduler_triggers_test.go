@@ -1,6 +1,7 @@
 package services
 
 import (
+	"reflect"
 	"sync"
 	"testing"
 	"time"
@@ -371,4 +372,136 @@ func TestTPSTriggerIgnoresUnknownTPS(t *testing.T) {
 	if ran["g-tps"] {
 		t.Error("an unknown TPS fired the TPS trigger")
 	}
+}
+
+// ─── Values wired into a trigger's data inputs (#750) ─────────────────────
+
+// wiredTrigger is a graph holding one trigger node n1 with config cfg, and a
+// Constant c1 of the given type and value wired into n1's port.
+func wiredTrigger(id, triggerType string, cfg map[string]interface{}, constType, value, port string) models.Graph {
+	return models.Graph{
+		ID: id, Name: id, Enabled: true,
+		Nodes: []models.Node{
+			{ID: "n1", Type: triggerType, Config: cfg},
+			{ID: "c1", Type: "data.constant", Config: map[string]interface{}{"type": constType, "value": value}},
+		},
+		Edges: []models.Edge{
+			{ID: "e1", Kind: "data", Source: "c1", SourcePort: "value", Target: "n1", TargetPort: port},
+		},
+	}
+}
+
+// A Constant wired into Threshold decides whether a TPS trigger fires, in
+// place of the field, whether it outputs a number or numeric text.
+func TestTPSTriggerReadsWiredThreshold(t *testing.T) {
+	snap := models.StatsSnapshotEvent{StatsSnapshot: models.StatsSnapshot{TPS: 12}, ServerID: "srv1"}
+
+	t.Run("wired text below the TPS keeps it quiet though the field would fire", func(t *testing.T) {
+		g := wiredTrigger("g-tps", "trigger.tpsThreshold",
+			map[string]interface{}{"threshold": 15.0}, "String", "10", "threshold")
+		if ran := runTrigger(t, []models.Graph{g}, EventStatsSnapshot, snap); ran["g-tps"] {
+			t.Error("the field's threshold fired the trigger; the wired 10 was not read")
+		}
+	})
+
+	t.Run("wired number above the TPS fires though the field would not", func(t *testing.T) {
+		g := wiredTrigger("g-tps", "trigger.tpsThreshold",
+			map[string]interface{}{"threshold": 5.0}, "Float", "15", "threshold")
+		if ran := runTrigger(t, []models.Graph{g}, EventStatsSnapshot, snap); !ran["g-tps"] {
+			t.Error("the wired threshold 15 did not fire the trigger at TPS 12")
+		}
+	})
+}
+
+// A cron expression wired into a Cron Schedule trigger is the one it fires
+// on, and the one its countdown shows.
+func TestCronTriggerReadsWiredExpression(t *testing.T) {
+	s := newTestScheduler(t)
+	// Already running, so a fire is recorded in lastFired and the run itself
+	// is skipped.
+	s.running["g-cron"] = true
+	g := wiredTrigger("g-cron", "trigger.cron",
+		map[string]interface{}{"cron": "0 * * * *"}, "String", "30 3 * * *", "cron")
+	node := g.Nodes[0]
+
+	at := func(h, m int) time.Time { return time.Date(2026, time.December, 4, h, m, 0, 0, time.UTC) }
+	s.maybeFireCron(g, node, at(2, 0))
+	if _, fired := s.lastFired["g-cron:n1"]; fired {
+		t.Fatal("fired on the field's expression at 02:00")
+	}
+	s.maybeFireCron(g, node, at(3, 30))
+	if !s.lastFired["g-cron:n1"].Equal(at(3, 30)) {
+		t.Fatal("did not fire on the wired expression at 03:30")
+	}
+	if got := s.nextFireForNode(g, node, at(3, 30)); !got.Equal(at(3, 30).Add(24 * time.Hour)) {
+		t.Errorf("next run = %v, want 03:30 the next day", got)
+	}
+}
+
+// The countdown of an Interval and a Time of Day trigger reads the wired
+// value, numeric text included.
+func TestNextRunReadsWiredValues(t *testing.T) {
+	s := newTestScheduler(t)
+	now := time.Date(2026, time.December, 4, 10, 0, 0, 0, time.UTC)
+
+	interval := wiredTrigger("g-int", "trigger.interval",
+		map[string]interface{}{"intervalMinutes": 60.0}, "String", "90", "intervalMinutes")
+	if got := s.nextFireForNode(interval, interval.Nodes[0], now); !got.Equal(now.Add(90 * time.Minute)) {
+		t.Errorf("interval next run = %v, want 90 minutes out", got)
+	}
+
+	tod := wiredTrigger("g-tod", "trigger.timeOfDay",
+		map[string]interface{}{"time": "00:00"}, "String", "12:15", "time")
+	if got := s.nextFireForNode(tod, tod.Nodes[0], now); !got.Equal(now.Add(135 * time.Minute)) {
+		t.Errorf("time of day next run = %v, want 12:15", got)
+	}
+}
+
+// A cooldown wired in as numeric text holds a Player trigger back where the
+// field's 0 would let it fire.
+func TestCooldownReadsWiredNumericText(t *testing.T) {
+	s := newTestScheduler(t)
+	s.running["g-player"] = true
+	g := wiredTrigger("g-player", "trigger.player",
+		map[string]interface{}{"type": "Joined", "cooldownSeconds": 0.0}, "String", "600", "cooldownSeconds")
+	s.graphs = []models.Graph{g}
+	before := time.Now().Add(-time.Minute)
+	s.lastFired["g-player:n1"] = before
+
+	s.fireTypedEventTriggers("srv1", "trigger.player", "Joined", map[string]interface{}{}, "event:player:joined")
+	if !s.lastFired["g-player:n1"].Equal(before) {
+		t.Error("fired a minute after the last fire; the wired 600 s cooldown was not read")
+	}
+}
+
+// A trigger without a data edge into it gets its own Config map back. A value
+// from a block that is not pure data, such as an action's output, is not
+// there when the trigger is checked, and the field stands.
+func TestTriggerConfigWithoutDataInput(t *testing.T) {
+	s := newTestScheduler(t)
+	cfg := map[string]interface{}{"cooldownSeconds": 30.0}
+
+	t.Run("no data edge returns node.Config itself", func(t *testing.T) {
+		g := models.Graph{
+			Nodes: []models.Node{{ID: "n1", Type: "trigger.player", Config: cfg}},
+			Edges: []models.Edge{{ID: "e1", Kind: "control", Source: "n1", SourcePort: "onComplete", Target: "a1", TargetPort: "trigger"}},
+		}
+		got := s.triggerConfig(g, g.Nodes[0])
+		if reflect.ValueOf(got).Pointer() != reflect.ValueOf(cfg).Pointer() {
+			t.Error("a trigger without data edges got a copy of its config")
+		}
+	})
+
+	t.Run("an action's output leaves the field", func(t *testing.T) {
+		g := models.Graph{
+			Nodes: []models.Node{
+				{ID: "n1", Type: "trigger.player", Config: cfg},
+				{ID: "a1", Type: "action.command", Config: map[string]interface{}{"command": "say 5"}},
+			},
+			Edges: []models.Edge{{ID: "e1", Kind: "data", Source: "a1", SourcePort: "command", Target: "n1", TargetPort: "cooldownSeconds"}},
+		}
+		if got := s.triggerConfig(g, g.Nodes[0])["cooldownSeconds"]; got != 30.0 {
+			t.Errorf("cooldownSeconds = %v, want the field's 30", got)
+		}
+	})
 }
