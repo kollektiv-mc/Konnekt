@@ -137,13 +137,14 @@ func nextTimeOfDay(node models.Node, now time.Time) time.Time {
 
 func nextCron(node models.Node, now time.Time) time.Time {
 	expr, _ := node.Config["cron"].(string)
-	if strings.TrimSpace(expr) == "" {
+	sched, err := parseCron(expr)
+	if err != nil {
 		return time.Time{}
 	}
 	start := now.Truncate(time.Minute).Add(time.Minute)
 	for i := 0; i < cronScanWindow; i++ {
 		t := start.Add(time.Duration(i) * time.Minute)
-		if cronMatches(expr, t) {
+		if sched.matches(t) {
 			return t
 		}
 	}

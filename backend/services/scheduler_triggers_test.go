@@ -11,28 +11,99 @@ import (
 func TestCronMatches(t *testing.T) {
 	// 2024-01-01 is a Monday.
 	mon := time.Date(2024, 1, 1, 9, 30, 0, 0, time.UTC)
+	at := func(month time.Month, day, hour, minute int) time.Time {
+		return time.Date(2026, month, day, hour, minute, 0, 0, time.UTC)
+	}
+	fri4 := at(time.December, 4, 9, 0)   // Friday, not the 13th
+	tue3 := at(time.November, 3, 9, 0)   // Tuesday, not the 13th
+	sun13 := at(time.December, 13, 9, 0) // Sunday the 13th
+	sun6 := at(time.December, 6, 9, 0)   // Sunday the 6th
 
 	cases := []struct {
 		name string
 		expr string
+		at   time.Time // mon when zero
 		want bool
+		bad  bool // parseCron must reject expr
 	}{
-		{"wildcard always matches", "* * * * *", true},
-		{"step matches multiple", "*/5 * * * *", true}, // 30 % 5 == 0
-		{"step does not match", "*/7 * * * *", false},  // 30 % 7 != 0
-		{"specific minute+hour match", "30 9 * * *", true},
-		{"specific minute mismatch", "31 9 * * *", false},
-		{"specific hour mismatch", "30 8 * * *", false},
-		{"range match", "20-40 * * * *", true},
-		{"range mismatch", "0-10 * * * *", false},
-		{"list match", "0,30,45 * * * *", true},
-		{"list mismatch", "0,15,45 * * * *", false},
-		{"wrong field count", "* * * *", false},
+		{name: "wildcard always matches", expr: "* * * * *", want: true},
+		{name: "step matches multiple", expr: "*/5 * * * *", want: true}, // 30 % 5 == 0
+		{name: "step does not match", expr: "*/7 * * * *", want: false},  // 30 % 7 != 0
+		{name: "specific minute+hour match", expr: "30 9 * * *", want: true},
+		{name: "specific minute mismatch", expr: "31 9 * * *", want: false},
+		{name: "specific hour mismatch", expr: "30 8 * * *", want: false},
+		{name: "range match", expr: "20-40 * * * *", want: true},
+		{name: "range mismatch", expr: "0-10 * * * *", want: false},
+		{name: "list match", expr: "0,30,45 * * * *", want: true},
+		{name: "list mismatch", expr: "0,15,45 * * * *", want: false},
+		{name: "wrong field count", expr: "* * * *", bad: true},
+
+		// Both day fields restricted: either one matching fires.
+		{name: "dom or dow: Friday not the 13th", expr: "0 9 13 * 5", at: fri4, want: true},
+		{name: "dom or dow: the 13th not a Friday", expr: "0 9 13 * 5", at: sun13, want: true},
+		{name: "dom or dow: neither", expr: "0 9 13 * 5", at: tue3, want: false},
+		// One day field starting with *: both must match.
+		{name: "dom star: dow must match", expr: "0 9 * * 5", at: tue3, want: false},
+		{name: "dow star: dom must match", expr: "0 9 13 * *", at: fri4, want: false},
+		{name: "dom star step still ANDs", expr: "0 9 */2 * 5", at: fri4, want: false}, // 4th is not 1,3,5..
+		{name: "dom star step and dow both match", expr: "0 9 */2 * 5", at: at(time.November, 13, 9, 0), want: true},
+
+		{name: "day name", expr: "0 9 * * FRI", at: fri4, want: true},
+		{name: "day name mismatch", expr: "0 9 * * fri", at: tue3, want: false},
+		{name: "day name range", expr: "0 9 * * mon-fri", at: tue3, want: true},
+		{name: "day name range excludes Sunday", expr: "0 9 * * mon-fri", at: sun6, want: false},
+		{name: "month name", expr: "0 9 * DEC *", at: fri4, want: true},
+		{name: "month name list", expr: "0 9 * jan,mar *", at: fri4, want: false},
+		{name: "7 is Sunday", expr: "0 9 * * 7", at: sun6, want: true},
+		{name: "0 is Sunday", expr: "0 9 * * 0", at: sun6, want: true},
+		{name: "range up to 7 includes Sunday", expr: "0 9 * * 5-7", at: sun6, want: true},
+		{name: "step on a range", expr: "0 1-11/2 * * *", at: at(time.December, 4, 9, 0), want: true},
+		{name: "step on a range skips", expr: "0 1-11/2 * * *", at: at(time.December, 4, 10, 0), want: false},
+		{name: "step from a start", expr: "5/15 * * * *", at: at(time.December, 4, 9, 50), want: true},
+		{name: "step from a start skips", expr: "5/15 * * * *", at: at(time.December, 4, 9, 0), want: false},
+		{name: "dom star step counts from the 1st", expr: "0 0 */10 * *", at: at(time.December, 11, 0, 0), want: true},
+		{name: "@hourly", expr: "@hourly", at: at(time.December, 4, 9, 0), want: true},
+		{name: "@daily", expr: "@daily", at: at(time.December, 4, 0, 0), want: true},
+		{name: "@daily off midnight", expr: "@daily", at: fri4, want: false},
+		{name: "@midnight", expr: "@midnight", at: at(time.December, 4, 0, 0), want: true},
+		{name: "@weekly", expr: "@weekly", at: at(time.December, 6, 0, 0), want: true},
+		{name: "@monthly", expr: "@monthly", at: at(time.December, 1, 0, 0), want: true},
+		{name: "@yearly", expr: "@yearly", at: at(time.January, 1, 0, 0), want: true},
+		{name: "@annually", expr: "@ANNUALLY", at: at(time.January, 1, 0, 0), want: true},
+
+		{name: "empty", expr: "", bad: true},
+		{name: "six fields", expr: "0 0 * * * *", bad: true},
+		{name: "@reboot", expr: "@reboot", bad: true},
+		{name: "unknown macro", expr: "@often", bad: true},
+		{name: "minute out of range", expr: "60 * * * *", bad: true},
+		{name: "day of month 0", expr: "0 0 0 * *", bad: true},
+		{name: "day of week 8", expr: "0 0 * * 8", bad: true},
+		{name: "wrapping range", expr: "0 22-2 * * *", bad: true},
+		{name: "step 0", expr: "*/0 * * * *", bad: true},
+		{name: "step not a number", expr: "*/x * * * *", bad: true},
+		{name: "unknown day name", expr: "0 9 * * fry", bad: true},
+		{name: "name in a numeric field", expr: "mon * * * *", bad: true},
+		{name: "empty list item", expr: "1, * * * *", bad: true},
+		{name: "negative value", expr: "-1 * * * *", bad: true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := cronMatches(c.expr, mon); got != c.want {
-				t.Errorf("cronMatches(%q, %v) = %v, want %v", c.expr, mon, got, c.want)
+			when := c.at
+			if when.IsZero() {
+				when = mon
+			}
+			sched, err := parseCron(c.expr)
+			if c.bad {
+				if err == nil {
+					t.Fatalf("parseCron(%q) = nil error, want one", c.expr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("parseCron(%q): %v", c.expr, err)
+			}
+			if got := sched.matches(when); got != c.want {
+				t.Errorf("parseCron(%q).matches(%v) = %v, want %v", c.expr, when, got, c.want)
 			}
 		})
 	}

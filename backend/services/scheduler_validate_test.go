@@ -290,3 +290,25 @@ func TestValidateGraphDataTypesWithConditionResult(t *testing.T) {
 		})
 	}
 }
+
+// A Cron Schedule node whose expression cannot be parsed gets one warning naming
+// it; a readable one, and a node of another type, get none.
+func TestCronWarnings(t *testing.T) {
+	g := models.Graph{Nodes: []models.Node{
+		{ID: "ok", Type: "trigger.cron", Config: map[string]interface{}{"cron": "0 9 13 * fri"}},
+		{ID: "bad", Type: "trigger.cron", Config: map[string]interface{}{"cron": "0 22-2 * * *"}},
+		{ID: "empty", Type: "trigger.cron", Config: map[string]interface{}{}},
+		{ID: "other", Type: "trigger.timeOfDay", Config: map[string]interface{}{"cron": "nonsense"}},
+	}}
+	got := cronWarnings(g)
+	if len(got) != 2 || got[0].NodeID != "bad" || got[1].NodeID != "empty" {
+		t.Fatalf("cronWarnings = %+v, want one each for bad and empty", got)
+	}
+	want := `The cron expression cannot be read and the block never fires: hour range "22-2" starts above its end.`
+	if got[0].Text != want {
+		t.Errorf("text = %q, want %q", got[0].Text, want)
+	}
+	if cronWarnings(models.Graph{}) != nil {
+		t.Error("an empty graph should have no warnings")
+	}
+}
