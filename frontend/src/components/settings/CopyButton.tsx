@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { errMsg } from '../../lib/ipc'
-import { QUIET_BUTTON } from './controls'
+import { Button } from '../ui/Button'
 
 interface CopyButtonProps {
   /**
@@ -58,8 +58,8 @@ export function CopyButton({ text, label = 'Copy', onResult }: CopyButtonProps) 
   }
 
   return (
-    <button disabled={fetching} onClick={() => void copy()} className={QUIET_BUTTON}>
+    <Button disabled={fetching} onClick={() => void copy()}>
       {copied ? 'Copied' : label}
-    </button>
+    </Button>
   )
 }

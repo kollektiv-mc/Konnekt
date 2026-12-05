@@ -1,32 +1,25 @@
-import { useState } from 'react'
-import { createPortal } from 'react-dom'
-import { usePresence, useRetained } from '../../hooks/usePresence'
+import { useRef, useState } from 'react'
+import { useDialogFocus } from '../../hooks/useDialogFocus'
+import { useRetained } from '../../hooks/usePresence'
+import { Button } from '../ui/Button'
+import { Dialog, DialogActions } from '../ui/Dialog'
+import { FormField } from '../ui/FormField'
+import { TextInput } from '../ui/TextInput'
 import { CONFIRM_COPY, type ConfirmableAction } from './presets'
+import type { CommandRunner } from './useCommandRunner'
 
 /**
- * The two modals the Commands tile puts in front of a destructive action.
+ * The two dialogs the Commands tile puts in front of a destructive action.
  *
- * Shared between the compact grid and the maximized library so a kick issued
- * from either reads the same and sends the same string.
- *
- * Hover styling is Tailwind classes here rather than the imperative
- * `onMouseEnter` / `style.background` pairs this replaced. Those existed to get
- * past `eslint.config.js`'s ban on inline `style={{}}`, but the rule is about
- * static styling belonging in classes, and a hover colour is exactly that.
- *
- * Both are portaled to body. The compact panel sits in a grid tile that
- * react-grid-layout positions with a transform, and a transformed ancestor is
- * the containing block for `fixed`, so rendered inline a Stop confirm covered
- * the tile's own box rather than the window (#257). z-dialog is what orders
- * them above the maximize overlay and the surfaces that raise them.
+ * Shared between the compact grid, the console's panel and the library so a
+ * kick issued from any of them reads the same and sends the same string.
  *
  * Each is rendered by its parent all the time and shown while `action` / `type`
- * is set, which is what lets a close play its exit (hooks/usePresence.ts)
- * before the dialog unmounts.
+ * is set; the last value is kept while the dialog fades out.
  */
 
 interface ConfirmDialogProps {
-  /** Null while closed; the exit still draws the last one. */
+  /** Null while closed; the fade-out still draws the last one. */
   action: ConfirmableAction | null
   /** Disables the confirm button while a power action is already in flight. */
   busy: boolean
@@ -40,48 +33,29 @@ export function LifecycleConfirmDialog({
   onCancel,
   onConfirm,
 }: ConfirmDialogProps) {
-  const presence = usePresence(requested !== null)
   const action = useRetained(requested)
-  if (!presence.mounted || action === null) return null
-  const copy = CONFIRM_COPY[action]
-  return createPortal(
-    <div
-      inert={presence.inert}
-      className={`${presence.overlayClass} z-dialog fixed inset-0 flex items-center justify-center bg-black/60`}
-    >
-      <div
-        onAnimationEnd={presence.onAnimationEnd}
-        className={`${presence.panelClass} border-border-subtle bg-canvas border-hairline flex w-80 flex-col gap-4 rounded-xl p-5`}
-      >
-        <div className="flex flex-col gap-1">
-          <span className="text-text-primary text-sm font-semibold">{copy.title}</span>
-          <span className="text-text-secondary text-xs">{copy.body}</span>
-        </div>
-        <div className="flex justify-end gap-2">
-          <button
-            onClick={onCancel}
-            className="text-text-muted hover:text-text-primary px-3 py-1.5 text-xs transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={onConfirm}
-            // Force stop is deliberately never blocked by `busy`: the state it
-            // exists to escape is a graceful stop that is still in flight.
-            disabled={action !== 'force-stop' && busy}
-            className="border-hairline text-danger border-danger/30 bg-danger/15 hover:bg-danger/25 rounded px-3 py-1.5 text-xs transition-colors disabled:opacity-40"
-          >
-            {copy.button}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+  const copy = CONFIRM_COPY[action ?? 'stop']
+  return (
+    <Dialog open={requested !== null} onClose={onCancel} title={copy.title} size="sm">
+      <p className="text-text-secondary m-0">{copy.body}</p>
+      <DialogActions>
+        <Button onClick={onCancel}>Cancel</Button>
+        <Button
+          variant="danger"
+          onClick={onConfirm}
+          // Force stop is deliberately never blocked by `busy`: the state it
+          // exists to escape is a graceful stop that is still in flight.
+          disabled={action !== 'force-stop' && busy}
+        >
+          {copy.button}
+        </Button>
+      </DialogActions>
+    </Dialog>
   )
 }
 
 interface KickBanDialogProps {
-  /** Null while closed; the exit still draws the last one. */
+  /** Null while closed; the fade-out still draws the last one. */
   type: 'kick' | 'ban' | null
   onCancel: () => void
   /** Receives the assembled command, e.g. `kick Steve griefing`. */
@@ -89,84 +63,110 @@ interface KickBanDialogProps {
 }
 
 export function KickBanDialog({ type: requested, onCancel, onSubmit }: KickBanDialogProps) {
-  const presence = usePresence(requested !== null)
   const type = useRetained(requested)
-  if (!presence.mounted || type === null) return null
   return (
-    <KickBanForm
-      type={type}
-      inert={presence.inert}
-      overlayClass={presence.overlayClass}
-      panelClass={presence.panelClass}
-      onAnimationEnd={presence.onAnimationEnd}
-      onCancel={onCancel}
-      onSubmit={onSubmit}
-    />
+    <Dialog
+      open={requested !== null}
+      onClose={onCancel}
+      title={type === 'ban' ? 'Ban player' : 'Kick player'}
+      size="sm"
+    >
+      <KickBanForm type={type === 'ban' ? 'ban' : 'kick'} onCancel={onCancel} onSubmit={onSubmit} />
+    </Dialog>
   )
 }
 
-// Split from the dialog so the two fields start empty each time it opens: they
-// live only while the form is mounted, as they did when the parent mounted it.
+// Inside the dialog, so the two fields start empty each time it opens: the
+// dialog unmounts its content once the fade-out ends.
 function KickBanForm({
   type,
-  inert,
-  overlayClass,
-  panelClass,
-  onAnimationEnd,
   onCancel,
   onSubmit,
 }: Omit<KickBanDialogProps, 'type'> & {
   type: 'kick' | 'ban'
-  inert: boolean
-  overlayClass: string
-  panelClass: string
-  onAnimationEnd: ReturnType<typeof usePresence>['onAnimationEnd']
 }) {
   const [playerName, setPlayerName] = useState('')
   const [reason, setReason] = useState('')
-  const submit = () => onSubmit(`${type} ${playerName}${reason ? ' ' + reason : ''}`)
+  const name = playerName.trim()
+  const form = useRef<HTMLFormElement>(null)
+  useDialogFocus(form, 'input', type)
 
-  return createPortal(
-    <div
-      inert={inert}
-      className={`${overlayClass} z-dialog fixed inset-0 flex items-center justify-center bg-black/60`}
+  return (
+    <form
+      ref={form}
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (name) onSubmit(`${type} ${name}${reason.trim() ? ' ' + reason.trim() : ''}`)
+      }}
     >
-      <div
-        onAnimationEnd={onAnimationEnd}
-        className={`${panelClass} border-border-subtle bg-canvas border-hairline flex w-80 flex-col gap-3 rounded-xl p-5`}
-      >
-        <h3 className="text-text-primary text-sm font-semibold capitalize">{type} Player</h3>
-        <input
-          type="text"
+      <FormField label="Player name">
+        <TextInput
+          label="Player name"
           value={playerName}
           onChange={(e) => setPlayerName(e.target.value)}
-          placeholder="Player name"
-          autoFocus
-          className="bg-hover border-border-subtle text-text-primary border-hairline rounded px-2 py-1.5 text-sm outline-none"
         />
-        <input
-          type="text"
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          placeholder="Reason (optional)"
-          className="bg-hover border-border-subtle text-text-primary border-hairline rounded px-2 py-1.5 text-sm outline-none"
-        />
-        <div className="flex justify-end gap-2">
-          <button
-            onClick={onCancel}
-            className="text-text-muted hover:text-text-primary px-3 py-1.5 text-xs transition-colors"
+      </FormField>
+      <FormField label="Reason">
+        <TextInput label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+      </FormField>
+      <DialogActions>
+        <Button onClick={onCancel}>Cancel</Button>
+        <Button type="submit" variant="danger" disabled={!name}>
+          {type === 'kick' ? 'Kick' : 'Ban'}
+        </Button>
+      </DialogActions>
+    </form>
+  )
+}
+
+/** Both dialogs for one runner: the library, the grid and the console panel render this. */
+export function RunnerDialogs({ runner }: { runner: CommandRunner }) {
+  const { lifecycle, modal, setModal, send } = runner
+  return (
+    <>
+      <LifecycleConfirmDialog
+        action={lifecycle.confirmAction}
+        busy={lifecycle.busy !== null}
+        onCancel={() => lifecycle.setConfirmAction(null)}
+        onConfirm={lifecycle.runConfirmed}
+      />
+      <KickBanDialog
+        type={modal}
+        onCancel={() => setModal(null)}
+        onSubmit={(cmd) => {
+          send(cmd)
+          setModal(null)
+        }}
+      />
+    </>
+  )
+}
+
+/** The wedged-stop escape hatch and the last power-action error, under a command list. */
+export function RunnerStatus({ runner }: { runner: CommandRunner }) {
+  const { lifecycle } = runner
+  return (
+    <>
+      {(lifecycle.busy === 'stop' || lifecycle.busy === 'restart') && (
+        <div className="flex shrink-0 items-center justify-between gap-2 text-xs">
+          <span className="text-text-muted">
+            {lifecycle.busy === 'stop' ? 'Stopping…' : 'Restarting…'}
+          </span>
+          <Button
+            size="sm"
+            variant="danger"
+            onClick={() => lifecycle.setConfirmAction('force-stop')}
           >
-            Cancel
-          </button>
-          <button
-            onClick={submit}
-            className="border-hairline text-danger border-danger/30 bg-danger/15 hover:bg-danger/25 rounded px-3 py-1.5 text-xs transition-colors"
-          >
-            {type === 'kick' ? 'Kick' : 'Ban'}
-          </button>
+            Force stop
+          </Button>
         </div>
-      </div>
-    </div>,
-    document.body,
+      )}
+      {lifecycle.error && (
+        <div role="alert" className="text-danger shrink-0 text-xs">
+          Action failed: {lifecycle.error}
+        </div>
+      )}
+    </>
   )
 }

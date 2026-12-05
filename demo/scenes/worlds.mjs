@@ -14,7 +14,7 @@ export default {
   scale: 1,
   async run({ page, tile, wait, glide, setCrop }) {
     await wait(1300);
-    await tile.locator('button[aria-label="Maximize tile"]').click();
+    await tile.locator("h2 button").click();
     setCrop(panelCrop(240));
     await wait(2600);
     await glide(520, 430, 1200);

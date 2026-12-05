@@ -4,7 +4,6 @@ import { applySkin, BUILTIN_SKINS } from '../lib/theme'
 import { applyFonts } from '../lib/fonts'
 import { STATUS_DEFAULTS } from '../styles/tokens'
 import { normalizeCrateOrder, reorderWithinGroup } from '../lib/crateOrder'
-import { clampNavWidth, NAV_WIDTH_DEFAULT } from '../lib/navWidth'
 import { errMsg, hasWailsBridge, isRemoteBrowser } from '../lib/ipc'
 import { GetAppSettings, SaveAppSettings } from '../../wailsjs/go/main/App'
 
@@ -32,16 +31,15 @@ const DEFAULTS: AppSettings = {
   schedulerCurvedEdges: true,
   schedulerSnapToGrid: false,
   consoleQuickCommandsCollapsed: false,
+  // shortcut: the classic faces and the side nav are gone and nothing reads
+  // classicTileFaces, navClosedSections or navWidth; they stay until the Go
+  // struct drops them and the bindings are regenerated.
   classicTileFaces: false,
-  // Servers and Tiles open, Widgets and Layouts closed: the two a first run
-  // wants to see are the server it is about to start and the tiles it can
-  // place, and the other two are there when they are looked for. Kept in step
-  // with services.GetAppSettings, which is what a real install reads.
-  navClosedSections: { widgets: true, layouts: true },
+  navClosedSections: {},
   checkUpdatesOnStartup: true,
   updateChannel: 'stable',
   crateOrder: [],
-  navWidth: NAV_WIDTH_DEFAULT,
+  navWidth: 0,
   smoothScrolling: true,
   fonts: {},
   webviewGpu: '',
@@ -115,7 +113,6 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         webviewGpu,
         schedulerPaletteClosedCategories: s.schedulerPaletteClosedCategories ?? {},
         schedulerPaletteOpenGroups: s.schedulerPaletteOpenGroups ?? {},
-        navClosedSections: s.navClosedSections ?? DEFAULTS.navClosedSections,
         toastsOff: s.toastsOff ?? DEFAULTS.toastsOff,
         desktopOn: s.desktopOn ?? DEFAULTS.desktopOn,
         // null for a settings file that predates the field, and for one whose
@@ -125,17 +122,11 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     } catch {
       /* non-Wails context */
     }
-    // Both normalizations run unconditionally (not just on the GetAppSettings
-    // success path) so the rest of the app never sees an unusable value:
-    // leaving `crateOrder` at `[]` would let a reorder performed before the
-    // next successful load silently drop tiles, and a `navWidth` of 0 — what a
-    // settings file written before that field existed unmarshals to — would
-    // render the navbar with no width at all.
-    settings = {
-      ...settings,
-      crateOrder: normalizeCrateOrder(settings.crateOrder),
-      navWidth: clampNavWidth(settings.navWidth, window.innerWidth),
-    }
+    // Runs unconditionally (not just on the GetAppSettings success path) so
+    // the rest of the app never sees an unusable value: leaving `crateOrder`
+    // at `[]` would let a reorder performed before the next successful load
+    // silently drop tiles.
+    settings = { ...settings, crateOrder: normalizeCrateOrder(settings.crateOrder) }
     paint(settings)
     set({ settings, loaded: true })
   },

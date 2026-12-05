@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import type { RemoteAccessState } from '../../stores/useRemoteStore'
 import { QrCode } from '../ui/QrCode'
+import { Button } from '../ui/Button'
+import { FadeText } from '../ui/FadeText'
+import { ListRow, SettingGroup } from '../ui/SettingRow'
+import { TextInput } from '../ui/TextInput'
 import { Toggle } from '../ui/Toggle'
 import { CopyButton } from './CopyButton'
-import { ACCENT_BUTTON, DANGER_BUTTON, QUIET_BUTTON, TEXT_INPUT } from './controls'
 
 type Tunnel = RemoteAccessState['tunnel']
 
@@ -36,47 +39,36 @@ function Progress({ tunnel }: { tunnel: Tunnel }) {
   switch (tunnel.status) {
     case 'downloading':
       return (
-        <p className="text-text-muted mt-2 text-xs">
-          Downloading cloudflared {tunnel.version}:{' '}
-          <span className="font-mono">{tunnel.percent}%</span>
+        <p className="text-text-muted m-0 py-2 text-xs">
+          Downloading cloudflared {tunnel.version}: {tunnel.percent}%
         </p>
       )
     case 'starting':
-      return <p className="text-text-muted mt-2 text-xs">Opening the tunnel.</p>
+      return <p className="text-text-muted m-0 py-2 text-xs">Opening the tunnel.</p>
     case 'running':
       return (
         <>
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <span className="text-accent text-1xs truncate font-mono">{tunnel.url}</span>
+          <ListRow label="Address">
+            <span className="text-text-primary max-w-72 min-w-0">
+              <FadeText>{tunnel.url}</FadeText>
+            </span>
             <CopyButton text={tunnel.url} />
-          </div>
-          <div className="mt-3 flex items-start gap-4">
+          </ListRow>
+          <div className="flex items-start gap-4 py-3">
             {tunnel.url && <QrCode text={tunnel.url} />}
-            <div className="text-text-muted text-xs">
-              {tunnel.url && <p className="mb-1.5">Point a phone camera at the code to open it.</p>}
-              {isNamed(tunnel) ? (
-                <p>
-                  The address stays the same across runs, and a device approved through it stays
-                  approved.
-                </p>
-              ) : (
-                <p>
-                  The address is new every time. A device approved through it is forgotten when the
-                  tunnel closes, and is approved again on the next one.
-                </p>
-              )}
-            </div>
+            <p className="text-text-muted m-0 text-xs">
+              {isNamed(tunnel)
+                ? 'The address stays the same across runs, and a device approved through it stays approved.'
+                : 'The address is new every time. A device approved through it is forgotten when the tunnel closes, and is approved again on the next one.'}
+            </p>
           </div>
         </>
       )
     case 'failed':
       return (
-        <div
-          role="alert"
-          className="text-danger border-danger/20 bg-danger/10 border-hairline mt-2 rounded px-3 py-2 text-xs"
-        >
-          <p>The tunnel did not open.</p>
-          <pre className="text-2xs mt-1 max-h-24 overflow-auto font-mono break-all whitespace-pre-wrap">
+        <div role="alert" className="text-danger bg-danger/10 my-2 px-3 py-2 text-xs">
+          <p className="m-0">The tunnel did not open.</p>
+          <pre className="text-2xs m-0 mt-1 max-h-24 overflow-auto font-mono break-all whitespace-pre-wrap">
             {tunnel.error}
           </pre>
         </div>
@@ -122,83 +114,72 @@ function NamedForm({ named, locked, onSave, onForget }: NamedProps) {
 
   if (configured && !editing) {
     return (
-      <div className="mt-3 flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <span className="text-text-secondary text-xs">Your own address</span>
-          <p className="text-text-muted text-1xs mt-0.5 truncate font-mono">
-            {named.hostname} on port {named.port}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            disabled={locked}
-            onClick={() => {
-              setHostname(named.hostname)
-              setPort(String(named.port))
-              setEditing(true)
-            }}
-            className={QUIET_BUTTON}
-          >
-            Change
-          </button>
-          <button disabled={locked} onClick={onForget} className={DANGER_BUTTON}>
-            Forget token
-          </button>
-        </div>
-      </div>
+      <ListRow label="Your own address" sub={`${named.hostname} on port ${named.port}`}>
+        <Button
+          disabled={locked}
+          onClick={() => {
+            setHostname(named.hostname)
+            setPort(String(named.port))
+            setEditing(true)
+          }}
+        >
+          Change
+        </Button>
+        <Button variant="danger" disabled={locked} onClick={onForget}>
+          Forget token
+        </Button>
+      </ListRow>
     )
   }
 
   return (
-    <div className="mt-3">
-      <span className="text-text-secondary text-xs">Your own address</span>
-      <p className="text-text-muted mt-0.5 mb-2 text-xs">
-        Route the hostname to{' '}
-        <span className="font-mono">http://127.0.0.1:{portOk ? port : 'PORT'}</span>.
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="text"
+    <>
+      <ListRow label="Hostname">
+        <TextInput
           autoComplete="off"
-          spellCheck={false}
-          aria-label="Hostname"
+          label="Hostname"
           placeholder="dash.example.net"
           value={hostname}
           disabled={locked}
           onChange={(e) => setHostname(e.target.value)}
-          className={`${TEXT_INPUT} min-w-40 flex-1`}
+          className="w-56 py-1.5"
         />
-        <input
-          type="text"
+      </ListRow>
+      <ListRow label="Port">
+        <TextInput
           inputMode="numeric"
           autoComplete="off"
-          aria-label="Port"
-          placeholder="Port"
+          label="Port"
+          placeholder="443"
           value={port}
           disabled={locked}
           onChange={(e) => setPort(e.target.value)}
-          className={`${TEXT_INPUT} w-20`}
+          className="w-20 py-1.5"
         />
-        <input
+      </ListRow>
+      <ListRow label="Tunnel token">
+        <TextInput
           type="password"
           autoComplete="off"
-          aria-label="Tunnel token"
+          label="Tunnel token"
           placeholder={named.tokenSet ? 'Keep the stored token' : 'Tunnel token'}
           value={token}
           disabled={locked}
           onChange={(e) => setToken(e.target.value)}
-          className={`${TEXT_INPUT} min-w-40 flex-1`}
+          className="w-56 py-1.5"
         />
-        <button disabled={locked || !canSave} onClick={() => void save()} className={ACCENT_BUTTON}>
-          Save
-        </button>
+      </ListRow>
+      <ListRow label="">
         {configured && (
-          <button disabled={locked} onClick={() => setEditing(false)} className={QUIET_BUTTON}>
+          <Button variant="quiet" disabled={locked} onClick={() => setEditing(false)}>
             Cancel
-          </button>
+          </Button>
         )}
-      </div>
-    </div>
+        <Button disabled={locked || !canSave} onClick={() => void save()}>
+          Save
+        </Button>
+      </ListRow>
+    </>
   )
 }
 
@@ -221,25 +202,20 @@ export function TunnelSection({
 }: Props) {
   const on = isOn(tunnel.status)
   return (
-    <div className="border-border-subtle border-b-hairline py-3">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <span className="text-text-primary text-sm">Reach it from anywhere</span>
-          {/* The one line kept from the old description: it is a warning,
-              not an explanation, and nothing else tells the user. */}
-          <p className="text-text-muted mt-0.5 text-xs">
-            Cloudflare carries the traffic and can read it, your password included.
-            {listening ? '' : ' Switch remote access on first.'}
-          </p>
-        </div>
-        <div className="shrink-0">
-          <Toggle
-            checked={on}
-            disabled={disabled || (!listening && !on)}
-            onChange={(next) => (next ? onStart() : onStop())}
-          />
-        </div>
-      </div>
+    <SettingGroup title="Reach it from anywhere">
+      {/* The one line kept from the old description: it is a warning, not an
+          explanation, and nothing else tells the user. */}
+      <ListRow
+        label="Tunnel"
+        sub={`Cloudflare carries the traffic and can read it, your password included.${listening ? '' : ' Switch remote access on first.'}`}
+      >
+        <Toggle
+          label="Tunnel"
+          checked={on}
+          disabled={disabled || (!listening && !on)}
+          onChange={(next) => (next ? onStart() : onStop())}
+        />
+      </ListRow>
       <Progress tunnel={tunnel} />
       <NamedForm
         named={tunnel.named}
@@ -247,6 +223,6 @@ export function TunnelSection({
         onSave={onSaveNamed}
         onForget={onForgetNamed}
       />
-    </div>
+    </SettingGroup>
   )
 }

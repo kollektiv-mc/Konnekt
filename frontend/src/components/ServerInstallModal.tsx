@@ -2,6 +2,10 @@ import { AbortInstall, BrowseDirectory, InstallServer } from '../../wailsjs/go/m
 import { LOADER_LABELS } from '../lib/loaders'
 import { isRemoteBrowser } from '../lib/ipc'
 import { useInstallStore } from '../stores/useInstallStore'
+import { Button } from './ui/Button'
+import { Dialog, DialogActions } from './ui/Dialog'
+import { FormField } from './ui/FormField'
+import { TextInput } from './ui/TextInput'
 import { InstallLog } from './InstallLog'
 
 export interface InstallerDetails {
@@ -66,88 +70,50 @@ export function ServerInstallModal() {
   }
 
   return (
-    <div className="z-dialog fixed inset-0 flex items-center justify-center bg-black/60">
-      <div className="bg-canvas border-border-subtle border-hairline flex w-[28rem] flex-col gap-3 rounded-xl p-5 font-mono max-sm:max-w-[calc(100vw-1rem)]">
-        <div className="flex items-center gap-2.5">
-          <span className="text-warning text-sm font-bold">[i]</span>
-          <span className="font-title text-text-primary text-sm font-medium">
-            Installer detected
-          </span>
-        </div>
+    <Dialog open onClose={hide} title="Installer detected" layer="z-dialog">
+      <p className="text-text-secondary m-0">{describe(installer)}</p>
 
-        <p className="text-text-secondary text-xs leading-relaxed">
-          {describe(installer)} Pick an empty folder to install into.
-        </p>
-
-        <div className="flex gap-1">
-          <input
-            type="text"
+      <FormField label="Install directory">
+        <div className="flex gap-1.5">
+          <TextInput
+            label="Install directory"
+            className="flex-1"
             value={targetDir}
             onChange={(e) => setTargetDir(e.target.value)}
             placeholder="Install directory"
             disabled={running || done}
-            className="bg-surface border-border-subtle text-text-primary placeholder-text-faint focus:border-border-hover border-hairline min-w-0 flex-1 rounded px-2 py-1 font-mono text-xs transition-colors outline-none disabled:opacity-40"
           />
           {/* A native dialog on the desktop: not callable from a remote browser. */}
           {!isRemoteBrowser() && (
-            <button
-              type="button"
-              onClick={browse}
-              disabled={running || done}
-              className="border-border-subtle text-text-muted hover:border-border-hover hover:text-text-primary border-hairline shrink-0 rounded px-2 py-1 font-mono text-xs transition-colors disabled:opacity-40"
-              aria-label="Browse"
-            >
-              …
-            </button>
+            <Button onClick={browse} disabled={running || done} aria-label="Browse">
+              Browse
+            </Button>
           )}
         </div>
+      </FormField>
 
-        <InstallLog lines={log} />
+      <InstallLog lines={log} />
 
-        {phase === 'failed' && <span className="text-danger text-xs">{error}</span>}
-        {done && <span className="text-accent text-xs">Install complete.</span>}
+      {phase === 'failed' && <p className="text-danger m-0">{error}</p>}
+      {done && <p className="text-accent m-0">Install complete.</p>}
+      {running && <p className="text-text-muted m-0">Closing this does not stop the install.</p>}
 
-        {running && (
-          <span className="text-text-muted text-2xs">
-            Closing this does not stop the install. The sidebar keeps it, and clicking there brings
-            this back.
-          </span>
+      <DialogActions>
+        <Button onClick={hide}>{done ? 'Not now' : 'Close'}</Button>
+        {done ? (
+          // The add-server form is already open behind this, filled in by the
+          // install:finished listener, so finishing here is just a dismissal.
+          <Button onClick={hide}>Add server</Button>
+        ) : running ? (
+          <Button variant="danger" onClick={() => void AbortInstall().catch(() => {})}>
+            Abort install
+          </Button>
+        ) : (
+          <Button onClick={install} disabled={!targetDir}>
+            {phase === 'failed' ? 'Retry install' : 'Install server'}
+          </Button>
         )}
-
-        <div className="border-border-subtle border-t-hairline flex gap-2 pt-2">
-          {done ? (
-            // The add-server form is already open behind this, filled in by the
-            // install:finished listener, so finishing here is just a dismissal.
-            <button
-              onClick={hide}
-              className="text-accent border-accent/30 hover:bg-accent/10 border-hairline flex-1 rounded py-1.5 text-xs transition-colors"
-            >
-              Add server
-            </button>
-          ) : running ? (
-            <button
-              onClick={() => void AbortInstall().catch(() => {})}
-              className="text-danger border-danger/30 hover:bg-danger/10 border-hairline flex-1 rounded py-1.5 text-xs transition-colors"
-            >
-              Abort install
-            </button>
-          ) : (
-            <button
-              onClick={install}
-              disabled={!targetDir}
-              className="text-accent border-accent/30 hover:bg-accent/10 border-hairline flex-1 rounded py-1.5 text-xs transition-colors disabled:opacity-40"
-            >
-              {phase === 'failed' ? 'Retry install' : 'Install server'}
-            </button>
-          )}
-          <button
-            onClick={hide}
-            className="text-text-faint hover:text-text-secondary px-3 py-1.5 text-xs transition-colors"
-          >
-            {done ? 'Not now' : 'Close'}
-          </button>
-        </div>
-      </div>
-    </div>
+      </DialogActions>
+    </Dialog>
   )
 }

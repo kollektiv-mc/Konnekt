@@ -158,11 +158,7 @@ webp(
   await shoot(
     "?tile=scheduler&h=9",
     async (page) => {
-      await page
-        .locator(
-          '[data-tile-id="scheduler"] button[aria-label="Maximize tile"]',
-        )
-        .click();
+      await page.locator('[data-tile-id="scheduler"] h2 button').click();
       await page.waitForTimeout(1500);
     },
     PANEL,

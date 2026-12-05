@@ -1,8 +1,7 @@
 import { create } from 'zustand'
-import type { LayoutItem } from 'react-grid-layout'
 import type { LayoutPreset } from '../types'
-import { ALL_TILE_IDS, DEFAULT_LAYOUT_PRESETS, COLS } from '../lib/constants'
-import { GRID_COMPACTOR } from '../lib/gridSizing'
+import { ALL_TILE_IDS, DEFAULT_LAYOUT_PRESETS } from '../lib/constants'
+import { parseLayout, serializeLayout, type GridItem } from '../lib/grid'
 import { errMsg, hasWailsBridge } from '../lib/ipc'
 import {
   GetLayoutPresets,
@@ -10,182 +9,167 @@ import {
   DeleteLayoutPreset,
   GetActiveLayout,
   SaveActiveLayout,
+  SaveActiveTiles,
 } from '../../wailsjs/go/main/App'
 
-// Dashboard renders with vertical compaction; a layout loaded straight from
-// disk or a preset can carry gaps that don't match what's actually on
-// screen. Compacting once here — rather than waiting for the user's first
-// drag to write back a compacted value — keeps the persisted layout in sync
-// with the render from the start. Entries with a non-finite `y` (e.g.
-// stale/corrupt data) are passed through unchanged rather than fed to the
-// compactor.
-//
-// The compactor clones items via its own internal cloneLayoutItem, which
-// fills in every optional LayoutItem field (static, moved, resizeHandles,
-// ...) even when unset. Reduced back to the core i/x/y/w/h fields here so
-// that noise doesn't leak into what gets persisted — minW/minH/maxW/maxH in
-// particular are re-derived from the shared size constants on every render
-// (see Dashboard's mergedLayout) and must never be the persisted source of
-// truth.
-function compacted(layout: readonly LayoutItem[]): LayoutItem[] {
-  const valid = layout.filter((l) => isFinite(l.y))
-  const invalid = layout.filter((l) => !isFinite(l.y))
-  const packed = GRID_COMPACTOR.compact(valid, COLS).map(({ i, x, y, w, h }): LayoutItem => ({
-    i,
-    x,
-    y,
-    w,
-    h,
-  }))
-  return [...packed, ...invalid]
-}
+const KNOWN = new Set<string>(ALL_TILE_IDS)
+const BUILT_IN = new Map(DEFAULT_LAYOUT_PRESETS.map((p) => [p.name, p.layout]))
 
-// Persist the current on-screen layout independently of named presets, so
-// drags/resizes/removals survive a restart without overwriting the templates.
-//
-// Records the failure rather than rethrowing: the only callers are `loadPreset`
-// and `updateLayout`, both of which return void because react-grid-layout drives
-// them from a drag/resize callback that cannot await. There is nothing to revert
-// either — the layout on screen is what the user just arranged by hand, and
-// snapping it back under them would be worse than a stale file.
-// Stays `async` with the call inside the `try`: with no bridge the generated
-// binding throws synchronously rather than rejecting, so a bare `.catch()` on
-// the returned promise would never see it.
-async function persistActiveLayout(
-  set: (partial: Partial<LayoutStore>) => void,
-  layout: readonly LayoutItem[],
-) {
-  try {
-    await SaveActiveLayout(JSON.stringify(layout))
-  } catch (e) {
-    if (hasWailsBridge()) set({ error: errMsg(e) })
-    /* No bridge: nothing to persist to. */
-  }
+export const isBuiltInLayout = (name: string) => BUILT_IN.has(name)
+
+const known = (items: readonly GridItem[]) => items.filter((l) => KNOWN.has(l.i))
+const defaultItems = () => parseLayout(DEFAULT_LAYOUT_PRESETS[0].layout) ?? []
+
+/**
+ * A stored preset, readable by this grid. A layout saved by the six-column
+ * grid is replaced by the built-in of the same name, converted when it has no
+ * built-in, and set to Default when it cannot be converted.
+ */
+function readPreset(p: LayoutPreset): LayoutPreset {
+  const current = !p.layout.trimStart().startsWith('[')
+  if (current && parseLayout(p.layout)) return p
+  const builtIn = BUILT_IN.get(p.name)
+  if (builtIn) return { name: p.name, layout: builtIn }
+  return { name: p.name, layout: serializeLayout(parseLayout(p.layout) ?? defaultItems()) }
 }
 
 interface LayoutStore {
   presets: LayoutPreset[]
   activePresetName: string
-  currentLayout: LayoutItem[]
+  /** The tiles on the dashboard and where. A tile is placed when it is in here. */
+  currentLayout: GridItem[]
   error: string | null
   loadPresets: () => Promise<void>
+  /** Show a preset on the dashboard. */
+  loadPreset: (name: string) => void
+  /** Keep the dashboard as it stands under `name`, new or existing. */
   savePreset: (name: string) => Promise<void>
-  /**
-   * Places the tiles as the preset has them, and returns the ids it places.
-   * Which tiles are on the board is `useTileStore`'s, so the caller hands the
-   * ids on (see `LayoutPresets`). Empty for a name that is not a preset.
-   */
-  loadPreset: (name: string) => string[]
   deletePreset: (name: string) => Promise<void>
-  updateLayout: (layout: readonly LayoutItem[]) => void
+  /** Put a built-in back to how it shipped; a custom layout back to how it was saved. */
+  resetPreset: (name: string) => void
+  /** Move, resize, add or remove tiles. A preset changes only when it is saved. */
+  updateLayout: (layout: readonly GridItem[]) => void
   clearError: () => void
 }
 
-export const useLayoutStore = create<LayoutStore>((set, get) => ({
-  presets: [],
-  activePresetName: 'Default',
-  currentLayout: [],
-  error: null,
+export const useLayoutStore = create<LayoutStore>((set, get) => {
+  // The live arrangement and the tile set are saved on every change, so a
+  // restart reopens the dashboard as it was left.
+  const persistActive = (layout: readonly GridItem[]) => {
+    Promise.all([
+      SaveActiveLayout(serializeLayout(layout)),
+      SaveActiveTiles(layout.map((l) => l.i)),
+    ]).catch((e) => {
+      if (hasWailsBridge()) set({ error: errMsg(e) })
+    })
+  }
 
-  loadPresets: async () => {
-    let remote: LayoutPreset[] = []
-    try {
-      remote = (await GetLayoutPresets()) ?? []
-    } catch {
-      /* Wails IPC unavailable */
-    }
-    let presets: LayoutPreset[] = remote
-
-    if (presets.length === 0) {
-      for (const p of DEFAULT_LAYOUT_PRESETS) {
-        try {
-          await SaveLayoutPreset(p.name, p.layout)
-        } catch {
-          // Not the swallowed-write bug the other actions had: this seeds the
-          // built-in presets on first run, and they are a compile-time constant
-          // rather than anything the user typed. A failure costs nothing that
-          // is not still in `DEFAULT_LAYOUT_PRESETS` and re-seeded next launch,
-          // so there is no state to revert and nothing to report.
-        }
-      }
-      presets = DEFAULT_LAYOUT_PRESETS
-    }
-
-    // Restore the last working layout if one was saved; otherwise fall back to
-    // the first preset as the starting arrangement.
-    const active = presets[0]
-    let layout: LayoutItem[] = active ? JSON.parse(active.layout) : []
-    try {
-      const saved = await GetActiveLayout()
-      if (saved) layout = JSON.parse(saved)
-    } catch {
-      /* Wails IPC unavailable */
-    }
-
-    set({ presets, activePresetName: active?.name ?? 'Default', currentLayout: compacted(layout) })
-  },
-
-  savePreset: async (name: string) => {
-    const { currentLayout } = get()
-    const layoutStr = JSON.stringify(currentLayout)
+  const writePreset = async (name: string, layout: string) => {
     set({ error: null })
     try {
-      await SaveLayoutPreset(name, layoutStr)
+      await SaveLayoutPreset(name, layout)
     } catch (e) {
       if (hasWailsBridge()) {
         set({ error: errMsg(e) })
         throw e
       }
-      /* No bridge: nothing to persist to. */
     }
-    const updated: LayoutPreset = { name, layout: layoutStr }
     set((s) => {
+      const updated = { name, layout }
       const idx = s.presets.findIndex((p) => p.name === name)
       const presets =
         idx >= 0 ? s.presets.map((p, i) => (i === idx ? updated : p)) : [...s.presets, updated]
       return { presets, activePresetName: name }
     })
-  },
+  }
 
-  loadPreset: (name: string) => {
-    const { presets } = get()
-    const preset = presets.find((p) => p.name === name)
-    if (!preset) return []
-    const layout = compacted(JSON.parse(preset.layout))
-    set({ activePresetName: name, currentLayout: layout })
-    persistActiveLayout(set, layout)
-    const known = new Set<string>(ALL_TILE_IDS)
-    return layout.map((l) => l.i).filter((id) => known.has(id))
-  },
+  return {
+    presets: [],
+    activePresetName: 'Default',
+    currentLayout: [],
+    error: null,
 
-  deletePreset: async (name: string) => {
-    set({ error: null })
-    try {
-      await DeleteLayoutPreset(name)
-    } catch (e) {
-      if (hasWailsBridge()) {
-        set({ error: errMsg(e) })
-        throw e
+    loadPresets: async () => {
+      let stored: LayoutPreset[] = []
+      try {
+        stored = (await GetLayoutPresets()) ?? []
+      } catch {
+        /* no bridge, or nothing saved: the built-ins below */
       }
-      /* No bridge: nothing to persist to. */
-    }
-    set((s) => {
-      const presets = s.presets.filter((p) => p.name !== name)
-      return {
-        presets,
-        // Read the *filtered* list's first entry — reading s.presets[0] here
-        // would reassign back to the just-deleted name whenever it happened
-        // to be first, leaving no preset matching activePresetName in the UI.
-        activePresetName:
-          s.activePresetName === name ? (presets[0]?.name ?? '') : s.activePresetName,
+      const seed = stored.length === 0 ? DEFAULT_LAYOUT_PRESETS : stored
+      const presets = seed.map(readPreset)
+      for (const [n, p] of presets.entries()) {
+        if (p.layout === seed[n].layout && stored.length > 0) continue
+        try {
+          await SaveLayoutPreset(p.name, p.layout)
+        } catch {
+          /* seeding is best effort; the list in memory is already right */
+        }
       }
-    })
-  },
 
-  updateLayout: (layout: readonly LayoutItem[]) => {
-    set({ currentLayout: layout as LayoutItem[] })
-    persistActiveLayout(set, layout)
-  },
+      let active: string | null = null
+      try {
+        active = (await GetActiveLayout()) || null
+      } catch {
+        /* as above */
+      }
+      const first = presets[0]
+      const layout = known(
+        (active && parseLayout(active)) || (first && parseLayout(first.layout)) || defaultItems(),
+      )
+      // The preset the dashboard was left on is the one whose layout it still is.
+      const live = serializeLayout(layout)
+      const match = presets.find((p) => p.layout === live)
+      set({ presets, activePresetName: (match ?? first)?.name ?? 'Default', currentLayout: layout })
+    },
 
-  clearError: () => set({ error: null }),
-}))
+    loadPreset: (name) => {
+      const preset = get().presets.find((p) => p.name === name)
+      const layout = preset && parseLayout(preset.layout)
+      if (!layout) return
+      set({ activePresetName: name, currentLayout: known(layout) })
+      persistActive(known(layout))
+    },
+
+    savePreset: (name) => writePreset(name, serializeLayout(get().currentLayout)),
+
+    deletePreset: async (name) => {
+      set({ error: null })
+      try {
+        await DeleteLayoutPreset(name)
+      } catch (e) {
+        if (hasWailsBridge()) {
+          set({ error: errMsg(e) })
+          throw e
+        }
+      }
+      const presets = get().presets.filter((p) => p.name !== name)
+      set({ presets })
+      if (get().activePresetName === name && presets[0]) get().loadPreset(presets[0].name)
+    },
+
+    resetPreset: (name) => {
+      const builtIn = BUILT_IN.get(name)
+      if (builtIn) writePreset(name, builtIn).catch(() => {})
+      const saved = builtIn ?? get().presets.find((p) => p.name === name)?.layout
+      const layout = saved ? parseLayout(saved) : null
+      if (!layout) return
+      set({ activePresetName: name, currentLayout: known(layout) })
+      persistActive(known(layout))
+    },
+
+    updateLayout: (layout) => {
+      const next = layout.map(({ i, x, y, w, h }) => ({ i, x, y, w, h }))
+      set({ currentLayout: next })
+      persistActive(next)
+    },
+
+    clearError: () => set({ error: null }),
+  }
+})
+
+/** The ids of the tiles on the dashboard. */
+export const usePlacedTileIds = () =>
+  useLayoutStore((s) => s.currentLayout.map((l) => l.i).join(','))
+    .split(',')
+    .filter(Boolean)

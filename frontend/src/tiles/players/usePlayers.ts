@@ -12,7 +12,7 @@ import { EVENTS } from '../../lib/constants'
  * always observes post-change state. server:started/server:stopped cover the
  * roster emptying and refilling around a restart.
  *
- * The two views (grid and roster) render on the tile's `maximized` ternary, so
+ * The face and the page render on the tile's `maximized` ternary, so
  * this hook lives in the tile root and feeds whichever one is mounted — one
  * fetch either way.
  */

@@ -30,6 +30,9 @@ import { CanvasControls } from './CanvasControls'
 import { BlockPalette, PaletteToggle } from './BlockPalette'
 import { GRID_DOT_OFFSET, GRID_DOT_SIZE, GRID_GAP, SNAP_GRID } from './canvasGrid'
 import { NodePanel } from './NodePanel'
+import { Panel } from '../../../components/ui/Panel'
+import { lastRunLine, latestRun, nodeLastRun } from './lastRun'
+import { useRunHistory } from '../useRunHistory'
 import { NodeMenuHost } from './NodeMenuHost'
 import type { NodeMenuRequest } from './NodeMenuHost'
 import { QuickAddHost } from './QuickAddHost'
@@ -43,6 +46,7 @@ import type { ToastInput } from '../../../stores/useNotificationsStore'
 import { useSettingsStore } from '../../../stores/useSettingsStore'
 import {
   graphToFlow,
+  countChanges,
   flowToGraph,
   graphSignature,
   isValidConnection as isValidGraphConnection,
@@ -63,10 +67,9 @@ import {
   type ClipboardSlice,
 } from './clipboard'
 import { UnsavedChangesDialog } from '../../../components/UnsavedChangesDialog'
-import { editMenuRows, editMenuState, type EditMenuActions } from './editMenuRows'
+import { editMenuRows, editMenuState, nodeMenuRows, type EditMenuActions } from './editMenuRows'
 import { applySelection, type SelectionSpec } from './selection'
 import { useDirtyGuard } from '../../../hooks/useDirtyGuard'
-import { useNodeGlow } from './useNodeGlow'
 import {
   emptyHistory,
   record as recordHistory,
@@ -124,11 +127,6 @@ function withdrawToast(key: string): void {
 const nodeTypes = { block: BlockNode }
 const edgeTypes = { wire: AnimatedEdge }
 
-const NODE_BASE_MS = 80
-const NODE_STAGGER = 25
-const EDGE_BASE_MS = 280
-const EDGE_STAGGER = 20
-
 interface GraphEditorProps {
   graphs: models.Graph[]
   blockDefs: models.BlockDef[]
@@ -137,6 +135,8 @@ interface GraphEditorProps {
   onSetEnabled: (id: string, enabled: boolean) => Promise<void>
   onRun: (id: string) => Promise<models.RunRecord>
   onPreviewNode: (graph: models.Graph, nodeId: string) => Promise<models.NodePreview>
+  /** The graph to open on; the first one when absent or unknown. */
+  openGraphId?: string
 }
 
 // Outer wrapper provides ReactFlowProvider so useReactFlow() works inside.
@@ -168,12 +168,18 @@ function GraphEditorInner({
   onSetEnabled,
   onRun,
   onPreviewNode,
+  openGraphId,
 }: GraphEditorProps) {
-  const { screenToFlowPosition, fitView } = useReactFlow()
+  const { screenToFlowPosition, fitView, zoomIn, zoomOut } = useReactFlow()
   const curvedEdges = useSettingsStore((s) => s.settings.schedulerCurvedEdges)
   const snapToGrid = useSettingsStore((s) => s.settings.schedulerSnapToGrid)
   const updateSettings = useSettingsStore((s) => s.update)
   const updateNodeInternals = useUpdateNodeInternals()
+  const blocksCollapsed = useSettingsStore((s) => s.settings.schedulerPaletteCollapsed)
+  // Session only: the board draws no minimap, so it is off until the View menu asks for it.
+  const [minimap, setMinimap] = useState(false)
+  // Bumped when a run finishes, which is when the last run has changed.
+  const [runTick, setRunTick] = useState(0)
 
   const defMap = useMemo(() => new Map(blockDefs.map((d) => [d.id, d])), [blockDefs])
 
@@ -215,10 +221,15 @@ function GraphEditorInner({
   const [savedSig, setSavedSig] = useState(() =>
     graphSignature({ name: '', enabled: false }, [], []),
   )
-  const dirty = useMemo(
-    () => graphSignature({ name: graphName, enabled: graphEnabled }, nodes, edges) !== savedSig,
+  const changes = useMemo(
+    () =>
+      countChanges(
+        savedSig,
+        graphSignature({ name: graphName, enabled: graphEnabled }, nodes, edges),
+      ),
     [graphName, graphEnabled, nodes, edges, savedSig],
   )
+  const dirty = changes > 0
   const dirtyRef = useRef(false)
   // The pending handle re-measure loadGraph schedules, so a second load or an
   // unmount can cancel it.
@@ -268,7 +279,6 @@ function GraphEditorInner({
   // never open together: each opening clears the other.
   const [nodeMenu, setNodeMenu] = useState<NodeMenuRequest | null>(null)
   const canvasWrapperRef = useRef<HTMLDivElement>(null)
-  useNodeGlow(canvasWrapperRef)
   const mousePos = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
 
   // Track cursor so Tab opens the quick-add menu at the pointer, not canvas center.
@@ -463,6 +473,7 @@ function GraphEditorInner({
       })
       offRunFin = EventsOn(EVENTS.SCHEDULE_RUN_FINISHED, (p: RunEvt) => {
         if (p.graphId !== graphIdRef.current) return
+        setRunTick((t) => t + 1)
         if (clearTimer.current) clearTimeout(clearTimer.current)
         clearTimer.current = setTimeout(reset, RUN_CLEAR_MS)
       })
@@ -494,7 +505,7 @@ function GraphEditorInner({
       const id = hit?.getAttribute('data-id') ?? null
       if (id === null || !nodesRef.current.some((n) => n.id === id)) {
         setNodeMenu(null)
-        setQuickAdd({ screen, flow })
+        setQuickAdd({ screen, flow, search: true })
         return
       }
       // A block outside the selection becomes the selection, alone; one inside
@@ -523,7 +534,7 @@ function GraphEditorInner({
       const { x: sx, y: sy } = mousePos.current
       const flow = screenToFlowPosition({ x: sx, y: sy })
       setNodeMenu(null)
-      setQuickAdd({ screen: { x: sx, y: sy }, flow })
+      setQuickAdd({ screen: { x: sx, y: sy }, flow, search: true })
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -533,19 +544,8 @@ function GraphEditorInner({
   const loadGraph = useCallback(
     (g: models.Graph) => {
       const { nodes: ns, edges: es } = graphToFlow(g, defMap)
-      const animNodes = ns.map((n, i) => ({
-        ...n,
-        data: {
-          ...n.data,
-          _animDelay: NODE_BASE_MS + i * NODE_STAGGER + Math.floor(Math.random() * 25),
-        } as NodeData,
-      }))
-      const animEdges = es.map((e, i) => ({
-        ...e,
-        data: { ...(e.data as object), _animDelay: EDGE_BASE_MS + i * EDGE_STAGGER },
-      }))
-      setNodes(animNodes)
-      setEdges(animEdges)
+      setNodes(ns)
+      setEdges(es)
       setGraphId(g.id)
       setGraphName(g.name)
       setGraphEnabled(g.enabled)
@@ -554,7 +554,7 @@ function GraphEditorInner({
       setNodeRunState(new Map())
       setNodeFailure(new Map())
       setFiredEdges(new Set())
-      setSavedSig(graphSignature({ name: g.name, enabled: g.enabled }, animNodes, animEdges))
+      setSavedSig(graphSignature({ name: g.name, enabled: g.enabled }, ns, es))
       setHistory(emptyHistory())
       // Re-measure handle positions after the maximize animation (panel animates
       // for 180ms). ReactFlow's initial measurement runs while the panel ancestor
@@ -580,12 +580,12 @@ function GraphEditorInner({
     [],
   )
 
-  // Auto-load first graph when graphs list arrives
+  // Load the asked-for graph, or the first, when the list arrives.
   useEffect(() => {
     if (graphs.length > 0 && graphId === null) {
-      loadGraph(graphs[0])
+      loadGraph(graphs.find((g) => g.id === openGraphId) ?? graphs[0])
     }
-  }, [graphs, graphId, loadGraph])
+  }, [graphs, graphId, openGraphId, loadGraph])
 
   // ── Connect handler ───────────────────────────────────────────────────────
   const onConnect = useCallback(
@@ -795,6 +795,7 @@ function GraphEditorInner({
     withdrawToast(scheduleRunToastKey(id))
     try {
       showRunStatus(runOutcome(await onRun(id)))
+      setRunTick((t) => t + 1)
     } catch {
       /* store surfaces the error in the toolbar */
       showRunStatus(null)
@@ -946,6 +947,9 @@ function GraphEditorInner({
 
   // ── Derived state for config panel ────────────────────────────────────────
   const selectedNode = nodes.find((n) => n.id === selectedNodeId)
+  const serverId = useSchedulerStore((s) => s.serverId)
+  const { runs } = useRunHistory(serverId, runTick)
+  const lastRunRecord = useMemo(() => (graphId ? latestRun(runs, graphId) : null), [runs, graphId])
   const selectedDef = selectedNode
     ? defMap.get((selectedNode.data as NodeData).blockType)
     : undefined
@@ -1174,15 +1178,16 @@ function GraphEditorInner({
     openDocs,
   }
   const nodeMenuAt = nodeMenu?.flow ?? null
-  const nodeMenuRows = editMenuRows(
-    editMenuState({
-      nodes,
-      edges,
-      defMap,
-      canUndo: canUndo(history),
-      canRedo: canRedo(history),
-    }),
-    { ...editActions, paste: () => pasteClipboard(false, nodeMenuAt) },
+  const nodeMenuState = editMenuState({
+    nodes,
+    edges,
+    defMap,
+    canUndo: canUndo(history),
+    canRedo: canRedo(history),
+  })
+  const nodeMenuItems = nodeMenuRows(
+    editMenuRows(nodeMenuState, { ...editActions, paste: () => pasteClipboard(false, nodeMenuAt) }),
+    nodeMenuState,
   )
 
   // Save as copy: the canvas as it is now goes to a new graph (a blank id is
@@ -1211,14 +1216,14 @@ function GraphEditorInner({
       {/* lazy-panel-in: this whole editor is a Suspense chunk, so it lands in
           one frame — fade it in rather than snapping the canvas over the
           tile's surface (style.css). */}
-      <div className="lazy-panel-in flex h-full flex-col">
-        {/* ── Toolbar ──────────────────────────────────────────────────── */}
+      <div className="lazy-panel-in flex h-full min-h-0 flex-col gap-1.5">
         <Toolbar
           graphs={graphs}
           graphId={graphId}
           graphName={graphName}
           graphEnabled={graphEnabled}
-          dirty={dirty}
+          changes={changes}
+          lastRun={lastRunLine(lastRunRecord)}
           saving={saving}
           nodes={nodes}
           edges={edges}
@@ -1233,13 +1238,21 @@ function GraphEditorInner({
           onAdd={openAddMenu}
           view={{
             curvedEdges,
+            // Swallowed: `update` reverts the flag itself on a refused write
+            // and the settings modal shows why, as for the palette.
             onToggleCurvedEdges: () =>
-              // Swallowed: `update` reverts the flag itself on a refused write
-              // and the settings modal shows why, as for the palette.
               updateSettings({ schedulerCurvedEdges: !curvedEdges }).catch(() => {}),
             snapToGrid,
             onToggleSnapToGrid: () =>
               updateSettings({ schedulerSnapToGrid: !snapToGrid }).catch(() => {}),
+            onZoomIn: () => void zoomIn(),
+            onZoomOut: () => void zoomOut(),
+            onFitView: () => void fitView(),
+            blocksOpen: !blocksCollapsed,
+            onToggleBlocks: () =>
+              updateSettings({ schedulerPaletteCollapsed: !blocksCollapsed }).catch(() => {}),
+            minimap,
+            onToggleMinimap: () => setMinimap((on) => !on),
           }}
           addOpen={quickAdd !== null}
           addButtonRef={addButtonRef}
@@ -1261,19 +1274,19 @@ function GraphEditorInner({
           onSelectNode={revealNode}
         />
 
-        {/* ── Main content ─────────────────────────────────────────────── */}
-        <div className="flex flex-1 overflow-hidden">
-          {/* Block palette */}
+        <div className="flex min-h-0 flex-1 gap-1.5">
           <BlockPalette blockDefs={blockDefs} onAdd={(def) => addBlock(def)} />
 
-          {/* ReactFlow canvas, with the node panel floating over its right edge.
-              The panel is a sibling of the canvas wrapper rather than a child,
-              so the wrapper's capture-phase right-click (quick-add) and its drop
-              target stop at the canvas, as they did when the panel was a column. */}
-          <div
-            className={`node-panel-host relative flex-1 ${selectedNode ? 'node-panel-open' : ''}`}
-          >
-            <div ref={canvasWrapperRef} className="h-full" onDrop={onDrop} onDragOver={onDragOver}>
+          {/* The canvas, with the crate's button and the zoom strip over it. The
+              inspector is its sibling, so the wrapper's capture-phase right-click
+              (quick-add) and its drop target stop at the canvas. */}
+          <Panel className="relative flex-1 overflow-hidden">
+            <div
+              ref={canvasWrapperRef}
+              className="min-h-0 flex-1"
+              onDrop={onDrop}
+              onDragOver={onDragOver}
+            >
               <ReactFlow
                 nodes={nodes}
                 edges={edges}
@@ -1301,47 +1314,57 @@ function GraphEditorInner({
                   size={GRID_DOT_SIZE}
                   offset={GRID_DOT_OFFSET}
                 />
-                <CanvasControls />
-                <MiniMap
-                  // Empty, so xyflow draws no SVG <title>, which the WebView shows
-                  // as a native tooltip over the whole map.
-                  ariaLabel=""
-                  // eslint-disable-next-line no-restricted-syntax -- overrides xyflow's default 10px Panel offset; a stylesheet className would race the library's own CSS specificity
-                  style={{ bottom: 8, right: 8 }}
-                  nodeColor={(n) => {
-                    const bt = (n.data as NodeData | undefined)?.blockType ?? ''
-                    const category = bt.split('.')[0]
-                    return CATEGORY_COLOR[category] ?? CATEGORY_COLOR.notify
-                  }}
-                />
+                {minimap && (
+                  <MiniMap
+                    // Empty, so xyflow draws no SVG <title>, which the WebView shows
+                    // as a native tooltip over the whole map.
+                    ariaLabel=""
+                    // eslint-disable-next-line no-restricted-syntax -- sits above the zoom strip; overrides xyflow's default 10px Panel offset, which a stylesheet className would race by specificity
+                    style={{ bottom: 56, right: 12 }}
+                    nodeColor={(n) => {
+                      const bt = (n.data as NodeData | undefined)?.blockType ?? ''
+                      const category = bt.split('.')[0]
+                      return CATEGORY_COLOR[category] ?? CATEGORY_COLOR.notify
+                    }}
+                  />
+                )}
               </ReactFlow>
             </div>
             <PaletteToggle />
+            <CanvasControls />
+          </Panel>
 
-            {/* Node config / data panel: floats over the canvas, never resizes it */}
-            <NodePanel
-              node={selectedNode}
-              def={selectedDef}
-              edges={edges as FlowEdge[]}
-              tab={panelTab}
-              onTab={setPanelTab}
-              onChange={updateNodeConfig}
-              warnings={selectedNode ? nodeAdvice.get(selectedNode.id) : undefined}
-              failure={selectedNode ? nodeFailure.get(selectedNode.id) : undefined}
-              getGraph={() =>
-                flowToGraph(
-                  { id: graphId ?? '', name: graphName, enabled: graphEnabled, createdAt },
-                  nodes,
-                  edges,
-                )
-              }
-              onPreview={onPreviewNode}
-            />
-          </div>
+          <NodePanel
+            node={selectedNode}
+            def={selectedDef}
+            edges={edges as FlowEdge[]}
+            tab={panelTab}
+            onTab={setPanelTab}
+            onChange={updateNodeConfig}
+            warnings={selectedNode ? nodeAdvice.get(selectedNode.id) : undefined}
+            lastRun={
+              selectedNode
+                ? nodeLastRun(lastRunRecord, selectedNode.id, {
+                    failure: nodeFailure.get(selectedNode.id),
+                    warning: nodeWarning.get(selectedNode.id),
+                    downtimeMs: nodeDowntimeMs.get(selectedNode.id),
+                  })
+                : null
+            }
+            getGraph={() =>
+              flowToGraph(
+                { id: graphId ?? '', name: graphName, enabled: graphEnabled, createdAt },
+                nodes,
+                edges,
+              )
+            }
+            onPreview={onPreviewNode}
+            onOpenDocs={openDocs}
+          />
         </div>
       </div>
 
-      <NodeMenuHost request={nodeMenu} rows={nodeMenuRows} onClose={() => setNodeMenu(null)} />
+      <NodeMenuHost request={nodeMenu} rows={nodeMenuItems} onClose={() => setNodeMenu(null)} />
 
       <QuickAddHost
         request={quickAdd}

@@ -9,7 +9,6 @@ export const MOTION = {
   // Eye + target follow, the single spring for every camera transition (seconds,
   // see springDamp). 0.45 reaches 95% of the way in about 1.07s, from rest.
   CAM_SMOOTH_TIME: 0.45,
-  HUD_LAMBDA: 4.5, // view-offset shift for the HUD panel, hand-matched to its 250ms CSS slide
   ZOOM_LAMBDA: 3.2, // zoomRef (0 overview, 1 focused), drives the star fade
   // Galaxy layout
   SCALE_LAMBDA: 6, // zoom-to-fit layout scale

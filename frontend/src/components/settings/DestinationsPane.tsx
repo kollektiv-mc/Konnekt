@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
 import { useDestinationsStore } from '../../stores/useDestinationsStore'
 import type { Destination, DestinationTestResult } from '../../stores/useDestinationsStore'
 import { SnapshotLinkRow } from './SnapshotLinkRow'
-import { ACCENT_BUTTON, DANGER_BUTTON, QUIET_BUTTON, TEXT_INPUT } from './controls'
-
-const SECTION = 'border-border-subtle border-b-hairline py-3'
+import { Button } from '../ui/Button'
+import { FormField } from '../ui/FormField'
+import { TextInput } from '../ui/TextInput'
+import { ListRow, SettingGroup } from '../ui/SettingRow'
+import { Tag } from '../ui/Tag'
 
 /** A blank form. The region is what Cloudflare R2 wants; any other S3 store says its own. */
 const BLANK: Destination = {
@@ -21,19 +22,9 @@ const BLANK: Destination = {
   privateLink: false,
 }
 
-function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
-  return (
-    <label className="flex min-w-0 flex-col gap-1">
-      <span className="text-text-secondary text-xs">{label}</span>
-      {children}
-      {help && <span className="text-text-muted text-1xs">{help}</span>}
-    </label>
-  )
-}
-
 function TestVerdict({ result }: { result: DestinationTestResult }) {
   return (
-    <p role="status" className={`text-xs ${result.ok ? 'text-success' : 'text-danger'}`}>
+    <p role="status" className={`m-0 text-xs ${result.ok ? 'text-text-secondary' : 'text-danger'}`}>
       {result.message}
     </p>
   )
@@ -103,83 +94,73 @@ function DestinationEditor({ initial, onClose }: EditorProps) {
     draft.accessKeyId.trim() === ''
 
   return (
-    <div className={SECTION}>
-      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-        <Field label="Name">
-          <input
-            aria-label="Name"
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+        <FormField label="Name">
+          <TextInput
+            label="Name"
             value={draft.name}
             disabled={busy}
             onChange={(e) => set({ name: e.target.value })}
-            className={TEXT_INPUT}
           />
-        </Field>
-        <Field label="Endpoint">
-          <input
-            aria-label="Endpoint"
+        </FormField>
+        <FormField label="Endpoint">
+          <TextInput
+            label="Endpoint"
             placeholder="https://<account>.r2.cloudflarestorage.com"
             value={draft.endpoint}
             disabled={busy}
             onChange={(e) => set({ endpoint: e.target.value })}
-            className={TEXT_INPUT}
           />
-        </Field>
-        <Field label="Region">
-          <input
-            aria-label="Region"
+        </FormField>
+        <FormField label="Region">
+          <TextInput
+            label="Region"
             value={draft.region}
             disabled={busy}
             onChange={(e) => set({ region: e.target.value })}
-            className={TEXT_INPUT}
           />
-        </Field>
-        <Field label="Bucket">
-          <input
-            aria-label="Bucket"
+        </FormField>
+        <FormField label="Bucket">
+          <TextInput
+            label="Bucket"
             value={draft.bucket}
             disabled={busy}
             onChange={(e) => set({ bucket: e.target.value })}
-            className={TEXT_INPUT}
           />
-        </Field>
-        <Field label="Prefix">
-          <input
-            aria-label="Prefix"
+        </FormField>
+        <FormField label="Prefix">
+          <TextInput
+            label="Prefix"
             placeholder="Optional"
             value={draft.prefix}
             disabled={busy}
             onChange={(e) => set({ prefix: e.target.value })}
-            className={TEXT_INPUT}
           />
-        </Field>
-        <Field label="Public base URL">
-          <input
-            aria-label="Public base URL"
+        </FormField>
+        <FormField label="Public base URL">
+          <TextInput
+            label="Public base URL"
             placeholder="https://files.example.com"
             value={draft.publicBaseUrl}
             disabled={busy}
             onChange={(e) => set({ publicBaseUrl: e.target.value })}
-            className={TEXT_INPUT}
           />
-        </Field>
-        <Field label="Access key ID">
-          <input
-            aria-label="Access key ID"
+        </FormField>
+        <FormField label="Access key ID">
+          <TextInput
+            label="Access key ID"
             autoComplete="off"
             value={draft.accessKeyId}
             disabled={busy}
             onChange={(e) => set({ accessKeyId: e.target.value })}
-            className={TEXT_INPUT}
           />
-        </Field>
-        <Field
-          label="Secret access key"
-          help={draft.secretSet ? 'A secret is saved. Leave this blank to keep it.' : undefined}
-        >
-          <input
+        </FormField>
+        <FormField label="Secret access key">
+          <TextInput
             type="password"
             autoComplete="new-password"
-            aria-label="Secret access key"
+            label="Secret access key"
             placeholder={draft.secretSet ? 'Saved' : ''}
             value={secret}
             disabled={busy}
@@ -187,61 +168,50 @@ function DestinationEditor({ initial, onClose }: EditorProps) {
               setSecret(e.target.value)
               setVerdict(null)
             }}
-            className={TEXT_INPUT}
           />
-        </Field>
+          {draft.secretSet && (
+            <span className="text-text-muted text-xs">
+              A secret is saved. Leave this blank to keep it.
+            </span>
+          )}
+        </FormField>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button
-          disabled={busy || incomplete || needsSecret}
-          onClick={() => void onSave()}
-          className={ACCENT_BUTTON}
-        >
+      <div className="flex flex-wrap items-center gap-2">
+        <Button disabled={busy || incomplete || needsSecret} onClick={() => void onSave()}>
           Save
-        </button>
-        <button
-          disabled={busy || incomplete || needsSecret}
-          onClick={() => void onTest()}
-          className={QUIET_BUTTON}
-        >
+        </Button>
+        <Button disabled={busy || incomplete || needsSecret} onClick={() => void onTest()}>
           Test
-        </button>
-        <button disabled={busy} onClick={onClose} className={QUIET_BUTTON}>
+        </Button>
+        <Button variant="quiet" disabled={busy} onClick={onClose}>
           Cancel
-        </button>
+        </Button>
         {!isNew &&
           (confirmingDelete ? (
             <span className="ml-auto flex items-center gap-2">
               <span className="text-text-muted text-xs">
                 Delete this destination and its secret?
               </span>
-              <button disabled={busy} onClick={() => void onDelete()} className={DANGER_BUTTON}>
+              <Button variant="danger" disabled={busy} onClick={() => void onDelete()}>
                 Confirm delete
-              </button>
-              <button
-                disabled={busy}
-                onClick={() => setConfirmingDelete(false)}
-                className={QUIET_BUTTON}
-              >
+              </Button>
+              <Button variant="quiet" disabled={busy} onClick={() => setConfirmingDelete(false)}>
                 Keep
-              </button>
+              </Button>
             </span>
           ) : (
-            <button
+            <Button
+              variant="danger"
               disabled={busy}
               onClick={() => setConfirmingDelete(true)}
-              className={`${DANGER_BUTTON} ml-auto`}
+              className="ml-auto"
             >
               Delete
-            </button>
+            </Button>
           ))}
       </div>
-      {verdict && (
-        <div className="mt-2">
-          <TestVerdict result={verdict} />
-        </div>
-      )}
+      {verdict && <TestVerdict result={verdict} />}
     </div>
   )
 }
@@ -260,50 +230,41 @@ export function DestinationsPane() {
     editing === null ? null : editing === '' ? BLANK : destinations.find((d) => d.id === editing)
 
   return (
-    <div>
+    <div className="flex max-w-3xl flex-col gap-6">
       {error && (
-        <div
-          role="alert"
-          className="text-danger border-danger/20 bg-danger/10 border-hairline my-2 rounded px-3 py-2 font-mono text-xs"
-        >
+        <div role="alert" className="text-danger bg-danger/10 px-3 py-2 text-xs">
           Couldn&apos;t do that: {error}
         </div>
       )}
 
       {loaded && destinations.length === 0 && editing === null && (
-        <p className="text-text-muted py-3 text-xs">No destination yet.</p>
+        <p className="text-text-muted m-0">No destination yet.</p>
       )}
 
       {destinations.map((d) =>
         editing === d.id && current ? (
           <DestinationEditor key={d.id} initial={current} onClose={() => setEditing(null)} />
         ) : (
-          <div key={d.id} className="border-border-subtle border-b-hairline">
-            <div className="flex items-center justify-between gap-3 py-3">
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-text-primary flex items-center gap-2 text-sm">
-                  <span className="truncate">{d.name}</span>
-                  {d.secretSet && (
-                    <span className="bg-hover text-text-faint border-border-subtle border-hairline text-2xs shrink-0 rounded px-1.5 py-0.5">
-                      secret saved
-                    </span>
-                  )}
+          <SettingGroup key={d.id}>
+            <ListRow
+              label={
+                <span className="flex items-center gap-2">
+                  {d.name}
+                  {d.secretSet && <Tag>Secret saved</Tag>}
                 </span>
-                <span className="text-text-muted text-1xs truncate font-mono">
-                  {d.bucket} at {d.endpoint}
-                </span>
-              </div>
-              <button
+              }
+              sub={`${d.bucket} at ${d.endpoint}`}
+            >
+              <Button
                 disabled={loading}
                 onClick={() => setEditing(d.id)}
-                className={QUIET_BUTTON}
                 aria-label={`Edit ${d.name}`}
               >
                 Edit
-              </button>
-            </div>
+              </Button>
+            </ListRow>
             <SnapshotLinkRow destination={d} />
-          </div>
+          </SettingGroup>
         ),
       )}
 
@@ -312,11 +273,9 @@ export function DestinationsPane() {
       )}
 
       {editing === null && (
-        <div className="py-3">
-          <button onClick={() => setEditing('')} className={ACCENT_BUTTON}>
-            Add destination
-          </button>
-        </div>
+        <Button onClick={() => setEditing('')} className="self-start">
+          Add destination
+        </Button>
       )}
     </div>
   )

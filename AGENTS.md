@@ -10,7 +10,7 @@ not load that directory itself reads `working.md`, `writing.md` and
 ## Stack
 
 Wails v2 shell (Go backend, system WebView) with a React 19 + TypeScript +
-Vite frontend, Tailwind v4, Zustand stores and a react-grid-layout tile grid.
+Vite frontend, Tailwind v4, Zustand stores and a fixed 12 by 12 tile grid.
 pnpm for the frontend, Go modules for the backend.
 
 ## Project structure
@@ -41,7 +41,7 @@ Read the tree rather than a list of it. What it does not tell you:
   `serverID`, an event about a server carries it, a listener filters on it.
   The gates and their allowlists are in `.claude/rules/ipc.md`.
 - **One Zustand store per domain**: `useServerStore`, `useLayoutStore`,
-  `useTileStore`, `useSchedulerStore`. Do not mix domains.
+  `useSchedulerStore`. Do not mix domains.
 - **Go structs = TypeScript types**: define data shapes in `backend/models/`;
   Wails generates the TS equivalents on `wails dev`.
 - No `any`: use `unknown` and narrow. Inline `style={{}}` only for computed

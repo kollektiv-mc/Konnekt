@@ -1,0 +1,80 @@
+import { useEffect } from 'react'
+import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { usePageFade } from '../../hooks/usePageFade'
+
+const WIDTHS = { sm: 'w-[400px]', md: 'w-[560px]' } as const
+
+interface DialogProps {
+  open: boolean
+  onClose: () => void
+  title: string
+  /** `z-modal` for a surface that replaces the dashboard, `z-dialog` for a confirm on top of one. */
+  layer?: 'z-modal' | 'z-dialog'
+  size?: keyof typeof WIDTHS
+  children: ReactNode
+}
+
+/**
+ * A panel over the dimmed window (docs/design/app/Add-server.dc.html): square,
+ * no border, 24px padding, its title at 20px. The dimming starts under the top
+ * bar, so the window controls and the server tabs stay live.
+ *
+ * It fades and nothing else: a panel that scales or slides draws its edge
+ * half way through.
+ */
+export function Dialog({
+  open,
+  onClose,
+  title,
+  layer = 'z-dialog',
+  size = 'md',
+  children,
+}: DialogProps) {
+  const { mounted, shown } = usePageFade(open)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      // The page under a dialog listens for Escape too; this one is the dialog's.
+      e.preventDefault()
+      onClose()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [open, onClose])
+
+  if (!mounted) return null
+
+  // Through a portal: an open tile's page is a stacking context, and a dialog
+  // rendered inside it would be ordered by the page's layer, not its own
+  // (lib/layers.ts).
+  return createPortal(
+    <div
+      inert={!shown}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+      className={`bg-scrim duration-fast fixed inset-x-0 top-[46px] bottom-0 flex items-start justify-center overflow-y-auto px-2 pt-[74px] pb-6 transition-opacity ease-out ${layer} ${
+        shown ? 'opacity-100' : 'opacity-0'
+      }`}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={`bg-overlay shadow-overlay flex max-w-full flex-col gap-4 p-6 ${WIDTHS[size]}`}
+      >
+        <h1 className="m-0 text-xl font-semibold">{title}</h1>
+        {children}
+      </section>
+    </div>,
+    document.body,
+  )
+}
+
+/** A dialog's buttons: right-aligned, the main one last. */
+export function DialogActions({ children }: { children: ReactNode }) {
+  return <div className="mt-1.5 flex justify-end gap-1.5">{children}</div>
+}

@@ -7,7 +7,7 @@
  *
  * It works entirely through the two layout reads the app makes at boot:
  * GetActiveTiles names the one tile, GetActiveLayout puts it at the top left
- * across all six columns, `h` rows tall. The app then renders the dashboard it
+ * across all twelve columns, `h` rows tall of the twelve. The app then renders the dashboard it
  * was told it had, and nothing under frontend/src/ knows the parameter exists.
  * An id that is not a tile is ignored rather than rejected: the default
  * dashboard is the right answer to a mistyped link.
@@ -33,10 +33,11 @@ export const TILE_IDS = [
   "mods",
 ];
 
-// lib/constants.ts's COLS and lib/gridSizing.ts's TILE_MIN.h and TILE_MAX.h.
-const COLS = 6;
-const ROWS_MIN = 4;
-const ROWS_MAX = 16;
+// lib/grid.ts's GRID_COLS, GRID_ROWS and TILE_MIN.h. demo/build.mjs diffs the
+// first two against the app.
+export const GRID_COLS = 12;
+export const GRID_ROWS = 12;
+const ROWS_MIN = 2;
 
 const params = new URLSearchParams(window.location.search);
 const requested = params.get("tile");
@@ -45,13 +46,16 @@ const requested = params.get("tile");
 export const framedTile = TILE_IDS.includes(requested) ? requested : null;
 
 const rows = Math.min(
-  ROWS_MAX,
-  Math.max(ROWS_MIN, parseInt(params.get("h") ?? "", 10) || ROWS_MAX),
+  GRID_ROWS,
+  Math.max(ROWS_MIN, parseInt(params.get("h") ?? "", 10) || GRID_ROWS),
 );
 
 export const activeTiles = () => (framedTile ? [framedTile] : []);
 
 export const activeLayout = () =>
   framedTile
-    ? JSON.stringify([{ i: framedTile, x: 0, y: 0, w: COLS, h: rows }])
+    ? JSON.stringify({
+        grid: GRID_COLS,
+        items: [{ i: framedTile, x: 0, y: 0, w: GRID_COLS, h: rows }],
+      })
     : "";

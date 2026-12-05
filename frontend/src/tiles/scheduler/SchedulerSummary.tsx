@@ -1,113 +1,163 @@
 import { useMemo } from 'react'
 import type { models } from '../../../wailsjs/go/models'
-import { untilMs } from '../../lib/format'
-import { Headline } from '../../components/ui/Figure'
-import type { TileLayout } from '../../types'
-import { stoppingGraphIds } from './editor/blockMeta'
-import { Tooltip } from '../../components/ui/Tooltip'
+import { FadeText } from '../../components/ui/FadeText'
+import { FillList } from '../../components/ui/FillList'
+import { TileMeta } from '../TileWrapper'
+import { useTileShape } from '../TileWrapper/useTileShape'
+import {
+  chainLabels,
+  defMapOf,
+  describeTrigger,
+  downtimeOf,
+  fmtSpan,
+  lastRunOf,
+  resultWord,
+  runTime,
+  upcoming,
+} from './scheduleInfo'
 
 interface Props {
   graphs: models.Graph[]
-  /** Block definitions, to tell which graphs stop the server. */
   blockDefs: models.BlockDef[]
   nextRuns: Record<string, number>
-  /** First hydration still in flight — distinct from "no graphs configured". */
+  /** Newest first. */
+  runs: models.RunRecord[]
+  /** First hydration still in flight, as distinct from no schedules. */
   loading?: boolean
-  /** IPC failure. Rendered alongside cached graphs rather than replacing them. */
+  /** IPC failure. Shown beside cached schedules rather than replacing them. */
   error?: string | null
-  layout?: TileLayout
 }
 
-/**
- * The compact face of the Scheduler tile: how many graphs are armed, when the
- * next one fires, and the list of them.
- *
- * "3 / 4 armed" is the figure, the soonest run sits at the end of the same
- * line, and the graphs are the detail under it: the default layout's shape.
- * The two centred counters this replaced said the same thing in twice the
- * height and left the next-run time for a footer. Compact keeps the line
- * alone, centred; detailed sets it small and gives each row its block count.
- */
-export function SchedulerSummary({
-  graphs,
-  blockDefs,
-  nextRuns,
-  loading,
-  error,
-  layout = 'default',
-}: Props) {
-  const enabled = graphs.filter((g) => g.enabled).length
-  const stopping = useMemo(() => stoppingGraphIds(graphs, blockDefs), [graphs, blockDefs])
+const WIDE_COLUMNS = 'grid-cols-[minmax(0,1fr)_150px_110px_130px]'
 
-  // Soonest upcoming scheduled run across all graphs, and whether it is the
-  // run of a graph that stops the server.
-  const [soonestId, soonest] = Object.entries(nextRuns)
-    .filter(([, v]) => v > 0)
-    .sort((a, b) => a[1] - b[1])[0] ?? [undefined, undefined]
-  const soonestStops = soonestId !== undefined && stopping.has(soonestId)
+/** The block names of a schedule as a row of chips, joined by short lines. */
+function Chain({ labels, off }: { labels: string[]; off: boolean }) {
+  return (
+    <span className="fade-end flex min-w-0 items-center whitespace-nowrap">
+      {labels.map((label, i) => (
+        // A block can appear twice in one chain, so the position is part of the key.
+        <span key={`${i}:${label}`} className="flex shrink-0 items-center">
+          {i > 0 && <span className="bg-border-hover h-px w-2.5" />}
+          <span
+            className={`bg-active-surface px-2 py-[3px] text-xs ${off ? 'text-text-muted' : ''}`}
+          >
+            {label}
+          </span>
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/** The Scheduler tile on the dashboard: what fires next, or each schedule with its blocks. */
+export function SchedulerSummary({ graphs, blockDefs, nextRuns, runs, loading, error }: Props) {
+  const shape = useTileShape()
+  const defs = useMemo(() => defMapOf(blockDefs), [blockDefs])
+  const on = graphs.filter((g) => g.enabled).length
+
+  const meta = error ? (
+    <span className="text-danger">Unavailable</span>
+  ) : shape === 'strip' || shape === 'column' ? (
+    'Next 24 h'
+  ) : (
+    `${on} on${graphs.length > on ? `, ${graphs.length - on} off` : ''}`
+  )
+
+  let body
+  if (graphs.length === 0) {
+    body = (
+      <p className={`m-0 ${error ? 'text-danger' : 'text-text-muted'}`}>
+        {error ? 'Scheduler unavailable' : loading ? 'Loading' : 'No schedules'}
+      </p>
+    )
+  } else if (shape === 'strip' || shape === 'column') {
+    const soon = upcoming(graphs, nextRuns)
+    body =
+      soon.length === 0 ? (
+        <p className="text-text-muted m-0">Nothing in the next 24 h</p>
+      ) : (
+        <FillList items={soon} rowHeight={24} keyOf={(r) => r.graph.id}>
+          {(r) => (
+            <span className="flex min-w-0 flex-1 items-center gap-3">
+              <span className="text-text-muted w-12 shrink-0">{runTime(r.at)}</span>
+              <FadeText className="flex-1">{r.graph.name || r.graph.id}</FadeText>
+            </span>
+          )}
+        </FillList>
+      )
+  } else {
+    const row = (g: models.Graph) => {
+      const next = nextRuns[g.id]
+      const last = lastRunOf(runs, g.id)
+      const down = last ? downtimeOf(last) : 0
+      return {
+        labels: chainLabels(g, defs),
+        when: !g.enabled
+          ? 'Off'
+          : next > 0
+            ? runTime(next)
+            : (describeTrigger(g, defs)?.short ?? ''),
+        last: !last ? null : down > 0 ? `Down ${fmtSpan(down)}` : resultWord(last),
+        failed: last?.status === 'failed',
+      }
+    }
+    body =
+      shape === 'wide' ? (
+        <FillList items={graphs} rowHeight={44} keyOf={(g) => g.id}>
+          {(g) => {
+            const r = row(g)
+            return (
+              <div
+                className={`grid min-w-0 flex-1 items-center gap-x-6 ${WIDE_COLUMNS} ${g.enabled ? '' : 'text-text-muted'}`}
+              >
+                <Chain labels={r.labels} off={!g.enabled} />
+                <span className={g.enabled ? 'font-semibold' : ''}>
+                  <FadeText>{g.name || g.id}</FadeText>
+                </span>
+                <span className="text-text-muted">{r.when}</span>
+                <span className={`text-right ${r.failed ? 'text-danger' : 'text-text-muted'}`}>
+                  {r.last}
+                </span>
+              </div>
+            )
+          }}
+        </FillList>
+      ) : (
+        <FillList
+          items={graphs.filter((g) => g.enabled)}
+          rowHeight={45}
+          gap={8}
+          keyOf={(g) => g.id}
+        >
+          {(g) => {
+            const r = row(g)
+            return (
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <Chain labels={r.labels} off={!g.enabled} />
+                <span className="flex min-w-0 items-baseline gap-3">
+                  <span
+                    className={`max-w-[60%] ${g.enabled ? 'font-semibold' : 'text-text-muted'}`}
+                  >
+                    <FadeText>{g.name || g.id}</FadeText>
+                  </span>
+                  <span className="text-text-muted shrink-0">{r.when}</span>
+                  <span
+                    className={`ml-auto shrink-0 ${r.failed ? 'text-danger' : 'text-text-muted'}`}
+                  >
+                    {r.last}
+                  </span>
+                </span>
+              </div>
+            )
+          }}
+        </FillList>
+      )
+  }
 
   return (
-    <div
-      className={`flex h-full flex-col gap-2 overflow-hidden px-3 py-2 ${layout === 'compact' ? 'justify-center' : ''}`}
-    >
-      <Headline
-        size={layout === 'detailed' ? 'sm' : 'lg'}
-        value={`${enabled} / ${graphs.length}`}
-        unit="armed"
-        aside={
-          error ? (
-            <Tooltip text={error}>
-              <span className="text-danger">unavailable</span>
-            </Tooltip>
-          ) : soonest ? (
-            <span>
-              {soonestStops ? 'next downtime' : 'next'} {untilMs(soonest)}
-            </span>
-          ) : undefined
-        }
-      />
-
-      {layout !== 'compact' && (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {graphs.length === 0 ? (
-            <div className="flex h-full items-center justify-center">
-              <span className="text-text-faint font-mono text-xs">
-                {loading ? 'loading…' : 'maximize to add graphs'}
-              </span>
-            </div>
-          ) : (
-            graphs.map((g) => {
-              const next = nextRuns[g.id]
-              const stops = stopping.has(g.id)
-              return (
-                <div
-                  key={g.id}
-                  className="border-border-subtle border-b-hairline flex items-center gap-2 py-1 last:border-0"
-                >
-                  <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${g.enabled ? 'bg-success' : 'bg-border-subtle'}`}
-                  />
-                  <span
-                    className={`flex-1 truncate text-xs ${g.enabled ? 'text-text-primary' : 'text-text-muted'}`}
-                  >
-                    {g.name || g.id}
-                  </span>
-                  {layout === 'detailed' && (
-                    <span className="text-text-faint text-2xs shrink-0 font-mono">
-                      {g.nodes?.length ?? 0} blocks
-                    </span>
-                  )}
-                  {g.enabled && (
-                    <span className="text-text-faint shrink-0 font-mono text-xs">
-                      {next > 0 ? `${stops ? 'next downtime ' : ''}${untilMs(next)}` : 'on trigger'}
-                    </span>
-                  )}
-                </div>
-              )
-            })
-          )}
-        </div>
-      )}
-    </div>
+    <>
+      <TileMeta>{meta}</TileMeta>
+      {body}
+    </>
   )
 }

@@ -1,137 +1,161 @@
-import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
-import { lazy, Suspense, type ReactElement, type ReactNode } from 'react'
-import { render, cleanup, fireEvent, screen } from '@testing-library/react'
-import { TileWrapper } from '.'
-import { ErrorBoundary } from '../../components/ErrorBoundary'
-import { Gauge } from '../../lib/icons'
+import { describe, it, expect, afterEach, vi } from 'vitest'
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
+import { TileFallback, TileMeta, TilePanel } from './index'
+import { useTileShape } from './useTileShape'
 
-// Every tile renders through TileWrapper's content slot — the grid copy and
-// the maximized copy alike (Dashboard.tsx) — so a boundary there is what keeps
-// one tile's render error inside that tile. Until it existed the app-level
-// boundary in main.tsx was the only one, and a tile that threw replaced the
-// whole dashboard with "render error" (agent_docs/HEALTH_CHECKLIST.md's
-// "One ErrorBoundary for eleven tiles" backlog item; HEALTH_LOG.md 2026-09-01).
-//
-// globals: false in vite.config.ts, so cleanup is explicit.
+// Vitest runs with `globals: false`, so RTL cannot register its own auto-cleanup.
 afterEach(cleanup)
 
-// React reports every error a boundary catches through console.error. That is
-// the expected path here, not a failure, so it is silenced per test and
-// restored after.
-beforeEach(() => {
-  vi.spyOn(console, 'error').mockImplementation(() => {})
-})
-afterEach(() => {
-  vi.restoreAllMocks()
-})
-
-function Broken({ message }: { message: string }): never {
-  throw new Error(message)
-}
-
-// A flag rather than a "throws N times" counter: React retries a render that
-// threw once before handing it to the boundary, so a counter would have to
-// know how many attempts that is. A flag the test flips is exact.
-let contentBroken = true
-function Flaky() {
-  if (contentBroken) throw new Error('boom')
-  return <div>tile content</div>
-}
-
-function wrap(children: ReactNode, props: Partial<Parameters<typeof TileWrapper>[0]> = {}) {
-  return (
-    <TileWrapper
-      id="performance"
-      label="Performance"
-      icon={Gauge}
-      onRemove={() => {}}
-      maximizable
-      {...props}
-    >
+function setup(editing = false, children: React.ReactNode = <p>face</p>) {
+  const handlers = {
+    onOpen: vi.fn(),
+    onRemove: vi.fn(),
+    onEditLayout: vi.fn(),
+    onMoveStart: vi.fn(),
+    onResizeStart: vi.fn(),
+  }
+  render(
+    <TilePanel id="console" label="Console" editing={editing} {...handlers}>
       {children}
-    </TileWrapper>
+    </TilePanel>,
   )
+  return handlers
 }
 
-describe('TileWrapper error containment', () => {
-  it('shows the failure inside the tile, with the header still there', () => {
-    render(wrap(<Broken message="widget exploded" />))
-    expect(screen.getByText('Performance')).toBeTruthy()
-    expect(screen.getByText('tile failed to render')).toBeTruthy()
-    expect(screen.getByText('widget exploded')).toBeTruthy()
+describe('TilePanel', () => {
+  it('shows the label as a heading with the face under it', () => {
+    setup()
+    expect(screen.getByRole('heading', { name: 'Console' })).toBeTruthy()
+    expect(screen.getByText('face')).toBeTruthy()
   })
 
-  it('never reaches the app-level boundary', () => {
-    // main.tsx's boundary, with its default full-screen fallback. If the tile
-    // boundary let the error through, this is what the user would see.
-    render(<ErrorBoundary>{wrap(<Broken message="widget exploded" />)}</ErrorBoundary>)
-    expect(screen.queryByText('render error')).toBeNull()
-    expect(screen.getByText('tile failed to render')).toBeTruthy()
+  it('opens the tile on a click of the header', () => {
+    const h = setup()
+    fireEvent.click(screen.getByRole('heading', { name: 'Console' }).parentElement!)
+    expect(h.onOpen).toHaveBeenCalledWith('console')
   })
 
-  it('keeps Remove working on a failed tile', () => {
-    const onRemove = vi.fn()
-    render(wrap(<Broken message="widget exploded" />, { onRemove }))
-    fireEvent.click(screen.getByLabelText('Remove tile'))
-    expect(onRemove).toHaveBeenCalledWith('performance')
+  it('opens the tile once from the label button', () => {
+    const h = setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Console' }))
+    expect(h.onOpen).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps Maximize working on a failed tile', () => {
-    const onToggleMaximize = vi.fn()
-    render(wrap(<Broken message="widget exploded" />, { onToggleMaximize }))
-    fireEvent.click(screen.getByLabelText('Maximize tile'))
-    expect(onToggleMaximize).toHaveBeenCalledWith('performance')
+  it('shows no editing marks outside layout editing', () => {
+    setup()
+    expect(screen.queryByRole('button', { name: 'Remove Console' })).toBeNull()
+    expect(screen.queryByRole('separator', { name: 'Resize Console' })).toBeNull()
   })
 
-  it('keeps Restore on the maximized copy of a failed tile', () => {
-    const onToggleMaximize = vi.fn()
-    render(wrap(<Broken message="widget exploded" />, { maximized: true, onToggleMaximize }))
-    expect(screen.getByText('tile failed to render')).toBeTruthy()
-    fireEvent.click(screen.getByLabelText('Restore tile'))
-    expect(onToggleMaximize).toHaveBeenCalledWith('performance')
+  describe('while editing', () => {
+    it('starts a move from the header instead of opening', () => {
+      const h = setup(true)
+      const header = screen.getByRole('heading', { name: 'Console' }).parentElement!
+      fireEvent.mouseDown(header)
+      fireEvent.click(header)
+      expect(h.onMoveStart).toHaveBeenCalledWith('console', expect.anything())
+      expect(h.onOpen).not.toHaveBeenCalled()
+    })
+
+    it('removes the tile without starting a move', () => {
+      const h = setup(true)
+      const remove = screen.getByRole('button', { name: 'Remove Console' })
+      fireEvent.mouseDown(remove)
+      fireEvent.click(remove)
+      expect(h.onRemove).toHaveBeenCalledWith('console')
+      expect(h.onMoveStart).not.toHaveBeenCalled()
+    })
+
+    it('starts a resize from the corner', () => {
+      const h = setup(true)
+      fireEvent.mouseDown(screen.getByRole('separator', { name: 'Resize Console' }))
+      expect(h.onResizeStart).toHaveBeenCalledWith('console', expect.anything())
+    })
   })
 
-  it('Retry mounts the content again from scratch', () => {
-    contentBroken = true
-    render(wrap(<Flaky />))
-    expect(screen.getByText('tile failed to render')).toBeTruthy()
-    expect(screen.queryByText('tile content')).toBeNull()
+  describe('context menu', () => {
+    const open = (editing: boolean) => {
+      const h = setup(editing)
+      fireEvent.contextMenu(screen.getByRole('heading', { name: 'Console' }))
+      return h
+    }
 
-    // A retry with nothing changed fails again, and stays inside the tile.
-    fireEvent.click(screen.getByText('Retry'))
-    expect(screen.getByText('tile failed to render')).toBeTruthy()
+    it('offers Open, Edit layout and Remove', () => {
+      open(false)
+      const items = screen.getAllByRole('menuitem').map((e) => e.textContent)
+      expect(items).toEqual(['Open', 'Edit layout', 'Remove'])
+    })
 
-    contentBroken = false
-    fireEvent.click(screen.getByText('Retry'))
-    expect(screen.queryByText('tile failed to render')).toBeNull()
-    expect(screen.getByText('tile content')).toBeTruthy()
+    it('leaves out Edit layout while editing', () => {
+      open(true)
+      const items = screen.getAllByRole('menuitem').map((e) => e.textContent)
+      expect(items).toEqual(['Open', 'Remove'])
+    })
+
+    it('runs the chosen item', () => {
+      const h = open(false)
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Edit layout' }))
+      expect(h.onEditLayout).toHaveBeenCalled()
+    })
   })
 
-  it('contains a lazy chunk that fails to load', async () => {
-    // The shape every code-split tile has: React.lazy inside the tile's own
-    // Suspense (tiles/worlds/index.tsx and four others). A rejected import
-    // throws from the lazy component's render, above the Suspense, so it has
-    // to be the wrapper's boundary that catches it.
-    const Chunk = lazy<() => ReactElement>(() => Promise.reject(new Error('chunk failed to load')))
-    render(
-      <ErrorBoundary>
-        {wrap(
-          <Suspense fallback={<div>loading</div>}>
-            <Chunk />
-          </Suspense>,
-        )}
-      </ErrorBoundary>,
-    )
-    expect(await screen.findByText('tile failed to render')).toBeTruthy()
-    expect(screen.getByText('chunk failed to load')).toBeTruthy()
-    expect(screen.queryByText('render error')).toBeNull()
-    expect(screen.getByText('Performance')).toBeTruthy()
+  it('shows a face line from TileMeta in the header', () => {
+    setup(false, <TileMeta>5 of 20</TileMeta>)
+    const header = screen.getByRole('heading', { name: 'Console' }).parentElement!
+    expect(within(header).getByText('5 of 20')).toBeTruthy()
   })
 
-  it('renders content normally when nothing throws', () => {
-    render(wrap(<div>tile content</div>))
-    expect(screen.getByText('tile content')).toBeTruthy()
-    expect(screen.queryByText('tile failed to render')).toBeNull()
-    expect(screen.queryByText('Retry')).toBeNull()
+  it('shows nothing for TileMeta outside a tile', () => {
+    render(<TileMeta>5 of 20</TileMeta>)
+    expect(screen.queryByText('5 of 20')).toBeNull()
+  })
+
+  describe('the shape given to the face', () => {
+    function Shape() {
+      return <p>{`shape ${useTileShape()}`}</p>
+    }
+    // jsdom has no layout: the tile is as big as the test says.
+    const sized = (w: number, h: number) => {
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(w)
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(h)
+    }
+    afterEach(() => vi.restoreAllMocks())
+
+    it.each([
+      [500, 150, 'strip'],
+      [250, 300, 'column'],
+      [500, 300, 'card'],
+      [500, 500, 'tall'],
+      [800, 300, 'wide'],
+    ])('measures %i by %i as %s', (w, h, shape) => {
+      sized(w, h)
+      setup(false, <Shape />)
+      expect(screen.getByText(`shape ${shape}`)).toBeTruthy()
+    })
+  })
+
+  describe('a face that throws', () => {
+    function Broken({ ok }: { ok: boolean }) {
+      if (!ok) throw new Error('boom')
+      return <p>recovered</p>
+    }
+
+    it('shows the fallback with the error, and the header stays', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      setup(false, <Broken ok={false} />)
+      expect(screen.getByText('This tile could not be shown')).toBeTruthy()
+      expect(screen.getByText('boom')).toBeTruthy()
+      expect(screen.getByRole('heading', { name: 'Console' })).toBeTruthy()
+      vi.restoreAllMocks()
+    })
+  })
+})
+
+describe('TileFallback', () => {
+  it('retries on Retry', () => {
+    const onRetry = vi.fn()
+    render(<TileFallback error={new Error('boom')} onRetry={onRetry} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalled()
   })
 })

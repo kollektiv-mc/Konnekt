@@ -69,8 +69,8 @@ describe('LoaderPanel', () => {
     render(<LoaderPanel config={cfg} />)
 
     await waitFor(() => expect(screen.getByText('21.1.209')).toBeTruthy())
-    expect(screen.getByText('installed')).toBeTruthy()
-    expect(screen.getByText('latest')).toBeTruthy()
+    expect(screen.getByText('Installed')).toBeTruthy()
+    expect(screen.getByText('Latest')).toBeTruthy()
     // Betas are hidden until asked for.
     expect(screen.queryByText('21.2.1-beta')).toBeNull()
   })
@@ -79,7 +79,7 @@ describe('LoaderPanel', () => {
     render(<LoaderPanel config={cfg} />)
     await waitFor(() => expect(screen.getByText('21.1.209')).toBeTruthy())
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /betas/i }))
+    fireEvent.click(screen.getByRole('switch', { name: /betas/i }))
 
     await waitFor(() => expect(screen.getByText('21.2.1-beta')).toBeTruthy())
   })

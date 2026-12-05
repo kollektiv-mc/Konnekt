@@ -4,82 +4,102 @@ import { parsePropertiesFields, applyPropertyEdit } from './parseProperties'
 import { parseYamlFields, applyYamlEdit } from './parseYaml'
 import { parseJsonFields, applyJsonEdit } from './parseJson'
 import { parseTomlFields, applyTomlEdit } from './parseToml'
-import { Toggle, NumberInput, TextInput, TextArea, Select, ChipList, MotdWidget } from './widgets'
-import { Collapsible } from '../../../components/ui/Collapsible'
+import {
+  ToggleField,
+  NumberField,
+  TextField,
+  TextAreaField,
+  SelectField,
+  ChipListField,
+  MotdField,
+} from './widgets'
+import { snapshot, splitColumns } from './formLayout'
+import { Icon } from '../../../components/ui/Icon'
+import { ChevronDown, ChevronRight } from '../../../lib/icons'
 
 interface Props {
   format: string
   content: string
+  /** The file as opened, for marking the fields that differ from it. */
+  original: string
   onChange: (newContent: string) => void
 }
 
-function Field({
-  field,
-  onEdit,
-}: {
+function parseFields(format: string, content: string): ConfigField[] {
+  try {
+    if (format === 'properties') return parsePropertiesFields(content)
+    if (format === 'yaml') return parseYamlFields(content)
+    if (format === 'json') return parseJsonFields(content)
+    if (format === 'toml') return parseTomlFields(content)
+  } catch {
+    // leave fields empty; form shows "No fields detected"
+  }
+  return []
+}
+
+interface FieldProps {
   field: ConfigField
+  before: Map<string, string>
+  depth: number
   onEdit: (path: (string | number)[], value: unknown) => void
-}) {
+}
+
+function FormField({ field, before, depth, onEdit }: FieldProps) {
   const [open, setOpen] = useState(true)
 
   if (field.type === 'section') {
     return (
-      <div className="mb-1">
-        <button
-          onClick={() => setOpen((o) => !o)}
-          className="flex w-full items-center gap-2 py-2 text-left"
+      <section className={depth === 0 ? 'pt-6 first:pt-0' : 'pt-3'}>
+        <h3
+          className={`m-0 pb-1 text-base font-semibold ${depth === 0 ? 'text-text-primary' : 'text-text-secondary'}`}
         >
-          <span
-            className={`text-text-muted duration-fast ease-standard text-2xs transition-transform ${open ? 'rotate-90' : 'rotate-0'}`}
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+            className="group flex cursor-pointer items-center gap-1.5 bg-transparent p-0 text-left font-semibold"
           >
-            ▶
-          </span>
-          <span className="text-text-muted text-xs font-semibold tracking-widest uppercase">
             {field.label}
-          </span>
-        </button>
-
-        <Collapsible open={open} className="pl-2">
-          {field.children?.map((child, i) => (
-            <Field key={i} field={child} onEdit={onEdit} />
-          ))}
-        </Collapsible>
-      </div>
+            <Icon
+              icon={open ? ChevronDown : ChevronRight}
+              size="xs"
+              className={`text-text-muted transition-opacity ${open ? 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100' : ''}`}
+            />
+          </button>
+        </h3>
+        {open && (
+          <div className={depth === 0 ? '' : 'pl-4'}>
+            {field.children?.map((child, i) => (
+              <FormField key={i} field={child} before={before} depth={depth + 1} onEdit={onEdit} />
+            ))}
+          </div>
+        )}
+      </section>
     )
   }
 
-  function edit(value: unknown) {
-    onEdit(field.path, value)
-  }
+  const changed = before.get(JSON.stringify(field.path)) !== JSON.stringify(field.value)
+  const edit = (value: unknown) => onEdit(field.path, value)
+  const props = { field, changed }
 
-  if (field.type === 'boolean') return <Toggle field={field} onChange={edit} />
-  if (field.type === 'number') return <NumberInput field={field} onChange={(v) => edit(v)} />
-  if (field.type === 'enum') return <Select field={field} onChange={edit} />
-  if (field.type === 'list') return <ChipList field={field} onChange={edit} />
-  if (field.type === 'text') return <TextArea field={field} onChange={edit} />
-  if (field.type === 'motd') return <MotdWidget field={field} onChange={(v) => edit(v)} />
-  return <TextInput field={field} onChange={edit} />
+  if (field.type === 'boolean') return <ToggleField {...props} onChange={edit} />
+  if (field.type === 'number') return <NumberField {...props} onChange={edit} />
+  if (field.type === 'enum') return <SelectField {...props} onChange={edit} />
+  if (field.type === 'list') return <ChipListField {...props} onChange={edit} />
+  if (field.type === 'text') return <TextAreaField {...props} onChange={edit} />
+  if (field.type === 'motd') return <MotdField {...props} onChange={edit} />
+  return <TextField {...props} onChange={edit} />
 }
 
-export function ConfigForm({ format, content, onChange }: Props) {
-  const isProperties = format === 'properties'
-
-  const fields = useMemo(() => {
-    try {
-      if (isProperties) return parsePropertiesFields(content)
-      if (format === 'yaml') return parseYamlFields(content)
-      if (format === 'json') return parseJsonFields(content)
-      if (format === 'toml') return parseTomlFields(content)
-    } catch {
-      // leave fields empty; form shows "No fields detected"
-    }
-    return [] as ConfigField[]
-  }, [isProperties, format, content])
+export function ConfigForm({ format, content, original, onChange }: Props) {
+  const fields = useMemo(() => parseFields(format, content), [format, content])
+  const before = useMemo(() => snapshot(parseFields(format, original)), [format, original])
+  const [left, right] = useMemo(() => splitColumns(fields), [fields])
 
   function handleEdit(path: (string | number)[], value: unknown) {
     try {
       let newContent: string
-      if (isProperties) {
+      if (format === 'properties') {
         newContent = applyPropertyEdit(content, String(path[0]), value)
       } else if (format === 'yaml') {
         newContent = applyYamlEdit(content, path, value)
@@ -99,16 +119,22 @@ export function ConfigForm({ format, content, onChange }: Props) {
   if (fields.length === 0) {
     return (
       <div className="flex h-full items-center justify-center">
-        <span className="text-text-faint font-mono text-xs">No fields detected</span>
+        <span className="text-text-muted">No fields detected</span>
       </div>
     )
   }
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-2">
-      {fields.map((f, i) => (
-        <Field key={i} field={f} onEdit={handleEdit} />
-      ))}
+    <div className="-mx-6 h-full overflow-y-auto px-6 pb-4">
+      <div className="grid grid-cols-2 items-start gap-x-8">
+        {[left, right].map((column, c) => (
+          <div key={c} className="min-w-0 pt-3">
+            {column.map((f, i) => (
+              <FormField key={i} field={f} before={before} depth={0} onEdit={handleEdit} />
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

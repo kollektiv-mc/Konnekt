@@ -71,3 +71,23 @@ describe('useUiStore closeGuard', () => {
     expect(proceed).toHaveBeenCalledOnce()
   })
 })
+
+describe('useUiStore settings', () => {
+  beforeEach(() => {
+    useUiStore.setState({ settingsOpen: false, settingsSection: undefined, drawerOpen: true })
+  })
+
+  it('opens on the section asked for and closes the drawer', () => {
+    useUiStore.getState().openSettings('remote')
+    const s = useUiStore.getState()
+    expect(s.settingsOpen).toBe(true)
+    expect(s.settingsSection).toBe('remote')
+    expect(s.drawerOpen).toBe(false)
+  })
+
+  it('closes again', () => {
+    useUiStore.getState().openSettings()
+    useUiStore.getState().closeSettings()
+    expect(useUiStore.getState().settingsOpen).toBe(false)
+  })
+})

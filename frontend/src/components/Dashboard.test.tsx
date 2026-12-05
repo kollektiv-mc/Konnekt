@@ -1,0 +1,187 @@
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
+import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react'
+import * as App from '../../wailsjs/go/main/App'
+import { Dashboard } from './Dashboard'
+import { useLayoutStore } from '../stores/useLayoutStore'
+import { useServerConfigStore } from '../stores/useServerConfigStore'
+import { useUiStore } from '../stores/useUiStore'
+import { serializeLayout, type GridItem } from '../lib/grid'
+
+vi.mock('../../wailsjs/go/main/App')
+
+// Two stand-in tiles: the real faces pull in every tile of the app.
+vi.mock('../tiles/registry', () => {
+  const face = ({ serverId, maximized }: { serverId: string; maximized?: boolean }) => (
+    <p>{`${maximized ? 'page' : 'face'} for ${serverId}`}</p>
+  )
+  return {
+    TILE_REGISTRY: [
+      { id: 'console', label: 'Console', component: face },
+      { id: 'stats', label: 'Overview', component: face },
+    ],
+  }
+})
+
+// Vitest runs with `globals: false`, so RTL cannot register its own auto-cleanup.
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+const CONSOLE: GridItem = { i: 'console', x: 0, y: 0, w: 4, h: 4 }
+const STATS: GridItem = { i: 'stats', x: 4, y: 0, w: 4, h: 4 }
+const LAYOUT = serializeLayout([CONSOLE, STATS])
+const ui = () => useUiStore.getState()
+
+async function renderDashboard() {
+  render(<Dashboard />)
+  await screen.findByRole('heading', { name: 'Console' })
+}
+
+describe('Dashboard', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(App.GetLayoutPresets).mockResolvedValue([{ name: 'Test', layout: LAYOUT }])
+    vi.mocked(App.GetActiveLayout).mockResolvedValue(LAYOUT)
+    vi.mocked(App.SaveActiveLayout).mockResolvedValue(undefined)
+    vi.mocked(App.SaveActiveTiles).mockResolvedValue(undefined)
+    useLayoutStore.setState({ presets: [], currentLayout: [], activePresetName: 'Default' })
+    useServerConfigStore.setState({ configs: [], activeId: 'alpha' })
+    useUiStore.setState({
+      layoutEditing: false,
+      maximizeRequest: null,
+      maximizedTileId: null,
+      closeRequest: 0,
+      closeGuard: null,
+      draggingTileId: null,
+    })
+  })
+
+  it('places each tile on the grid lines its layout gives', async () => {
+    await renderDashboard()
+    const stats = screen.getByRole('heading', { name: 'Overview' }).closest('[data-tile-id]')
+    expect((stats as HTMLElement).style.gridColumn).toBe('5 / span 4')
+    expect((stats as HTMLElement).style.gridRow).toBe('1 / span 4')
+    expect(screen.getAllByText('face for alpha')).toHaveLength(2)
+  })
+
+  it('opens a tile as a page from its header and closes it on Escape', async () => {
+    await renderDashboard()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Console' }))
+    expect(await screen.findByText('page for alpha')).toBeTruthy()
+    expect(ui().maximizedTileId).toBe('console')
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByText('page for alpha')).toBeNull())
+    expect(ui().maximizedTileId).toBeNull()
+  })
+
+  it('steps out of a page inside the page before closing the tile', async () => {
+    await renderDashboard()
+    fireEvent.click(screen.getByRole('button', { name: 'Console' }))
+    await screen.findByText('page for alpha')
+    const close = vi.fn()
+    act(() => ui().setInnerPage({ label: 'graph', close }))
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(ui().maximizedTileId).toBe('console')
+    act(() => ui().setInnerPage(null))
+  })
+
+  it('opens the tile a request from the menu names', async () => {
+    await renderDashboard()
+    act(() => ui().requestMaximize('stats', null))
+    expect(await screen.findByText('page for alpha')).toBeTruthy()
+    expect(ui().maximizedTileId).toBe('stats')
+  })
+
+  it('keeps the page open while a close guard holds the close', async () => {
+    await renderDashboard()
+    fireEvent.click(screen.getByRole('button', { name: 'Console' }))
+    await screen.findByText('page for alpha')
+    const guard = vi.fn(() => true)
+    act(() => ui().setCloseGuard(guard))
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    await new Promise((r) => setTimeout(r, 200))
+
+    expect(guard).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('page for alpha')).toBeTruthy()
+  })
+
+  it('closes the page when the guard lets the close through', async () => {
+    await renderDashboard()
+    fireEvent.click(screen.getByRole('button', { name: 'Console' }))
+    await screen.findByText('page for alpha')
+    act(() => ui().setCloseGuard(() => false))
+
+    act(() => ui().requestCloseMaximize())
+
+    await waitFor(() => expect(screen.queryByText('page for alpha')).toBeNull())
+  })
+
+  it('shows no editing marks outside layout editing', async () => {
+    await renderDashboard()
+    expect(screen.queryByRole('button', { name: 'Remove Console' })).toBeNull()
+    expect(screen.queryByRole('separator', { name: 'Resize Console' })).toBeNull()
+  })
+
+  describe('layout editing', () => {
+    beforeEach(() => useUiStore.setState({ layoutEditing: true }))
+
+    it('shows the remove and resize marks and no header button', async () => {
+      await renderDashboard()
+      screen.getByRole('button', { name: 'Remove Console' })
+      screen.getByRole('separator', { name: 'Resize Console' })
+      expect(screen.queryByRole('button', { name: 'Console' })).toBeNull()
+    })
+
+    it('removes a tile from the layout and saves it', async () => {
+      await renderDashboard()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Console' }))
+
+      expect(screen.queryByRole('heading', { name: 'Console' })).toBeNull()
+      expect(useLayoutStore.getState().currentLayout.map((l) => l.i)).toEqual(['stats'])
+      expect(App.SaveActiveTiles).toHaveBeenCalledWith(['stats'])
+    })
+
+    it('resizes a tile from its corner and saves the result', async () => {
+      // 1200 by 600 of cells inside the grid's 6px edge padding.
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 1212, 606),
+      )
+      await renderDashboard()
+
+      fireEvent.mouseDown(screen.getByRole('separator', { name: 'Resize Console' }), {
+        button: 0,
+      })
+      fireEvent.mouseMove(window, { clientX: 6 + 300, clientY: 150 })
+      fireEvent.mouseUp(window)
+
+      const console = useLayoutStore.getState().currentLayout.find((l) => l.i === 'console')
+      expect(console).toMatchObject({ w: 3, h: 3 })
+      expect(App.SaveActiveLayout).toHaveBeenCalled()
+    })
+
+    it('leaves the layout alone when a neighbour cannot give way', async () => {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 1212, 606),
+      )
+      await renderDashboard()
+
+      // Seven columns would leave Overview one column wide.
+      fireEvent.mouseDown(screen.getByRole('separator', { name: 'Resize Console' }), {
+        button: 0,
+      })
+      fireEvent.mouseMove(window, { clientX: 6 + 700, clientY: 200 })
+      fireEvent.mouseUp(window)
+
+      expect(useLayoutStore.getState().currentLayout).toEqual([CONSOLE, STATS])
+      expect(App.SaveActiveLayout).not.toHaveBeenCalled()
+    })
+  })
+})

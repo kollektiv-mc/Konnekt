@@ -60,7 +60,7 @@ describe('ContentDetailPanel install failures', () => {
     const onInstall = vi.fn().mockRejectedValue('install refused: nobody answered')
     const { getByText, findByRole } = renderPanel({ onInstall })
 
-    fireEvent.click(getByText('versions'))
+    fireEvent.click(getByText('Versions'))
     // The row's own button; the panel's Install button is the other one.
     fireEvent.click(getByText('0.6.0').closest('div.flex.items-start')!.querySelector('button')!)
 

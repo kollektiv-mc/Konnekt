@@ -120,7 +120,7 @@ describe('RemoteAccessPane', () => {
     })
 
     it('renders disabled rather than empty before the first read', () => {
-      seed({}, { loaded: false })
+      seed({ passwordSet: false }, { loaded: false })
       render(<RemoteAccessPane />)
       expect(toggle().disabled).toBe(true)
       expect(passwordInput().disabled).toBe(true)
@@ -131,9 +131,9 @@ describe('RemoteAccessPane', () => {
     it('is absent while off', () => {
       seed()
       render(<RemoteAccessPane />)
-      expect(screen.queryByText('On this computer')).toBeNull()
-      expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull()
-      expect(screen.queryByRole('button', { name: 'Open ↗' })).toBeNull()
+      expect(screen.queryByText('This network')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Copy address' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Open' })).toBeNull()
     })
 
     it('shows the URL with Copy and Open while running', async () => {
@@ -141,14 +141,14 @@ describe('RemoteAccessPane', () => {
       Object.assign(navigator, { clipboard: { writeText } })
       seed({ running: true, addr: '127.0.0.1:54321' })
       render(<RemoteAccessPane />)
-      expect(screen.getByText('On this computer')).toBeTruthy()
-      expect(screen.getByText('http://127.0.0.1:54321')).toBeTruthy()
+      expect(screen.getByText('This network')).toBeTruthy()
+      expect(screen.getByText('127.0.0.1:54321')).toBeTruthy()
 
-      fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy())
+      fireEvent.click(screen.getByRole('button', { name: 'Copy address' }))
+      await waitFor(() => expect(screen.getByText('Copied')).toBeTruthy())
       expect(writeText).toHaveBeenCalledWith('http://127.0.0.1:54321')
 
-      fireEvent.click(screen.getByRole('button', { name: 'Open ↗' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Open' }))
       expect(BrowserOpenURL).toHaveBeenCalledWith('http://127.0.0.1:54321')
     })
 
@@ -157,9 +157,9 @@ describe('RemoteAccessPane', () => {
       Object.assign(navigator, { clipboard: { writeText } })
       seed({ running: true, addr: '127.0.0.1:1' })
       render(<RemoteAccessPane />)
-      fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Copy address' }))
       await waitFor(() => expect(writeText).toHaveBeenCalled())
-      expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy()
+      expect(screen.getByText('127.0.0.1:1')).toBeTruthy()
     })
 
     it.each([
@@ -230,7 +230,6 @@ describe('RemoteAccessPane', () => {
       seed({ passwordSet: false })
       render(<RemoteAccessPane />)
       const button = screen.getByRole('button', { name: 'Set password' }) as HTMLButtonElement
-      expect(screen.getByText('No password yet.')).toBeTruthy()
       fireEvent.change(passwordInput(), { target: { value: 'elevenchars' } })
       expect(button.disabled).toBe(true)
       fireEvent.change(passwordInput(), { target: { value: 'twelve chars' } })
@@ -260,7 +259,7 @@ describe('RemoteAccessPane', () => {
     it('offers a change, and warns it signs everyone out, once one is set', () => {
       seed()
       render(<RemoteAccessPane />)
-      expect(screen.getByText('A password is set.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Change' }))
       expect(screen.getByRole('button', { name: 'Change password' })).toBeTruthy()
       expect(screen.getByText('Changing it signs every device out.')).toBeTruthy()
     })
@@ -285,7 +284,7 @@ describe('RemoteAccessPane', () => {
     it('explains the empty list and offers no sign-out', () => {
       seed()
       render(<RemoteAccessPane />)
-      expect(screen.getByText(/No device has been approved yet\./)).toBeTruthy()
+      expect(screen.getByText(/No device yet/)).toBeTruthy()
       expect(screen.queryByRole('button', { name: 'Sign out everywhere' })).toBeNull()
     })
 
@@ -293,16 +292,16 @@ describe('RemoteAccessPane', () => {
       seed({ devices: [device()] as RemoteAccessState['devices'] })
       render(<RemoteAccessPane />)
       expect(screen.getByText('Pixel')).toBeTruthy()
-      expect(screen.getByText('Last signed in 5m ago')).toBeTruthy()
-      expect(screen.queryByText('signed in')).toBeNull()
-      fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+      expect(screen.getByText('Last signed in 5 min ago')).toBeTruthy()
+      expect(screen.queryByText('Signed in')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Pixel' }))
       expect(actions.removeDevice).toHaveBeenCalledWith('d1')
     })
 
     it('badges a device with a live session', () => {
       seed({ devices: [device({ sessions: 2 })] as RemoteAccessState['devices'] })
       render(<RemoteAccessPane />)
-      expect(screen.getByText('signed in')).toBeTruthy()
+      expect(screen.getByText('Signed in')).toBeTruthy()
     })
 
     it('signs everyone out but keeps the devices', () => {
@@ -410,7 +409,7 @@ describe('RemoteAccessPane', () => {
     await waitFor(() => expect(actions.setLocalMCPEnabled).toHaveBeenCalledWith(true))
     fireEvent.click(switches[3])
     await waitFor(() => expect(actions.setConnectorsEnabled).toHaveBeenCalledWith(false))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Revoke' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke Claude' }))
     await waitFor(() => expect(actions.revokeGrant).toHaveBeenCalledWith('g1'))
     fireEvent.click(screen.getByRole('button', { name: 'Revoke all' }))
     await waitFor(() => expect(actions.revokeAllGrants).toHaveBeenCalledTimes(1))

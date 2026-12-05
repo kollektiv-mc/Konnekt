@@ -9,7 +9,11 @@ import { ConfigForm } from './form/ConfigForm'
 import { yamlIsFormSafe } from './form/parseYaml'
 import { tomlIsFormSafe } from './form/parseToml'
 import { parseProblem } from './form/parseProblem'
-import { Tooltip } from '../../components/ui/Tooltip'
+import { Button } from '../../components/ui/Button'
+import { FadeText } from '../../components/ui/FadeText'
+import { Panel } from '../../components/ui/Panel'
+import { Segmented } from '../../components/ui/Segmented'
+import { countChanges } from './countChanges'
 
 function langExtension(format: ConfigFile['format']): Extension[] {
   switch (format) {
@@ -24,14 +28,19 @@ function langExtension(format: ConfigFile['format']): Extension[] {
 }
 
 const appTheme = EditorView.theme({
-  '&': { background: 'transparent', height: '100%' },
+  // The dark base theme paints its own ground; the panel's canvas block shows through instead.
+  '&.cm-editor': { backgroundColor: 'transparent !important', height: '100%' },
   '.cm-scroller': { fontFamily: 'var(--font-mono)', fontSize: '12px', overflow: 'auto' },
   '.cm-content': { padding: '8px 0' },
-  '.cm-gutters': { background: 'transparent', border: 'none', color: 'var(--text-faint)' },
+  '.cm-gutters': {
+    backgroundColor: 'transparent !important',
+    border: 'none',
+    color: 'var(--text-faint)',
+  },
   '.cm-activeLineGutter': { background: 'transparent' },
-  '.cm-activeLine': { background: 'rgba(255,255,255,0.03)' },
-  '.cm-cursor': { borderLeftColor: 'var(--accent)' },
-  '.cm-selectionBackground': { background: 'rgba(74,222,128,0.15) !important' },
+  '.cm-activeLine': { backgroundColor: 'var(--hover-surface) !important' },
+  '.cm-cursor': { borderLeftColor: 'var(--text-primary)' },
+  '.cm-selectionBackground': { background: 'var(--active-surface) !important' },
 })
 
 const FORMAT_LABELS: Record<string, string> = {
@@ -41,15 +50,6 @@ const FORMAT_LABELS: Record<string, string> = {
   json5: 'JSON5',
   toml: 'TOML',
   text: 'text',
-}
-
-const FORMAT_COLORS: Record<string, string> = {
-  properties: 'text-yellow-400',
-  yaml: 'text-blue-400',
-  json: 'text-orange-400',
-  json5: 'text-orange-400',
-  toml: 'text-purple-400',
-  text: 'text-zinc-400',
 }
 
 // Past this many characters a file opens in the raw editor only. The form
@@ -79,36 +79,16 @@ function formParses(format: string, content: string): boolean {
   return false
 }
 
-interface ViewToggleProps {
-  mode: 'form' | 'raw'
-  supported: boolean
-  onChange: (m: 'form' | 'raw') => void
-}
-
-function ViewToggle({ mode, supported, onChange }: ViewToggleProps) {
-  if (!supported) {
-    return <span className="text-text-faint text-2xs shrink-0 font-mono">Raw only</span>
-  }
-  return (
-    <div className="border-border-subtle flex shrink-0 items-center overflow-hidden rounded border">
-      {(['form', 'raw'] as const).map((m) => (
-        <button
-          key={m}
-          onClick={() => onChange(m)}
-          className={`text-2xs px-2 py-0.5 font-mono capitalize transition-colors ${
-            mode === m ? 'bg-accent text-black' : 'text-text-faint bg-transparent'
-          }`}
-        >
-          {m}
-        </button>
-      ))}
-    </div>
-  )
-}
+const VIEW_OPTIONS = [
+  { value: 'form' as const, label: 'Form' },
+  { value: 'raw' as const, label: 'File' },
+]
 
 interface Props {
   file: ConfigFile | null
   content: string
+  /** The file as opened, to count and mark what changed. */
+  original: string
   onChange: (val: string) => void
   isDirty: boolean
   loading: boolean
@@ -123,6 +103,7 @@ interface Props {
 export function EditorPanel({
   file,
   content,
+  original,
   onChange,
   isDirty,
   loading,
@@ -141,6 +122,7 @@ export function EditorPanel({
     () => (format && !loading ? parseProblem(format, content) : null),
     [format, content, loading],
   )
+  const changes = useMemo(() => countChanges(original, content), [original, content])
 
   // What the user chose and whether the file was over the size cap when it
   // finished loading, both belonging to one file. They are reset during render
@@ -166,127 +148,97 @@ export function EditorPanel({
   const viewMode = canForm ? view.mode : 'raw'
   const setViewMode = (mode: 'form' | 'raw') => setView((v) => ({ ...v, mode }))
 
+  // lazy-panel-in: CodeMirror is a Suspense chunk, so the editor lands in one
+  // frame: fade it in rather than snapping it into the empty pane (style.css).
+  // Both return paths carry it so switching between them does not restart it.
   if (!file) {
     return (
-      <div className="lazy-panel-in flex flex-1 items-center justify-center">
-        <span className="text-text-faint font-mono text-xs">Select a file to edit</span>
-      </div>
+      <Panel className="lazy-panel-in flex-1 items-center justify-center">
+        <span className="text-text-muted">Select a file to edit</span>
+      </Panel>
     )
   }
 
   return (
-    // lazy-panel-in: CodeMirror is a Suspense chunk, so the editor lands in one
-    // frame — fade it in rather than snapping it into the empty pane
-    // (style.css). Both return paths carry it so switching between them does
-    // not restart the animation.
-    <div className="lazy-panel-in flex min-w-0 flex-1 flex-col overflow-hidden">
-      {/* Header */}
-      <div className="border-border-subtle flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-1.5">
-        <Tooltip text={file.relPath}>
-          <span className="text-text-muted min-w-0 flex-1 truncate font-mono text-xs">
-            {file.relPath}
-          </span>
-        </Tooltip>
-
-        <span
-          className={`text-2xs shrink-0 font-mono ${FORMAT_COLORS[file.format] ?? 'text-zinc-400'}`}
-        >
-          {FORMAT_LABELS[file.format] ?? file.format}
+    <Panel className="lazy-panel-in flex-1 px-6 py-2">
+      <div className="flex shrink-0 items-center gap-4.5 pt-2 pb-3">
+        <h2 className="m-0 min-w-0 text-sm font-semibold">
+          <FadeText>{file.relPath}</FadeText>
+        </h2>
+        {canForm ? (
+          <Segmented options={VIEW_OPTIONS} value={viewMode} onChange={setViewMode} label="View" />
+        ) : (
+          <span className="text-text-muted shrink-0">Raw only</span>
+        )}
+        <span className="text-text-secondary ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap">
+          {isDirty && isRunning && <span className="text-warning">Applies after restart</span>}
+          {isDirty && `${changes} unsaved ${changes === 1 ? 'change' : 'changes'}`}
         </span>
-
-        <ViewToggle mode={viewMode} supported={canForm} onChange={setViewMode} />
-
-        {isDirty && <span className="text-text-faint text-2xs shrink-0">●</span>}
-
-        {isRunning && isDirty && (
-          <span className="text-2xs flex-shrink-0 text-yellow-500">applies after restart</span>
-        )}
-
-        {isDirty && (
-          <button
-            onClick={onRevert}
-            className="text-text-faint text-2xs shrink-0 font-mono transition-colors hover:text-red-400"
-          >
-            Revert
-          </button>
-        )}
-
-        <button
-          onClick={onSave}
-          disabled={!isDirty || saving}
-          className={`text-2xs shrink-0 rounded px-2 py-0.5 font-mono transition-colors disabled:opacity-30 ${
-            isDirty && !saving ? 'bg-accent text-black' : 'text-text-faint'
-          }`}
-        >
+        {isDirty && isRunning && <Button onClick={onRestart}>Restart</Button>}
+        {isDirty && <Button onClick={onRevert}>Discard</Button>}
+        <Button variant="accent" onClick={onSave} disabled={!isDirty || saving}>
           {saving ? 'Saving…' : 'Save'}
-        </button>
-
-        {isRunning && isDirty && (
-          <button
-            onClick={onRestart}
-            className="border-border-subtle text-text-muted text-2xs shrink-0 rounded border px-2 py-0.5 font-mono transition-colors"
-          >
-            Restart
-          </button>
-        )}
+        </Button>
       </div>
 
-      {/* Error bar */}
       {saveError && (
-        <div className="border-border-subtle shrink-0 border-b bg-[rgba(239,68,68,0.08)] px-3 py-1.5 font-mono text-xs text-red-400">
+        <div role="alert" className="bg-danger/10 text-danger mb-2 shrink-0 px-3 py-2 break-words">
           {saveError}
         </div>
       )}
 
       {problem && (
-        <div
-          role="alert"
-          className="border-border-subtle bg-warning/[0.08] text-warning shrink-0 border-b px-3 py-1.5 font-mono text-xs"
-        >
+        <div role="alert" className="bg-warning/10 text-warning mb-2 shrink-0 px-3 py-2">
           Not valid {FORMAT_LABELS[file.format] ?? file.format} ({problem}). A mod that cannot read
           its config may replace it with defaults on the next start.
         </div>
       )}
 
-      {/* Body */}
-      <div className="relative flex-1 overflow-hidden">
+      <div className="relative min-h-0 flex-1 overflow-hidden">
         {loading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center">
-            <span className="text-text-faint font-mono text-xs">Loading…</span>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="text-text-muted">Loading…</span>
           </div>
         )}
 
         {!loading && viewMode === 'form' && (
-          <ConfigForm format={file.format} content={content} onChange={onChange} />
+          <ConfigForm
+            format={file.format}
+            content={content}
+            original={original}
+            onChange={onChange}
+          />
         )}
 
         {!loading && viewMode === 'raw' && (
-          <CodeMirror
-            value={content}
-            onChange={onChange}
-            extensions={[...langExtension(file.format), appTheme]}
-            theme="dark"
-            height="100%"
-            // eslint-disable-next-line no-restricted-syntax -- @uiw/react-codemirror's own style prop, not a plain DOM element
-            style={{ height: '100%' }}
-            basicSetup={{
-              lineNumbers: true,
-              highlightActiveLine: true,
-              highlightActiveLineGutter: false,
-              foldGutter: false,
-              dropCursor: false,
-              allowMultipleSelections: false,
-              indentOnInput: true,
-              bracketMatching: true,
-              closeBrackets: true,
-              autocompletion: false,
-              rectangularSelection: false,
-              crosshairCursor: false,
-              searchKeymap: true,
-            }}
-          />
+          <div className="bg-canvas h-full">
+            <CodeMirror
+              value={content}
+              onChange={onChange}
+              extensions={[...langExtension(file.format), appTheme]}
+              theme="dark"
+              height="100%"
+              // eslint-disable-next-line no-restricted-syntax -- @uiw/react-codemirror's own style prop, not a plain DOM element
+              style={{ height: '100%' }}
+              basicSetup={{
+                lineNumbers: true,
+                highlightActiveLine: true,
+                highlightActiveLineGutter: false,
+                foldGutter: false,
+                dropCursor: false,
+                allowMultipleSelections: false,
+                indentOnInput: true,
+                bracketMatching: true,
+                closeBrackets: true,
+                autocompletion: false,
+                rectangularSelection: false,
+                crosshairCursor: false,
+                searchKeymap: true,
+              }}
+            />
+          </div>
         )}
       </div>
-    </div>
+    </Panel>
   )
 }

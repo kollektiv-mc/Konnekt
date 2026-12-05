@@ -13,7 +13,7 @@ export default {
   poster: 5,
   async run({ page, tile, wait, glide, type, setCrop }) {
     await wait(1100);
-    await tile.locator('button[aria-label="Maximize tile"]').click();
+    await tile.locator("h2 button").click();
     setCrop(panelCrop(60));
     await wait(1800);
     const filter = page.locator('input[placeholder="Filter…"]');

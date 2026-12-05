@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
-import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, act, waitFor } from '@testing-library/react'
 import type { RemoteClient } from '../lib/remoteRuntime'
 import { cancelStepUp, submitStepUp } from '../lib/remoteRuntime'
 import { StepUpDialog } from './StepUpDialog'
@@ -39,7 +39,7 @@ const fill = (password: string, code: string) => {
 
 const submit = () =>
   act(async () => {
-    fireEvent.submit(screen.getByRole('dialog'))
+    fireEvent.submit(screen.getByLabelText('Password').closest('form') as HTMLElement)
   })
 
 describe('StepUpDialog', () => {
@@ -49,10 +49,10 @@ describe('StepUpDialog', () => {
     expect(container.firstChild).toBeNull()
   })
 
-  it('names the action and focuses the password', () => {
+  it('names the action and focuses the password', async () => {
     render(<StepUpDialog />)
     expect(screen.getByRole('dialog', { name: 'Save server config' })).toBeTruthy()
-    expect(document.activeElement).toBe(screen.getByLabelText('Password'))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Password')))
   })
 
   it('submits the password and code and shows the approval', async () => {
@@ -87,7 +87,8 @@ describe('StepUpDialog', () => {
     expect(screen.getByRole('alert').textContent).toBe('Authenticator approval is off.')
     expect(screen.queryByLabelText('Password')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
+    // It fades out first.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(cancelStepUp).not.toHaveBeenCalled()
   })
 

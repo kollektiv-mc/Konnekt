@@ -16,9 +16,9 @@ import { ConfigSummary } from './ConfigSummary'
 // exact specifier.
 const EditorPanel = lazy(() => import('./EditorPanel').then((m) => ({ default: m.EditorPanel })))
 
-const SIDEBAR_MIN = 140
+const SIDEBAR_MIN = 200
 const SIDEBAR_MAX = 480
-const SIDEBAR_DEFAULT = 208 // w-52
+const SIDEBAR_DEFAULT = 260
 
 export function ConfigTile({ serverId, maximized }: TileProps) {
   // The one field it reads. The whole store changes on every status poll, and
@@ -65,6 +65,7 @@ export function ConfigTile({ serverId, maximized }: TileProps) {
     selectedRelPath,
     selectFile,
     content,
+    originalContent,
     setContent,
     isDirty,
     loadingContent,
@@ -105,10 +106,6 @@ export function ConfigTile({ serverId, maximized }: TileProps) {
     return <ConfigSummary serverId={serverId} />
   }
 
-  async function handleSaveAndMaybeRestart() {
-    await save()
-  }
-
   // A close re-enters the close guard through the store before the render that
   // refreshes isDirtyRef, so both ways on mark it clean first or it would ask
   // again.
@@ -142,10 +139,9 @@ export function ConfigTile({ serverId, maximized }: TileProps) {
   }
 
   return (
-    <div className="flex h-full overflow-hidden">
-      {/* File list panel */}
+    <div className="flex h-full min-h-0">
       <div
-        className="flex shrink-0 flex-col overflow-hidden"
+        className="flex shrink-0"
         // eslint-disable-next-line no-restricted-syntax -- sidebarWidth is a live drag-computed value
         style={{ width: sidebarWidth }}
       >
@@ -162,30 +158,24 @@ export function ConfigTile({ serverId, maximized }: TileProps) {
         />
       </div>
 
-      {/* Resize handle */}
+      {/* The 6px gap between the two panels is the resize handle. */}
       <div
         onMouseDown={onHandleMouseDown}
-        className="bg-border-subtle w-1 shrink-0 cursor-col-resize transition-colors"
-        onMouseEnter={(e) => {
-          ;(e.currentTarget as HTMLDivElement).style.background = 'var(--accent)'
-        }}
-        onMouseLeave={(e) => {
-          ;(e.currentTarget as HTMLDivElement).style.background = 'var(--border-subtle)'
-        }}
+        className="hover:bg-hover w-1.5 shrink-0 cursor-col-resize"
       />
 
-      {/* Editor panel */}
       <Suspense fallback={<div className="min-w-0 flex-1" />}>
         <EditorPanel
           file={selectedFile}
           content={content}
+          original={originalContent}
           onChange={setContent}
           isDirty={isDirty}
           loading={loadingContent}
           saving={saving}
           saveError={saveError}
           isRunning={running}
-          onSave={handleSaveAndMaybeRestart}
+          onSave={() => void save()}
           onRevert={revert}
           onRestart={handleRestart}
         />

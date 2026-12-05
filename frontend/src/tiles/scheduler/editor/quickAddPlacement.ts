@@ -8,6 +8,10 @@ export interface Point {
   y: number
 }
 
+// The boards draw a fly-out starting 8px inside the panel it opened from, over
+// that panel's padding, so the hovered row runs on into the fly-out.
+const OVERLAP = 8
+
 export interface Placement {
   primaryLeft: number
   primaryTop: number
@@ -15,11 +19,12 @@ export interface Placement {
 }
 
 // Where the quick-add panels sit for a cursor at `pos`, in viewport CSS pixels.
-// `panel` is the primary panel's measured size, and the fly-out shares its width.
+// `panel` is the primary panel's measured size; `flyoutW` is the width of the
+// fly-outs beside it.
 // Flip at the right and bottom edges, clamp to the left and top so a flipped
 // panel can never leave the viewport, and land on whole pixels so a fractional
 // cursor position cannot blur the 2px category border or the icon column.
-export function placeQuickAdd(pos: Point, panel: Size, viewport: Size): Placement {
+export function placeQuickAdd(pos: Point, panel: Size, viewport: Size, flyoutW: number): Placement {
   const maxLeft = Math.max(0, viewport.w - panel.w)
   const maxTop = Math.max(0, viewport.h - panel.h)
 
@@ -32,9 +37,9 @@ export function placeQuickAdd(pos: Point, panel: Size, viewport: Size): Placemen
   )
 
   const flyoutLeft = clamp(
-    flyoutGoesRight(primaryLeft, panel.w, viewport.w)
-      ? primaryLeft + panel.w
-      : primaryLeft - panel.w,
+    flyoutGoesRight(primaryLeft, panel.w, flyoutW, viewport.w)
+      ? primaryLeft + panel.w - OVERLAP
+      : primaryLeft - flyoutW + OVERLAP,
     0,
     maxLeft,
   )
@@ -45,13 +50,18 @@ export function placeQuickAdd(pos: Point, panel: Size, viewport: Size): Placemen
 // Which way the fly-outs open. The side is picked once, for both levels a
 // fly-out can reach (a category's list, then a group's panel), so a group never
 // has to jump back across the menu because the second level ran out of room
-// where the first had it. Every panel shares the primary's width. Only when
+// where the first had it. Both fly-out levels share one width. Only when
 // neither side has room for both levels does it fall back to the side with room
 // for one, and the group panel then finds its own place (placeGroupPanelLeft).
-function flyoutGoesRight(primaryLeft: number, width: number, viewportWidth: number): boolean {
-  if (primaryLeft + width * 3 <= viewportWidth) return true
-  if (primaryLeft - width * 2 >= 0) return false
-  return primaryLeft + width * 2 <= viewportWidth
+function flyoutGoesRight(
+  primaryLeft: number,
+  width: number,
+  flyoutW: number,
+  viewportWidth: number,
+): boolean {
+  if (primaryLeft + width + flyoutW * 2 <= viewportWidth) return true
+  if (primaryLeft - flyoutW * 2 >= 0) return false
+  return primaryLeft + width + flyoutW <= viewportWidth
 }
 
 // Where the fly-out's top edge goes: level with the category row the pointer is
@@ -78,14 +88,15 @@ export function placeFlyoutTop(
 export function placeGroupPanelLeft(
   primaryLeft: number,
   flyoutLeft: number,
-  panelWidth: number,
+  primaryW: number,
+  panelW: number,
   viewportWidth: number,
 ): number {
-  const maxLeft = Math.max(0, viewportWidth - panelWidth)
+  const maxLeft = Math.max(0, viewportWidth - panelW)
   const goesRight = flyoutLeft >= primaryLeft
-  const onward = goesRight ? flyoutLeft + panelWidth : flyoutLeft - panelWidth
+  const onward = goesRight ? flyoutLeft + panelW - OVERLAP : flyoutLeft - panelW + OVERLAP
   if (onward >= 0 && onward <= maxLeft) return onward
-  const farSide = goesRight ? primaryLeft - panelWidth : primaryLeft + panelWidth
+  const farSide = goesRight ? primaryLeft - panelW + OVERLAP : primaryLeft + primaryW - OVERLAP
   return clamp(farSide, 0, maxLeft)
 }
 
