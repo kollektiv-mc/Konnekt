@@ -5,6 +5,7 @@ import { BlockPalette, PaletteToggle } from './BlockPalette'
 import { QuickAddMenu } from './QuickAddMenu'
 import { Combobox } from '../../../components/ui/Combobox'
 import { NO_GRAPH_KEYS } from './blockMeta'
+import { useSettingsStore } from '../../../stores/useSettingsStore'
 
 vi.mock('../../../../wailsjs/go/main/App')
 vi.mock('../../../../wailsjs/runtime/runtime', () => ({
@@ -61,6 +62,8 @@ describe('the editor chrome opts out of graph key handling', () => {
   })
 
   it('covers everything in the block palette, focusable today or not', () => {
+    const before = useSettingsStore.getState().settings
+    useSettingsStore.setState({ settings: { ...before, schedulerPaletteCollapsed: false } })
     const { container } = render(<BlockPalette blockDefs={defs} onAdd={() => {}} />)
 
     // The rows are clickable divs, nothing in the palette takes focus today;
@@ -70,13 +73,14 @@ describe('the editor chrome opts out of graph key handling', () => {
     for (const el of all) {
       expect(reactFlowIgnores(el)).toBe(true)
     }
+    useSettingsStore.setState({ settings: before })
   })
 
   it('covers the block browser toggle, which sits on the canvas', () => {
     // A focused button inside the canvas: without the opt-out, Delete on it
     // would remove the selected node.
     render(<PaletteToggle />)
-    expect(reactFlowIgnores(screen.getByRole('button', { name: /blocks/ }))).toBe(true)
+    expect(reactFlowIgnores(screen.getByRole('button', { name: 'Open blocks' }))).toBe(true)
   })
 
   it('covers the quick-add menu, which is portaled outside the canvas', () => {
@@ -84,6 +88,7 @@ describe('the editor chrome opts out of graph key handling', () => {
       <QuickAddMenu
         blockDefs={defs}
         screenPos={{ x: 10, y: 10 }}
+        search
         onPick={() => {}}
         onClose={() => {}}
       />,
@@ -94,6 +99,9 @@ describe('the editor chrome opts out of graph key handling', () => {
     // listener is on the document.
     const controls = focusable(document.body).filter((el) => el.closest('.z-popover'))
     expect(controls.length).toBeGreaterThan(0)
+    // The category rows are divs, so the whole panel is checked too.
+    const panel = document.querySelector('.z-popover') as HTMLElement
+    for (const el of panel.querySelectorAll('*')) expect(reactFlowIgnores(el)).toBe(true)
     for (const el of controls) {
       expect(reactFlowIgnores(el)).toBe(true)
     }

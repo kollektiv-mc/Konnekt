@@ -16,7 +16,7 @@ afterEach(cleanup)
 describe('EulaModal', () => {
   it('opens on the dialog layer, above the modals it can interrupt', () => {
     render(<EulaModal serverId="srv1" onClose={() => {}} />)
-    const overlay = screen.getByText('EULA Required').closest('.fixed')
+    const overlay = screen.getByRole('dialog', { name: 'EULA required' }).parentElement
     expect(overlay).not.toBeNull()
     expect(declaredLayer(overlay?.className ?? '')).toBe('dialog')
   })

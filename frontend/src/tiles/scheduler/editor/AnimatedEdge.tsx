@@ -1,6 +1,7 @@
 import { useContext, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { useReactFlow, type EdgeProps } from '@xyflow/react'
 import { SchedulerCtx } from './schedulerContext'
+import { CTRL_PORT_COLOR, CTRL_PORT_FALLBACK_OUT } from './blockMeta'
 import { snapPoint } from './canvasGrid'
 import type { Point } from '../../../lib/sortable'
 import {
@@ -21,6 +22,7 @@ export function AnimatedEdge({
   sourceY,
   targetX,
   targetY,
+  sourceHandleId,
   style,
   markerEnd,
   data,
@@ -28,7 +30,6 @@ export function AnimatedEdge({
 }: EdgeProps) {
   const { firedEdges, cycleEdges, recordPre, curvedEdges, snapToGrid } = useContext(SchedulerCtx)
   const { setEdges, screenToFlowPosition } = useReactFlow()
-  const [animDone, setAnimDone] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [draggingCorner, setDraggingCorner] = useState<number | null>(null)
   const drag = useRef<{ index: number; x: number; y: number; moved: boolean } | null>(null)
@@ -95,9 +96,15 @@ export function AnimatedEdge({
     drag.current = null
     setDraggingCorner(null)
   }
-  const delay = ((data as Record<string, unknown> | undefined)?._animDelay as number) ?? 0
   const isData = (data as Record<string, unknown> | undefined)?.kind === 'data'
   const baseDash = isData ? '4 2' : undefined
+  // A control wire takes the colour of the port it leaves, so onFailed reads red.
+  const port = (sourceHandleId ?? '').replace(/^ctrl:/, '')
+  const base: CSSProperties = {
+    ...style,
+    ...(isData ? {} : { stroke: CTRL_PORT_COLOR[port] ?? CTRL_PORT_FALLBACK_OUT }),
+    strokeOpacity: 0.7,
+  }
 
   const fired = firedEdges.has(id)
   const inCycle = cycleEdges.has(id)
@@ -110,17 +117,13 @@ export function AnimatedEdge({
   // driven entirely from JS rather than CSS so both edge kinds behave the same.
   let highlight: CSSProperties = {}
   if (fired) {
-    highlight = {
-      stroke: 'var(--accent)',
-      strokeWidth: 2.5,
-      filter: 'drop-shadow(0 0 3px var(--accent))',
-    }
+    highlight = { stroke: 'var(--accent)', strokeOpacity: 1, strokeWidth: 2 }
   } else if (selected) {
-    highlight = { stroke: 'var(--accent)', strokeWidth: 2.5 }
+    highlight = { stroke: 'var(--text-primary)', strokeOpacity: 1, strokeWidth: 2 }
   } else if (hovered) {
-    highlight = { stroke: 'color-mix(in srgb, var(--accent) 60%, black)', strokeWidth: 2 }
+    highlight = { strokeOpacity: 1, strokeWidth: 2 }
   } else if (inCycle) {
-    highlight = { stroke: 'var(--warning)', strokeWidth: 2 }
+    highlight = { stroke: 'var(--warning)', strokeOpacity: 1, strokeWidth: 2 }
   }
 
   // Wide, transparent hit target. xyflow's own `.react-flow__edge-path` rule
@@ -180,31 +183,13 @@ export function AnimatedEdge({
       ))
     : null
 
-  // Entrance phase: normalize pathLength to 1 and animate stroke-dashoffset.
-  const visible = !animDone ? (
-    <path
-      id={id}
-      className="react-flow__edge-path edge-draw-in"
-      d={d}
-      pathLength={1}
-      onAnimationEnd={() => setAnimDone(true)}
-      // eslint-disable-next-line no-restricted-syntax -- xyflow-provided style spread + per-instance animation delay + computed run-state highlight
-      style={{
-        ...style,
-        strokeDasharray: 1,
-        animationDelay: `${delay}ms`,
-        ...highlight,
-        pointerEvents: 'none',
-      }}
-      markerEnd={markerEnd}
-    />
-  ) : (
+  const visible = (
     <path
       id={id}
       className="react-flow__edge-path"
       d={d}
-      // eslint-disable-next-line no-restricted-syntax -- xyflow-provided style spread + computed run-state highlight
-      style={{ ...style, strokeDasharray: baseDash, ...highlight, pointerEvents: 'none' }}
+      // eslint-disable-next-line no-restricted-syntax -- xyflow-provided style spread + the port's colour + computed run-state highlight
+      style={{ ...base, strokeDasharray: baseDash, ...highlight, pointerEvents: 'none' }}
       markerEnd={markerEnd}
     />
   )

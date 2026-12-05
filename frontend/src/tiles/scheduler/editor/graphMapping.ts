@@ -8,7 +8,6 @@ export interface NodeData extends Record<string, unknown> {
   blockType: string
   config: Record<string, unknown>
   label: string
-  _animDelay?: number
 }
 
 export type BlockFlowNode = FlowNode<NodeData, 'block'>
@@ -130,7 +129,6 @@ export function randId(): string {
 // A stable fingerprint of everything a "save" persists, for dirty-checking
 // against a last-saved snapshot. Deliberately excludes fields that change
 // without representing a real edit: React Flow `selected`/`dimensions`,
-// `_animDelay` (load-only stagger, already absent from flowToGraph output),
 // and `_collapsed` (a view toggle, not graph content). Node `position` and edge
 // `waypoints` are included on purpose — dragging a node or a corner counts as an
 // unsaved change.
@@ -168,6 +166,41 @@ export function graphSignature(
       })
       .sort((a, b) => a.id.localeCompare(b.id)),
   })
+}
+
+interface ParsedSignature {
+  name: string
+  enabled: boolean
+  nodes: { id: string }[]
+  edges: { id: string }[]
+}
+
+// How many parts of the graph differ between two entries of one list, by id:
+// each part added, removed or changed counts one.
+function differing(a: { id: string }[], b: { id: string }[]): number {
+  const before = new Map(a.map((x) => [x.id, JSON.stringify(x)]))
+  const after = new Map(b.map((x) => [x.id, JSON.stringify(x)]))
+  let n = 0
+  for (const [id, json] of after) if (before.get(id) !== json) n++
+  for (const id of before.keys()) if (!after.has(id)) n++
+  return n
+}
+
+/**
+ * How many edits two graphSignatures are apart: the name and the switch count
+ * one each, and every block or wire that was added, removed or changed counts
+ * one. The "N unsaved changes" the toolbar reads.
+ */
+export function countChanges(savedSig: string, currentSig: string): number {
+  if (savedSig === currentSig) return 0
+  const saved = JSON.parse(savedSig) as ParsedSignature
+  const now = JSON.parse(currentSig) as ParsedSignature
+  const n =
+    (saved.name !== now.name ? 1 : 0) +
+    (saved.enabled !== now.enabled ? 1 : 0) +
+    differing(saved.nodes, now.nodes) +
+    differing(saved.edges, now.edges)
+  return Math.max(n, 1)
 }
 
 function stripCollapsed(config: Record<string, unknown>): Record<string, unknown> {

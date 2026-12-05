@@ -62,10 +62,9 @@ more of its own (`docs/first-server.css`) links that last.
 
 Styling is Tailwind utilities over that layer, plus `lib/theme.ts`'s
 `applySkin()`. Inline `style={{}}` is reserved for genuinely dynamic or
-computed values (animation delays, transforms, react-grid-layout position
-props), never for static styling, and `eslint.config.js`'s
-`no-restricted-syntax` rule enforces that as `error` across every source file
-that ever carried one.
+computed values (animation delays, transforms, grid placement), never for
+static styling, and `eslint.config.js`'s `no-restricted-syntax` rule enforces
+that as `error` across every source file that ever carried one.
 
 ## Icons
 

@@ -45,15 +45,13 @@ export function Popover({
       )}
       <div
         ref={panel}
-        className={`border-border-subtle bg-overlay border-hairline z-popover absolute top-[calc(100%_+_4px)] overflow-hidden rounded-lg ${alignClass}`}
+        className={`bg-overlay shadow-overlay z-popover absolute top-full overflow-hidden ${alignClass}`}
         // eslint-disable-next-line no-restricted-syntax -- width prop + open-driven animation are runtime-computed, not visible to Tailwind's static scanner
         style={{
           minWidth: width,
-          transform: open ? 'scaleY(1) translateY(0)' : 'scaleY(0.85) translateY(-6px)',
           opacity: open ? 1 : 0,
           pointerEvents: open ? 'auto' : 'none',
-          transition:
-            'transform var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) ease',
+          transition: 'opacity var(--duration-fast) ease',
         }}
       >
         {maxHeight ? (

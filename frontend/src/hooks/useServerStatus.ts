@@ -17,7 +17,7 @@ type ServerStatusPush = ServerStatus & ServerScoped
  * canvas. Six components read `status.running` (stats, mods, worlds, config and
  * both backups views) and tiles are removable, so taking Stats off the canvas
  * left every one of them reading the store's default `running: false` forever.
- * The visible cost was `BackupsSummary` skipping its "stop the server first"
+ * The visible cost was the backups face skipping its "stop the server first"
  * dialog and backing up a live world (HEALTH_LOG.md, 2026-08-20).
  *
  * That placement follows the one-store-per-domain rule rather than breaking

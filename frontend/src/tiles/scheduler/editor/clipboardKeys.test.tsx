@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
 import { render, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import { models } from '../../../../wailsjs/go/models'
+import * as App from '../../../../wailsjs/go/main/App'
 import { clearClipboard, readClipboard } from './clipboard'
 
 vi.mock('../../../../wailsjs/go/main/App')
@@ -24,6 +25,7 @@ afterEach(() => {
 
 beforeEach(() => {
   clearClipboard()
+  vi.mocked(App.GetScheduleRunHistory).mockResolvedValue([])
   // React Flow measures its viewport and reads the transform through a matrix,
   // neither of which jsdom has.
   vi.stubGlobal(

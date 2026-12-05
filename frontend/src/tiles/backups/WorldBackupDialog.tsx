@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Button } from '../../components/ui/Button'
 import { Combobox } from '../../components/ui/Combobox'
+import { Dialog, DialogActions } from '../../components/ui/Dialog'
+import { useDialogFocus } from '../../hooks/useDialogFocus'
 import type { ServerWorld } from './useServerWorldNames'
 
 interface Props {
+  open: boolean
   worlds: ServerWorld[]
   /** The world selected when the dialog opens. */
   initial: string
@@ -10,25 +14,21 @@ interface Props {
   onCancel: () => void
 }
 
-/**
- * Which world to back up. The backdrop-and-card shape of `BackupRunningDialog`,
- * with the one choice a world backup needs.
- */
-export function WorldBackupDialog({ worlds, initial, onConfirm, onCancel }: Props) {
+/** Which world to back up: the one choice a world backup needs. */
+export function WorldBackupDialog({ open, worlds, initial, onConfirm, onCancel }: Props) {
   const [world, setWorld] = useState(initial)
+  const body = useRef<HTMLDivElement>(null)
+  useDialogFocus(body, '[role="combobox"]', open ? 'open' : 'closed')
+
+  // Each opening starts from the caller's choice, not the last one picked.
+  useEffect(() => {
+    if (open) setWorld(initial)
+  }, [open, initial])
 
   return (
-    <div
-      className="absolute inset-0 z-10 flex items-center justify-center bg-black/55"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onCancel()
-      }}
-    >
-      <div className="bg-surface border-border-subtle border-hairline mx-4 flex w-full max-w-xs flex-col gap-3 rounded-lg px-4 py-4">
-        <p className="text-text-secondary font-mono text-xs leading-relaxed">
-          Back up one world, with its Nether and End folders. A running server flushes its saves
-          first.
-        </p>
+    <Dialog open={open} onClose={onCancel} title="Back up a world" size="sm">
+      <div ref={body} className="flex flex-col gap-4">
+        <p className="text-text-secondary m-0">Includes its Nether and End folders.</p>
         <Combobox
           ariaLabel="World to back up"
           value={world}
@@ -39,22 +39,13 @@ export function WorldBackupDialog({ worlds, initial, onConfirm, onCancel }: Prop
           }))}
           placeholder="Choose a world"
         />
-        <div className="flex justify-end gap-2">
-          <button
-            onClick={onCancel}
-            className="text-text-faint hover:text-text-muted px-3 py-1 font-mono text-xs transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={() => onConfirm(world)}
-            disabled={!world}
-            className="border-accent text-accent hover:bg-accent/10 rounded border bg-transparent px-3 py-1 font-mono text-xs transition-colors disabled:opacity-40"
-          >
-            Back up
-          </button>
-        </div>
       </div>
-    </div>
+      <DialogActions>
+        <Button onClick={onCancel}>Cancel</Button>
+        <Button onClick={() => onConfirm(world)} disabled={!world}>
+          Back up
+        </Button>
+      </DialogActions>
+    </Dialog>
   )
 }

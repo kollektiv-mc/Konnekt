@@ -7,13 +7,17 @@ import { MANUAL_DOWNLOAD_REASON, openPage } from './manualDownload'
 import { ClientOnlyBadge } from './ClientOnlyBadge'
 import { fmtCount, relativeTime } from '../../lib/format'
 import { errMsg } from '../../lib/ipc'
-import { Tooltip } from '../../components/ui/Tooltip'
+import { Button } from '../../components/ui/Button'
+import { FadeText } from '../../components/ui/FadeText'
+import { ModIcon } from './ModIcon'
 
 interface ContentCardProps {
   project: ModProject
   selected?: boolean
   installing?: boolean
   alreadyInstalled?: boolean
+  /** The short row of a side list: icon, name and the button. */
+  compact?: boolean
   onClick: () => void
   onInstallLatest: (projectId: string) => Promise<void>
   onInstall: (versionIds: string[]) => Promise<void>
@@ -24,14 +28,13 @@ export function ContentCard({
   selected,
   installing,
   alreadyInstalled,
+  compact,
   onClick,
   onInstallLatest,
   onInstall,
 }: ContentCardProps) {
-  const visibleCategories = (project.categories ?? []).slice(0, 3)
   const [quickInstalling, setQuickInstalling] = useState(false)
   const [done, setDone] = useState(false)
-  const [hovered, setHovered] = useState(false)
   const [deps, setDeps] = useState<ResolvedDependency[] | null>(null)
   const [pendingVersionId, setPendingVersionId] = useState('')
   const [pendingClientOnly, setPendingClientOnly] = useState(false)
@@ -97,6 +100,17 @@ export function ContentCard({
     }
   }
 
+  const label = manual
+    ? `Download on CurseForge. ${MANUAL_DOWNLOAD_REASON}`
+    : showGrey
+      ? 'Already installed'
+      : done
+        ? 'Installed!'
+        : 'Install latest version'
+  const COLUMNS = compact
+    ? 'grid-cols-[24px_minmax(0,1fr)]'
+    : 'grid-cols-[32px_minmax(0,1fr)_90px_90px]'
+
   return (
     <>
       <DependencyDialog
@@ -109,128 +123,63 @@ export function ContentCard({
         error={depError}
       />
       <div
-        role="button"
-        tabIndex={0}
-        onClick={onClick}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') onClick()
-        }}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        className={`relative flex h-full w-full cursor-pointer flex-col rounded-[10px] p-2.5 text-left transition-all outline-none select-none ${
-          selected
-            ? 'border-hairline border-[color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[color-mix(in_srgb,var(--accent)_8%,var(--bg-surface))]'
-            : hovered
-              ? 'bg-hover border-border-hover border-hairline'
-              : 'bg-surface border-border-subtle border-hairline'
+        className={`hover:bg-hover flex shrink-0 items-center gap-3 px-3 py-2 ${
+          selected ? 'bg-hover' : ''
         }`}
       >
-        {/* Icon + title row */}
-        <div className="mb-1.5 flex items-start gap-2">
-          {project.iconUrl ? (
-            <img src={project.iconUrl} alt="" className="h-9 w-9 shrink-0 rounded object-cover" />
-          ) : (
-            <div className="bg-border-subtle text-text-faint flex h-9 w-9 shrink-0 items-center justify-center rounded font-mono text-xs">
-              &lt;&gt;
-            </div>
-          )}
-          <div className="min-w-0 flex-1">
-            <div className="text-text-primary truncate text-xs leading-tight font-semibold">
-              {project.title}
-            </div>
-            {project.author && (
-              <div className="text-text-faint text-2xs mt-0.5 truncate text-xs">
-                by {project.author}
-              </div>
+        <button
+          type="button"
+          onClick={onClick}
+          aria-pressed={selected}
+          className={`grid min-w-0 flex-1 cursor-pointer items-center gap-3 bg-transparent p-0 text-left ${COLUMNS}`}
+        >
+          <ModIcon url={project.iconUrl} size={compact ? 24 : 32} />
+          <span className="flex min-w-0 flex-col">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="min-w-0 font-medium">
+                <FadeText>{project.title}</FadeText>
+              </span>
+              {project.clientOnly && <ClientOnlyBadge />}
+            </span>
+            {!compact && (
+              <span className="text-text-muted">
+                <FadeText>{project.description}</FadeText>
+              </span>
             )}
-          </div>
+          </span>
+          {!compact && (
+            <>
+              <span className="text-text-muted text-right">
+                {project.downloads > 0 ? fmtCount(project.downloads) : ''}
+              </span>
+              <span className="text-text-muted text-right">
+                {project.dateModified ? relativeTime(project.dateModified) : ''}
+              </span>
+            </>
+          )}
+        </button>
+        <div className="flex w-24 justify-end">
+          <Button
+            variant="quiet"
+            size="sm"
+            onClick={handleQuickInstall}
+            disabled={!manual && (busy || alreadyInstalled)}
+            aria-label={label}
+          >
+            {quickInstalling ? '…' : manual ? 'Download' : showGrey ? 'Installed' : 'Install'}
+          </Button>
         </div>
-
-        {/* Description */}
-        <p className="text-text-muted mb-2 line-clamp-2 flex-1 text-xs leading-relaxed">
-          {project.description}
-        </p>
-
-        {installError && (
-          <Tooltip text={installError}>
-            <p role="alert" className="text-danger mb-1.5 line-clamp-2 text-xs">
+      </div>
+      {(installError || manualUrl) && (
+        <div className="flex flex-col gap-1 px-3 pb-2 pl-[60px]">
+          {installError && (
+            <p role="alert" className="text-danger m-0">
               {installError}
             </p>
-          </Tooltip>
-        )}
-
-        {manualUrl && <ManualDownloadLink url={manualUrl} className="mb-1.5 self-start" />}
-
-        {/* Stats row */}
-        <div className="mb-1.5 flex items-center gap-2">
-          {project.clientOnly && <ClientOnlyBadge />}
-          {project.downloads > 0 && (
-            <span className="text-text-faint text-2xs font-mono text-xs">
-              ↓ {fmtCount(project.downloads)}
-            </span>
           )}
-          {project.follows > 0 && (
-            <span className="text-text-faint text-2xs font-mono text-xs">
-              ♥ {fmtCount(project.follows)}
-            </span>
-          )}
-          {project.dateModified && (
-            <span className="text-text-faint text-2xs ml-auto font-mono text-xs">
-              {relativeTime(project.dateModified)}
-            </span>
-          )}
+          {manualUrl && <ManualDownloadLink url={manualUrl} className="self-start" />}
         </div>
-
-        {/* Category tags — gradient mask fades them out on the left where the button sits */}
-        {visibleCategories.length > 0 && (
-          <div className="flex flex-wrap gap-1 [mask-image:linear-gradient(to_left,transparent_32px,black_46px)] [-webkit-mask-image:linear-gradient(to_left,transparent_32px,black_46px)]">
-            {visibleCategories.map((cat) => (
-              <span
-                key={cat}
-                className="text-accent border-hairline text-2xs rounded border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] px-1.5 py-px font-mono text-xs"
-              >
-                {cat}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Quick-install button — bottom-left, green border, fades when card not hovered */}
-        <button
-          onClick={handleQuickInstall}
-          disabled={!manual && (busy || alreadyInstalled)}
-          aria-label={
-            manual
-              ? `Download on CurseForge. ${MANUAL_DOWNLOAD_REASON}`
-              : showGrey
-                ? 'Already installed'
-                : done
-                  ? 'Installed!'
-                  : 'Install latest version'
-          }
-          className={`absolute right-2 bottom-2 z-[1] flex h-[22px] w-[22px] items-center justify-center rounded-md bg-transparent pb-px text-sm leading-none [transition:opacity_200ms_ease] ${
-            showGrey
-              ? 'border-border-subtle text-text-faint border-hairline'
-              : 'border-accent text-accent border'
-          } ${busy || alreadyInstalled ? 'cursor-default' : 'cursor-pointer'} ${hovered ? 'opacity-100' : 'opacity-20'}`}
-          onMouseEnter={(e) => {
-            if (!showGrey && !busy) {
-              const el = e.currentTarget as HTMLElement
-              el.style.background = 'var(--accent)'
-              el.style.color = 'var(--bg-base)'
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (!showGrey) {
-              const el = e.currentTarget as HTMLElement
-              el.style.background = 'transparent'
-              el.style.color = 'var(--accent)'
-            }
-          }}
-        >
-          {quickInstalling ? '…' : manual ? '↗' : '+'}
-        </button>
-      </div>
+      )}
     </>
   )
 }

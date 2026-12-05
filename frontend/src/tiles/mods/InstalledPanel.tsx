@@ -1,14 +1,29 @@
-// aislop-ignore-file code-quality/duplicate-block -- #313
 import { useState } from 'react'
-import { Toggle } from '../../components/ui/Toggle'
-import { Popover } from '../../components/ui/Popover'
+import { Button } from '../../components/ui/Button'
+import { Dialog, DialogActions } from '../../components/ui/Dialog'
+import { FadeText } from '../../components/ui/FadeText'
 import { Icon } from '../../components/ui/Icon'
-import { ArrowUpDown, Check } from '../../lib/icons'
-import { usePopover } from '../../hooks/usePopover'
-import { ModPreviewDialog } from './ModPreviewDialog'
-import { useRetained } from '../../hooks/usePresence'
-import { ClientOnlyBadge } from './ClientOnlyBadge'
+import { IconButton } from '../../components/ui/IconButton'
+import { Panel } from '../../components/ui/Panel'
+import { Tag } from '../../components/ui/Tag'
+import { TextInput } from '../../components/ui/TextInput'
+import { Toggle } from '../../components/ui/Toggle'
+import { RotateCw } from '../../lib/icons'
+import { errMsg } from '../../lib/ipc'
 import { fmtBytes } from '../../lib/format'
+import { LifecycleConfirmDialog } from '../../components/commands/CommandDialogs'
+import { useLifecycle } from '../../components/commands/useLifecycle'
+import { AttentionPanel } from './AttentionPanel'
+import type { AttentionItem } from './AttentionPanel'
+import { ClientOnlyBadge } from './ClientOnlyBadge'
+import { ModIcon } from './ModIcon'
+import { ModInspector } from './ModInspector'
+import { ModPreviewDialog } from './ModPreviewDialog'
+import type { PreviewTab } from './ModPreviewDialog'
+import { OptionMenu } from './OptionMenu'
+import { bareName, visibleMods } from './modList'
+import type { ListView, SortKey, SourceFilter, StatusFilter } from './modList'
+import { usePendingChanges } from './usePendingChanges'
 import type {
   InstalledMod,
   InstallProgress,
@@ -19,18 +34,19 @@ import type {
 } from './useMods'
 
 interface Props {
+  serverId: string
   mods: InstalledMod[]
   loading: boolean
   error: string | null
   installProgress: InstallProgress
   installing: boolean
-  serverRunning?: boolean
-  kind?: 'mods' | 'plugins'
+  serverRunning: boolean
+  kind: 'mods' | 'plugins'
   updates: Record<string, ModUpdateInfo>
   onSetEnabled: (fileName: string, enabled: boolean) => Promise<void>
   onUninstall: (fileName: string) => Promise<void>
   onChangeVersion: (oldFileName: string, newVersionId: string) => Promise<void>
-  // For preview dialog — mirrors useMods
+  // For the preview dialog, mirroring useMods
   selectedProject: ModProject | null
   projectLoading: boolean
   versions: ModVersion[]
@@ -44,523 +60,367 @@ interface Props {
   onResolveDeps: (versionId: string) => Promise<ResolvedDependency[]>
   onInstall: (versionIds: string[]) => Promise<void>
   onOpenInBrowser: (mod: InstalledMod) => void
+  // The top row's actions
+  refreshing: boolean
+  onRefresh: () => void
+  onFind: () => void
+  /** Absent where the action is not offered: a pack is for mods, and a file dialog needs the desktop. */
+  onPack?: () => void
+  onAddFiles?: () => void
+  /** Why the last Add files failed; it sits under the top row, where the button is. */
+  addError: string | null
 }
 
-type SortKey = 'name' | 'date' | 'size' | 'updated'
-type StatusFilter = 'all' | 'enabled' | 'disabled'
-type SourceFilter = 'all' | 'modrinth' | 'curseforge' | 'local'
-
-const SOURCE_FILTER_LABELS: Record<SourceFilter, string> = {
-  all: 'All',
-  modrinth: 'Modrinth',
-  curseforge: 'CurseForge',
-  local: 'Local',
-}
-
-const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: 'date', label: 'Date installed' },
+const SORTS: { value: SortKey; label: string }[] = [
   { value: 'name', label: 'Name' },
+  { value: 'date', label: 'Date installed' },
   { value: 'size', label: 'Size' },
 ]
 
-// ─── Sort dropdown ────────────────────────────────────────────────────────────
+const STATUSES: { value: StatusFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'enabled', label: 'Enabled' },
+  { value: 'disabled', label: 'Disabled' },
+]
 
-function SortMenu({ sort, onSort }: { sort: SortKey; onSort: (v: SortKey) => void }) {
-  const { open, toggle, close } = usePopover()
-  const label = SORT_OPTIONS.find((o) => o.value === sort)?.label ?? 'Sort'
+const SOURCES: { value: SourceFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'modrinth', label: 'Modrinth' },
+  { value: 'curseforge', label: 'CurseForge' },
+  { value: 'local', label: 'Local' },
+]
 
-  return (
-    <div className="relative shrink-0">
-      <button
-        onClick={toggle}
-        className={`border-border-subtle text-text-muted border-hairline flex items-center gap-1 rounded px-2 py-1 font-mono text-xs whitespace-nowrap transition-colors ${
-          open ? 'bg-hover' : 'bg-transparent'
-        }`}
-      >
-        <Icon icon={ArrowUpDown} size="xs" className="text-text-faint" />
-        {label}
-      </button>
-      <Popover open={open} onClose={close}>
-        {SORT_OPTIONS.map((opt) => {
-          const active = opt.value === sort
-          return (
-            <button
-              key={opt.value}
-              onClick={() => {
-                onSort(opt.value)
-                close()
-              }}
-              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left font-mono text-xs transition-colors ${
-                active
-                  ? 'text-accent bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]'
-                  : 'text-text-primary bg-transparent'
-              }`}
-              onMouseEnter={(e) => {
-                if (!active)
-                  (e.currentTarget as HTMLElement).style.background = 'var(--hover-surface)'
-              }}
-              onMouseLeave={(e) => {
-                if (!active) (e.currentTarget as HTMLElement).style.background = 'transparent'
-              }}
-            >
-              <Icon
-                icon={Check}
-                size="xs"
-                className={`text-accent ${active ? 'opacity-100' : 'opacity-0'}`}
-              />
-              {opt.label}
-            </button>
-          )
-        })}
-      </Popover>
-    </div>
-  )
-}
+const COLUMNS = 'grid-cols-[24px_minmax(0,1fr)_140px_90px]'
 
-// ─── Filter dropdown ──────────────────────────────────────────────────────────
+const NOTES = {
+  added: 'Added, starts on restart',
+  updated: 'Updated, applies on restart',
+  enabled: 'Turned on, starts on restart',
+  disabled: 'Turned off, stops on restart',
+} as const
 
-interface FilterMenuProps {
-  statusFilter: StatusFilter
-  sourceFilter: SourceFilter
-  onStatusFilter: (v: StatusFilter) => void
-  onSourceFilter: (v: SourceFilter) => void
-}
-
-function FilterMenu({
-  statusFilter,
-  sourceFilter,
-  onStatusFilter,
-  onSourceFilter,
-}: FilterMenuProps) {
-  const { open, toggle, close } = usePopover()
-  const active = statusFilter !== 'all' || sourceFilter !== 'all'
-
-  return (
-    <div className="relative shrink-0">
-      <button
-        onClick={toggle}
-        className={`border-border-subtle border-hairline flex items-center gap-1 rounded px-2 py-1 font-mono text-xs whitespace-nowrap transition-colors ${
-          open ? 'bg-hover' : 'bg-transparent'
-        } ${active ? 'text-accent' : 'text-text-muted'}`}
-      >
-        <span className="text-text-faint text-2xs">☰</span>
-        Filter{active ? ' ·' : ''}
-      </button>
-      <Popover open={open} onClose={close}>
-        <div className="text-text-faint border-border-subtle border-b-hairline text-2xs px-3 py-1.5 font-mono text-xs">
-          Status
-        </div>
-        {(['all', 'enabled', 'disabled'] as StatusFilter[]).map((v) => {
-          const isActive = statusFilter === v
-          const label = v === 'all' ? 'All' : v.charAt(0).toUpperCase() + v.slice(1)
-          return (
-            <button
-              key={v}
-              onClick={() => onStatusFilter(v)}
-              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left font-mono text-xs transition-colors ${
-                isActive
-                  ? 'text-accent bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]'
-                  : 'text-text-primary bg-transparent'
-              }`}
-              onMouseEnter={(e) => {
-                if (!isActive)
-                  (e.currentTarget as HTMLElement).style.background = 'var(--hover-surface)'
-              }}
-              onMouseLeave={(e) => {
-                if (!isActive) (e.currentTarget as HTMLElement).style.background = 'transparent'
-              }}
-            >
-              <Icon
-                icon={Check}
-                size="xs"
-                className={`text-accent ${isActive ? 'opacity-100' : 'opacity-0'}`}
-              />
-              {label}
-            </button>
-          )
-        })}
-        <div className="text-text-faint border-border-subtle border-t-hairline border-b-hairline text-2xs px-3 py-1.5 font-mono text-xs">
-          Source
-        </div>
-        {(['all', 'modrinth', 'curseforge', 'local'] as SourceFilter[]).map((v) => {
-          const isActive = sourceFilter === v
-          const label = SOURCE_FILTER_LABELS[v]
-          return (
-            <button
-              key={v}
-              onClick={() => onSourceFilter(v)}
-              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left font-mono text-xs transition-colors ${
-                isActive
-                  ? 'text-accent bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]'
-                  : 'text-text-primary bg-transparent'
-              }`}
-              onMouseEnter={(e) => {
-                if (!isActive)
-                  (e.currentTarget as HTMLElement).style.background = 'var(--hover-surface)'
-              }}
-              onMouseLeave={(e) => {
-                if (!isActive) (e.currentTarget as HTMLElement).style.background = 'transparent'
-              }}
-            >
-              <Icon
-                icon={Check}
-                size="xs"
-                className={`text-accent ${isActive ? 'opacity-100' : 'opacity-0'}`}
-              />
-              {label}
-            </button>
-          )
-        })}
-      </Popover>
-    </div>
-  )
-}
-
-// ─── Main panel ───────────────────────────────────────────────────────────────
-
-export function InstalledPanel({
-  mods,
-  loading,
-  error,
-  installProgress,
-  installing,
-  serverRunning,
-  kind = 'mods',
-  updates,
-  onSetEnabled,
-  onUninstall,
-  onChangeVersion,
-  selectedProject,
-  projectLoading,
-  versions,
-  versionsLoading,
-  versionsError,
-  installError,
-  onSelectProject,
-  onClearProject,
-  onGetVersions,
-  onGetAllVersions,
-  onResolveDeps,
-  onInstall,
-  onOpenInBrowser,
-}: Props) {
-  const [search, setSearch] = useState('')
-  const [sortKey, setSortKey] = useState<SortKey>('date')
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
-  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all')
+export function InstalledPanel(props: Props) {
+  const {
+    serverId,
+    mods,
+    loading,
+    error,
+    installProgress,
+    installing,
+    serverRunning,
+    kind,
+    updates,
+    onSetEnabled,
+    onUninstall,
+    onChangeVersion,
+    onSelectProject,
+    onClearProject,
+  } = props
+  const noun = kind === 'plugins' ? 'plugin' : 'mod'
+  const [view, setView] = useState<ListView>({
+    search: '',
+    sort: 'name',
+    status: 'all',
+    source: 'all',
+  })
+  const [selectedFile, setSelectedFile] = useState<string | null>(null)
   const [togglingFile, setTogglingFile] = useState<string | null>(null)
-  const [uninstallingFile, setUninstallingFile] = useState<string | null>(null)
-  const [confirmUninstall, setConfirmUninstall] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  // The mod a dialog is about stays set through the closing fade; `open` says whether it shows.
+  const [removeMod, setRemoveMod] = useState<InstalledMod | null>(null)
+  const [removeOpen, setRemoveOpen] = useState(false)
+  const [removing, setRemoving] = useState(false)
   const [previewMod, setPreviewMod] = useState<InstalledMod | null>(null)
-  // Outlives previewMod by the dialog's exit, which still draws it.
-  const shownMod = useRetained(previewMod)
-  const [numCols, setNumCols] = useState(1)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewTab, setPreviewTab] = useState<PreviewTab>('about')
+  const lifecycle = useLifecycle(serverId)
+  const { pending, removed } = usePendingChanges(mods, serverRunning)
 
-  // Filter + sort
-  const filtered = mods
-    .filter((m) => {
-      if (statusFilter === 'enabled' && !m.enabled) return false
-      if (statusFilter === 'disabled' && m.enabled) return false
-      if (sourceFilter !== 'all' && m.source !== sourceFilter) return false
-      const q = search.toLowerCase()
-      return !q || m.displayName.toLowerCase().includes(q) || m.fileName.toLowerCase().includes(q)
-    })
-    .sort((a, b) => {
-      if (sortKey === 'name') return a.displayName.localeCompare(b.displayName)
-      if (sortKey === 'size') return b.sizeBytes - a.sizeBytes
-      // date: newest first; unknowns (0) sink to bottom
-      if (a.installedAt === 0 && b.installedAt === 0) return 0
-      if (a.installedAt === 0) return 1
-      if (b.installedAt === 0) return -1
-      return b.installedAt - a.installedAt
-    })
+  const visible = visibleMods(mods, view)
+  const selected = visible.find((m) => m.fileName === selectedFile) ?? visible[0] ?? null
 
-  const handleToggle = async (fileName: string, enabled: boolean) => {
+  // Runs a write and says why it failed: the hook's own error is the browse flow's.
+  const attempt = async (call: () => Promise<void>) => {
+    setActionError(null)
+    try {
+      await call()
+    } catch (e: unknown) {
+      setActionError(errMsg(e))
+    }
+  }
+
+  const toggle = async (fileName: string, enabled: boolean) => {
     setTogglingFile(fileName)
-    try {
-      await onSetEnabled(fileName, enabled)
-    } finally {
-      setTogglingFile(null)
-    }
+    await attempt(() => onSetEnabled(fileName, enabled))
+    setTogglingFile(null)
   }
 
-  const handleUninstall = async (fileName: string) => {
-    setUninstallingFile(fileName)
-    try {
-      await onUninstall(fileName)
-    } finally {
-      setUninstallingFile(null)
-      setConfirmUninstall(null)
-    }
+  const remove = async () => {
+    if (!removeMod) return
+    setRemoving(true)
+    await attempt(() => onUninstall(removeMod.fileName))
+    setRemoving(false)
+    setRemoveOpen(false)
   }
 
-  const openPreview = async (mod: InstalledMod) => {
+  const openPreview = async (mod: InstalledMod, tab: PreviewTab) => {
     setPreviewMod(mod)
-    if (mod.source !== 'local' && mod.projectId) {
-      await onSelectProject(mod)
-    }
+    setPreviewTab(tab)
+    setPreviewOpen(true)
+    if (mod.source !== 'local' && mod.projectId) await onSelectProject(mod)
   }
 
   const closePreview = () => {
-    setPreviewMod(null)
+    setPreviewOpen(false)
     onClearProject()
   }
 
+  // One row per mod, saying the most pressing thing about it.
+  const attention: AttentionItem[] = []
+  const seen = new Set<string>()
+  const add = (mod: InstalledMod, note: string, action?: AttentionItem['action']) => {
+    if (seen.has(mod.fileName)) return
+    seen.add(mod.fileName)
+    attention.push({
+      fileName: mod.fileName,
+      name: mod.displayName,
+      iconUrl: mod.iconUrl,
+      note,
+      action,
+    })
+  }
+  for (const { mod, kind: k } of pending) {
+    const undo =
+      k === 'added'
+        ? () => attempt(() => onUninstall(mod.fileName))
+        : k === 'updated'
+          ? undefined
+          : () => toggle(mod.fileName, k === 'disabled')
+    add(mod, NOTES[k], undo && { label: 'Undo', run: () => void undo() })
+  }
+  for (const mod of mods) {
+    const info = updates[mod.fileName]
+    if (info?.updateAvailable) {
+      add(mod, 'Update available', {
+        label: 'Update',
+        run: () => void attempt(() => onChangeVersion(mod.fileName, info.latestVersionId)),
+      })
+    }
+  }
+  for (const mod of mods) {
+    if (!mod.enabled) {
+      add(mod, 'Turned off', { label: 'Turn on', run: () => void toggle(mod.fileName, true) })
+    }
+  }
+  const restartCount = pending.length + removed
+
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* Toolbar */}
-      <div className="border-border-subtle border-b-hairline flex shrink-0 flex-wrap items-center gap-2 px-3 py-2">
-        <span className="text-text-muted text-1xs">⌕</span>
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Filter…"
-          className="text-text-primary min-w-[60px] flex-1 bg-transparent font-mono text-xs outline-none"
-        />
-        {search && (
-          <button onClick={() => setSearch('')} className="text-text-muted text-1xs">
-            ✕
-          </button>
-        )}
-        <div className="flex shrink-0 items-center gap-1.5">
-          <FilterMenu
-            statusFilter={statusFilter}
-            sourceFilter={sourceFilter}
-            onStatusFilter={setStatusFilter}
-            onSourceFilter={setSourceFilter}
+    <>
+      <Panel className="flex-1 py-2">
+        <div className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-3">
+          <h1 className="m-0 text-sm font-semibold">{kind === 'plugins' ? 'Plugins' : 'Mods'}</h1>
+          <span className="text-text-muted mr-2 whitespace-nowrap">
+            {mods.length} {mods.length === 1 ? noun : kind}
+          </span>
+          <TextInput
+            label={`Filter ${kind}`}
+            placeholder="Filter"
+            value={view.search}
+            onChange={(e) => setView({ ...view, search: e.target.value })}
+            className="max-w-86 min-w-24 flex-1"
           />
-          <SortMenu sort={sortKey} onSort={setSortKey} />
-          {/* Column picker */}
-          <div className="border-border-subtle border-hairline flex shrink-0 items-center overflow-hidden rounded">
-            {([1, 2, 3, 4] as const).map((n) => (
-              <button
-                key={n}
-                onClick={() => setNumCols(n)}
-                className={`flex h-6 w-[22px] items-center justify-center font-mono text-xs transition-colors ${
-                  numCols === n ? 'bg-hover text-accent' : 'text-text-faint bg-transparent'
-                } ${n < 4 ? 'border-border-subtle border-r-hairline' : 'border-r-hairline border-transparent'}`}
-                aria-label={`${n} column${n > 1 ? 's' : ''}`}
-              >
-                {n}
-              </button>
-            ))}
+          <OptionMenu
+            label={`Sort: ${SORTS.find((s) => s.value === view.sort)?.label}`}
+            groups={[{ options: SORTS.map((s) => ({ ...s, active: s.value === view.sort })) }]}
+            onPick={(_, v) => setView({ ...view, sort: v as SortKey })}
+          />
+          <OptionMenu
+            label={view.status !== 'all' || view.source !== 'all' ? 'Show · 1' : 'Show'}
+            closeOnPick={false}
+            groups={[
+              {
+                heading: 'Status',
+                options: STATUSES.map((s) => ({ ...s, active: s.value === view.status })),
+              },
+              {
+                heading: 'Source',
+                options: SOURCES.map((s) => ({ ...s, active: s.value === view.source })),
+              },
+            ]}
+            onPick={(g, v) =>
+              setView(
+                g === 0
+                  ? { ...view, status: v as StatusFilter }
+                  : { ...view, source: v as SourceFilter },
+              )
+            }
+          />
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <IconButton onClick={props.onRefresh} label="Refresh">
+              <span className={props.refreshing ? 'opacity-40' : ''}>
+                <Icon icon={RotateCw} />
+              </span>
+            </IconButton>
+            {props.onPack && <Button onClick={props.onPack}>Pack</Button>}
+            {props.onAddFiles && <Button onClick={props.onAddFiles}>Add files</Button>}
+            <Button variant="accent" onClick={props.onFind}>
+              Find {kind}
+            </Button>
           </div>
         </div>
-      </div>
 
-      {/* Server-running hint */}
-      {serverRunning && (
-        <div className="bg-warning/[0.08] text-warning border-border-subtle border-b-hairline shrink-0 px-3 py-1.5 text-xs">
-          Changes take effect after server restart
-        </div>
-      )}
-
-      {/* List */}
-      <div
-        className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto p-2"
-        // eslint-disable-next-line no-restricted-syntax -- gridTemplateColumns is the live user-picked column count
-        style={{ gridTemplateColumns: `repeat(${numCols}, 1fr)` }}
-      >
-        {loading && <div className="text-text-muted px-3 py-4 text-xs">Loading…</div>}
-        {error && <div className="text-danger px-3 py-2 text-xs">{error}</div>}
-        {!loading && filtered.length === 0 && (
-          <div className="text-text-muted px-3 py-4 text-xs">
-            {mods.length === 0
-              ? `No ${kind} found in this server's ${kind}/ directory.`
-              : 'No results match your filter.'}
-          </div>
+        {(props.addError || actionError) && (
+          <p role="alert" className="text-danger m-0 shrink-0 px-3 pb-2">
+            {props.addError ?? actionError}
+          </p>
         )}
 
-        {filtered.map((mod) => {
-          const bareName = mod.fileName.replace(/\.disabled$/, '')
-          const isInstalling = !!installProgress[bareName] || !!installProgress[mod.fileName]
-          const pct = installProgress[bareName] ?? installProgress[mod.fileName] ?? 0
-          const isToggling = togglingFile === mod.fileName
-          const isUninstalling = uninstallingFile === mod.fileName
-          const updateInfo = updates[mod.fileName]
-          const hasUpdate = updateInfo?.updateAvailable
+        <div className="text-text-muted flex shrink-0 items-center gap-3 px-3 py-1">
+          <div className={`grid min-w-0 flex-1 items-center gap-3 ${COLUMNS}`}>
+            <span />
+            <span>Name</span>
+            <span>Version</span>
+            <span className="text-right">Size</span>
+          </div>
+          <span className="w-10 text-right">On</span>
+        </div>
 
-          return (
-            <div
-              key={mod.fileName}
-              className={`bg-surface border-border-subtle group border-hairline flex items-center gap-3 rounded-[10px] p-[10px_12px] transition-colors ${
-                mod.enabled ? 'opacity-100' : 'opacity-55'
-              }`}
-              onMouseEnter={(e) => {
-                const el = e.currentTarget as HTMLElement
-                el.style.background = 'var(--hover-surface)'
-                el.style.borderColor = 'var(--border-hover)'
-              }}
-              onMouseLeave={(e) => {
-                const el = e.currentTarget as HTMLElement
-                el.style.background = 'var(--bg-surface)'
-                el.style.borderColor = 'var(--border-subtle)'
-              }}
-            >
-              {/* Icon */}
-              <div className="h-10 w-10 shrink-0">
-                {mod.iconUrl ? (
-                  <img src={mod.iconUrl} alt="" className="h-10 w-10 rounded object-cover" />
-                ) : (
-                  <div className="bg-border-subtle text-text-faint flex h-full w-full items-center justify-center rounded font-mono text-xs">
-                    &lt;&gt;
-                  </div>
-                )}
-              </div>
-
-              {/* Info */}
-              <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <button
-                    onClick={() => openPreview(mod)}
-                    className="text-text-primary truncate bg-transparent p-0 text-left text-xs font-semibold hover:underline"
-                  >
-                    {mod.displayName}
-                  </button>
-                  {numCols === 1 && mod.versionNumber && (
-                    <span className="text-text-muted text-2xs shrink-0 font-mono text-xs">
-                      v{mod.versionNumber}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          {error && <p className="text-danger m-0 px-3 py-2">{error}</p>}
+          {loading && <p className="text-text-muted m-0 px-3 py-2">Loading…</p>}
+          {!loading && !error && visible.length === 0 && (
+            <p className="text-text-muted m-0 flex flex-1 items-center justify-center">
+              {mods.length === 0
+                ? `No ${kind} found in this server's ${kind}/ directory.`
+                : 'No results match your filter.'}
+            </p>
+          )}
+          {visible.map((mod) => {
+            const pct = installProgress[bareName(mod.fileName)] ?? installProgress[mod.fileName]
+            const isSelected = mod.fileName === selected?.fileName
+            return (
+              <div
+                key={mod.fileName}
+                className={`hover:bg-hover relative flex shrink-0 items-center gap-3 px-3 py-2 ${
+                  isSelected ? 'bg-hover' : ''
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelectedFile(mod.fileName)}
+                  aria-pressed={isSelected}
+                  className={`grid min-w-0 flex-1 cursor-pointer items-center gap-3 bg-transparent p-0 text-left ${COLUMNS} ${
+                    mod.enabled ? '' : 'text-text-muted'
+                  }`}
+                >
+                  <ModIcon url={mod.iconUrl} size={24} />
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="min-w-0 font-medium">
+                      <FadeText>{mod.displayName}</FadeText>
                     </span>
-                  )}
-                  {numCols === 1 && (
-                    <span
-                      className={`text-2xs shrink-0 rounded px-1 text-xs ${
-                        mod.source !== 'local'
-                          ? 'bg-accent/[0.12] text-accent'
-                          : 'text-text-muted bg-white/[0.06]'
-                      }`}
-                    >
-                      {mod.source}
-                    </span>
-                  )}
-                  {mod.clientOnly && <ClientOnlyBadge />}
+                    {updates[mod.fileName]?.updateAvailable && <Tag>Update</Tag>}
+                    {mod.clientOnly && <ClientOnlyBadge />}
+                  </span>
+                  <span className="text-text-muted min-w-0">
+                    <FadeText>{mod.versionNumber}</FadeText>
+                  </span>
+                  <span className="text-text-muted text-right">{fmtBytes(mod.sizeBytes)}</span>
+                </button>
+                <div className="flex w-10 justify-end">
+                  <Toggle
+                    label={mod.displayName}
+                    checked={mod.enabled}
+                    onChange={(v) => toggle(mod.fileName, v)}
+                    disabled={togglingFile === mod.fileName || installing}
+                  />
                 </div>
-                {numCols === 1 && (
-                  <div className="mt-0.5 flex items-center gap-2">
-                    <span className="text-text-faint text-2xs truncate font-mono text-xs">
-                      {mod.fileName}
-                    </span>
-                    <span className="text-text-faint text-2xs shrink-0 text-xs">
-                      {fmtBytes(mod.sizeBytes)}
-                    </span>
-                  </div>
-                )}
-                {isInstalling && (
-                  <div className="bg-border-subtle mt-1 h-1 overflow-hidden rounded-full">
+                {pct !== undefined && (
+                  <div className="bg-active-surface absolute inset-x-3 bottom-0 h-0.5">
                     <div
-                      className="bg-accent h-full rounded-full transition-all"
+                      className="bg-text-secondary h-full"
                       // eslint-disable-next-line no-restricted-syntax -- width is a live install-progress percent
                       style={{ width: `${pct}%` }}
                     />
                   </div>
                 )}
               </div>
+            )
+          })}
+        </div>
+      </Panel>
 
-              {/* Actions */}
-              <div className="flex shrink-0 items-center gap-1.5">
-                {/* Change version button. versionId, not just projectId: a
-                    file identified by its hash as a *secondary* file of a
-                    version (EssentialsX ships its modules that way) knows its
-                    project but is not itself a version, so there is nothing to
-                    switch between. */}
-                {mod.source !== 'local' && mod.projectId && mod.versionId && (
-                  <button
-                    onClick={() => openPreview(mod)}
-                    className="border-border-subtle text-text-muted border-hairline relative flex h-[26px] w-[26px] items-center justify-center rounded bg-transparent text-xs transition-colors"
-                    aria-label={
-                      hasUpdate
-                        ? `Update available: v${updateInfo.latestVersionNumber}`
-                        : 'Change version'
-                    }
-                    onMouseEnter={(e) => {
-                      ;(e.currentTarget as HTMLElement).style.background = 'var(--hover-surface)'
-                    }}
-                    onMouseLeave={(e) => {
-                      ;(e.currentTarget as HTMLElement).style.background = 'transparent'
-                    }}
-                  >
-                    ◎
-                    {hasUpdate && (
-                      <span className="bg-accent border-canvas border-thick absolute top-0.5 right-0.5 h-1.5 w-1.5 rounded-full" />
-                    )}
-                  </button>
-                )}
-
-                {/* Enable/disable toggle */}
-                <Toggle
-                  checked={mod.enabled}
-                  onChange={(v) => handleToggle(mod.fileName, v)}
-                  disabled={isToggling || installing}
-                />
-
-                {/* Delete */}
-                {confirmUninstall === mod.fileName ? (
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => handleUninstall(mod.fileName)}
-                      disabled={isUninstalling}
-                      className={`bg-danger rounded px-2 py-0.5 text-xs text-white ${
-                        isUninstalling ? 'opacity-50' : 'opacity-100'
-                      }`}
-                    >
-                      {isUninstalling ? '…' : 'Confirm'}
-                    </button>
-                    <button
-                      onClick={() => setConfirmUninstall(null)}
-                      className="bg-surface text-text-secondary rounded px-2 py-0.5 text-xs"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => setConfirmUninstall(mod.fileName)}
-                    className="border-border-subtle text-text-muted border-hairline flex h-[26px] w-[26px] items-center justify-center rounded bg-transparent text-xs opacity-0 transition-colors group-hover:opacity-100"
-                    aria-label="Uninstall"
-                    onMouseEnter={(e) => {
-                      ;(e.currentTarget as HTMLElement).style.background =
-                        'color-mix(in srgb, var(--danger) 12%, transparent)'
-                      ;(e.currentTarget as HTMLElement).style.color = 'var(--danger)'
-                    }}
-                    onMouseLeave={(e) => {
-                      ;(e.currentTarget as HTMLElement).style.background = 'transparent'
-                      ;(e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'
-                    }}
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      {/* Preview dialog */}
-      {shownMod && (
-        <ModPreviewDialog
-          open={previewMod !== null}
-          mod={shownMod}
-          updateInfo={updates[shownMod.fileName]}
-          project={selectedProject}
-          projectLoading={projectLoading}
-          versions={versions}
-          versionsLoading={versionsLoading}
-          versionsError={versionsError}
-          installing={installing}
-          installError={installError}
-          onClose={closePreview}
-          onGetVersions={onGetVersions}
-          onGetAllVersions={onGetAllVersions}
-          onResolveDeps={onResolveDeps}
-          onInstall={onInstall}
-          onChangeVersion={onChangeVersion}
-          onOpenInBrowser={() => {
-            onOpenInBrowser(shownMod)
-            closePreview()
+      <div className="flex w-80 shrink-0 flex-col gap-1.5">
+        {attention.length > 0 || restartCount > 0 ? (
+          <AttentionPanel
+            items={attention}
+            busy={togglingFile !== null || installing}
+            restartCount={serverRunning ? restartCount : 0}
+            restarting={lifecycle.busy === 'restart'}
+            restartError={lifecycle.error}
+            onRestart={() => lifecycle.request('restart')}
+            onSelect={(f) => {
+              setView({ search: '', sort: view.sort, status: 'all', source: 'all' })
+              setSelectedFile(f)
+            }}
+          />
+        ) : null}
+        <ModInspector
+          mod={selected}
+          updateInfo={selected ? updates[selected.fileName] : undefined}
+          onAbout={() => selected && openPreview(selected, 'about')}
+          onChangeVersion={() => selected && openPreview(selected, 'versions')}
+          onRemove={() => {
+            setRemoveMod(selected)
+            setRemoveOpen(true)
           }}
         />
+      </div>
+
+      <LifecycleConfirmDialog
+        action={lifecycle.confirmAction}
+        busy={lifecycle.busy !== null}
+        onCancel={() => lifecycle.setConfirmAction(null)}
+        onConfirm={lifecycle.runConfirmed}
+      />
+
+      <Dialog
+        open={removeOpen}
+        onClose={() => setRemoveOpen(false)}
+        title={`Remove ${removeMod?.displayName ?? ''}?`}
+        size="sm"
+      >
+        <p className="text-text-secondary m-0">The file is deleted from this server.</p>
+        <DialogActions>
+          <Button onClick={() => setRemoveOpen(false)}>Cancel</Button>
+          <Button variant="danger" onClick={remove} disabled={removing}>
+            {removing ? 'Removing…' : 'Remove'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {previewMod && (
+        <ModPreviewDialog
+          open={previewOpen}
+          mod={previewMod}
+          initialTab={previewTab}
+          updateInfo={updates[previewMod.fileName]}
+          project={props.selectedProject}
+          projectLoading={props.projectLoading}
+          versions={props.versions}
+          versionsLoading={props.versionsLoading}
+          versionsError={props.versionsError}
+          installing={installing}
+          installError={props.installError}
+          noun={kind}
+          onClose={closePreview}
+          onGetVersions={props.onGetVersions}
+          onGetAllVersions={props.onGetAllVersions}
+          onResolveDeps={props.onResolveDeps}
+          onInstall={props.onInstall}
+          onChangeVersion={onChangeVersion}
+          onOpenInBrowser={() => props.onOpenInBrowser(previewMod)}
+        />
       )}
-    </div>
+    </>
   )
 }

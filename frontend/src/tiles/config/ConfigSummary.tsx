@@ -3,66 +3,77 @@ import { ReadConfigFile, WriteConfigFile } from '../../../wailsjs/go/main/App'
 import { PROPERTIES_SCHEMA } from './form/propertiesSchema'
 import { applyPropertyEdit } from './form/parseProperties'
 import type { FieldType } from './form/inferType'
+import { optionLabel } from './form/optionLabel'
 import { decodeEscapes } from './motd'
 import { MotdPreviewLine } from './MotdLine'
 import { fitItems, useGridFit } from '../../hooks/useGridFit'
-import { IconButton } from '../../components/ui/IconButton'
+import { Button } from '../../components/ui/Button'
+import { FadeText } from '../../components/ui/FadeText'
 import { Icon } from '../../components/ui/Icon'
-import { Tooltip } from '../../components/ui/Tooltip'
+import { IconButton } from '../../components/ui/IconButton'
+import { TextInput } from '../../components/ui/TextInput'
 import { RotateCw } from '../../lib/icons'
+import type { TileShape } from '../../lib/tileShape'
+import { TileMeta } from '../TileWrapper'
+import { useTileShape } from '../TileWrapper/useTileShape'
 
-// Flat list of keys in relevance order — identity first, power-user settings last
+// The settings a glance is for, most useful first: who can join and how, then
+// the world, then the settings an owner reaches for less. The first four are
+// what a strip shows.
 const ORDERED_KEYS: string[] = [
-  // Server identity
-  'motd',
-  'server-port',
   'max-players',
-  // Access
-  'online-mode',
-  'white-list',
-  'enforce-whitelist',
-  'pvp',
-  // Gameplay
   'gamemode',
   'difficulty',
-  'hardcore',
-  'allow-flight',
-  'allow-nether',
-  'enable-command-block',
-  'spawn-animals',
-  'spawn-monsters',
-  'spawn-npcs',
-  'spawn-protection',
-  // World
-  'level-name',
+  'server-port',
   'view-distance',
   'simulation-distance',
-  'level-type',
+  'pvp',
+  'white-list',
+  'online-mode',
+  'allow-flight',
+  'spawn-protection',
+  'hardcore',
+  'level-name',
   'level-seed',
+  'enable-rcon',
   'max-world-size',
-  // Performance
   'max-tick-time',
+  'generate-structures',
+  'spawn-monsters',
+  'enable-command-block',
+  'force-gamemode',
+  'player-idle-timeout',
+  'enforce-secure-profile',
+  'enforce-whitelist',
+  'allow-nether',
+  'spawn-animals',
+  'spawn-npcs',
+  'level-type',
   'network-compression-threshold',
   'rate-limit',
   'pause-when-empty-seconds',
-  // Network & security
-  'player-idle-timeout',
   'prevent-proxy-connections',
-  'enforce-secure-profile',
   'hide-online-players',
   'log-ips',
-  // RCON & Query
-  'enable-rcon',
   'rcon.port',
   'rcon.password',
   'broadcast-rcon-to-ops',
   'enable-query',
   'query.port',
-  // Resource pack
   'resource-pack',
   'require-resource-pack',
   'resource-pack-prompt',
 ]
+
+/** Settings per row, by the width the shape has. */
+const COLUMNS: Record<TileShape, string> = {
+  column: 'grid-cols-1',
+  card: 'grid-cols-2',
+  tall: 'grid-cols-2',
+  strip: 'grid-cols-4',
+  wide: 'grid-cols-4',
+}
+const STRIP_CELLS = 4
 
 interface Props {
   serverId: string
@@ -88,12 +99,8 @@ function displayValue(key: string, rawVal: string, type: FieldType): string {
   if (SECRET_KEYS.has(key) && rawVal) return '••••••'
   // The file's escapes (`minecraft\:normal`, `\u00e9`) are how Java stores the
   // value, not what it is.
-  return decodeEscapes(rawVal).replace(/\\(.)/g, '$1')
-}
-
-function valueColorClass(type: FieldType, rawVal: string): string {
-  if (type === 'boolean') return rawVal === 'true' ? 'text-accent' : 'text-text-muted'
-  return 'text-text-primary'
+  const value = decodeEscapes(rawVal).replace(/\\(.)/g, '$1')
+  return type === 'enum' ? optionLabel(value) : value
 }
 
 interface CellProps {
@@ -114,10 +121,8 @@ interface CellProps {
 }
 
 /**
- * One setting as label over value, so the two read as a pair at any width.
- * The row it replaced set the label at the left edge and the value at the
- * right, which on a wide tile put the whole tile between them. Every cell is
- * one height, which `useGridFit` counts on.
+ * One setting as label over value. Every cell is one height, which
+ * `useGridFit` counts on.
  */
 function PropCell({
   propKey,
@@ -147,25 +152,26 @@ function PropCell({
     }
   }, [editing])
 
-  const isInteractive = type === 'boolean' || (type === 'enum' && options && options.length > 0)
+  const onClick =
+    type === 'boolean' ? onToggle : type === 'enum' && options?.length ? onCycle : undefined
   const disp = displayValue(propKey, rawVal, type)
-  const colorClass = valueColorClass(type, rawVal)
+  const value = disp ? <FadeText>{disp}</FadeText> : <span className="text-text-muted">None</span>
+  const valueClass = `min-w-0 text-left transition-opacity ${saving ? 'opacity-40' : ''}`
 
   return (
-    <li className="flex h-8 min-w-0 flex-col justify-center">
-      <Tooltip text={label}>
-        <span className="text-text-muted text-2xs truncate leading-tight">{label}</span>
-      </Tooltip>
+    <li className="flex h-10 min-w-0 flex-col justify-center">
+      <span className="text-text-muted min-w-0 text-xs">
+        <FadeText>{label}</FadeText>
+      </span>
 
       {editing ? (
-        <input
+        <TextInput
           ref={inputRef}
+          label={label}
           value={editValue}
           onChange={(e) => onEditChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              onEditCommit()
-            }
+            if (e.key === 'Enter') onEditCommit()
             if (e.key === 'Escape') {
               cancelledRef.current = true
               onEditCancel()
@@ -174,19 +180,19 @@ function PropCell({
           onBlur={() => {
             if (!cancelledRef.current) onEditCommit()
           }}
-          className="bg-canvas border-accent text-text-primary w-full min-w-0 rounded border px-1 font-mono text-xs leading-tight outline-none"
+          className="w-full px-1.5! py-0! text-xs"
         />
-      ) : (
-        <span
-          className={`truncate font-mono text-xs leading-tight font-medium transition-opacity ${colorClass} ${
-            saving ? 'opacity-40' : 'opacity-100'
-          } ${isInteractive ? 'cursor-pointer' : 'cursor-default'}`}
-          onClick={
-            type === 'boolean' ? onToggle : type === 'enum' && options?.length ? onCycle : undefined
-          }
-          onDoubleClick={!isInteractive ? onStartEdit : undefined}
+      ) : onClick ? (
+        <button
+          type="button"
+          onClick={onClick}
+          className={`${valueClass} cursor-pointer bg-transparent p-0`}
         >
-          {disp || <span className="text-text-faint">none</span>}
+          {value}
+        </button>
+      ) : (
+        <span className={valueClass} onDoubleClick={onStartEdit}>
+          {value}
         </span>
       )}
     </li>
@@ -194,15 +200,17 @@ function PropCell({
 }
 
 /**
- * The Config tile's canvas face: server.properties at a glance, never scrolled.
+ * The Config tile's face: server.properties at a glance, never scrolled.
  *
  * The MOTD leads, rendered the way a client shows it, and the settings follow
- * as a wrapping grid of cells in `ORDERED_KEYS`' order, identity first. What
- * does not fit gives its last cell to a count of the rest; the maximized
- * editor holds all of them. A switch or a choice still flips with a click and
- * a value still edits on a double-click, as the rows did.
+ * as label-over-value cells in `ORDERED_KEYS`' order. What does not fit gives
+ * its last cell to a count of the rest; the maximized editor holds all of
+ * them. A switch or a choice still flips with a click and a value still edits
+ * on a double-click; each writes the file at once, so a face holds no
+ * unsaved change.
  */
 export function ConfigSummary({ serverId }: Props) {
+  const shape = useTileShape()
   const [rawContent, setRawContent] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -225,9 +233,12 @@ export function ConfigSummary({ serverId }: Props) {
 
   const props = rawContent ? parseRawProps(rawContent) : {}
   // Only show keys that exist in the file (don't pollute with all possible keys)
-  const keys = ORDERED_KEYS.filter((k) => k !== 'motd' && k in props)
+  const keys = ORDERED_KEYS.filter((k) => k in props)
+  const strip = shape === 'strip'
   const [measure, capacity] = useGridFit(keys.length)
-  const { shown, more } = fitItems(keys, capacity)
+  const { shown, more } = strip
+    ? { shown: keys.slice(0, STRIP_CELLS), more: 0 }
+    : fitItems(keys, capacity)
 
   async function commit(key: string, rawStringValue: string) {
     if (!rawContent) return
@@ -246,50 +257,39 @@ export function ConfigSummary({ serverId }: Props) {
 
   if (error) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 px-4">
-        <span className="text-text-faint text-center font-mono text-xs">
-          Could not read server.properties
-        </span>
-        <button
-          onClick={load}
-          className="border-border-subtle text-text-muted text-2xs rounded border px-2 py-0.5 font-mono"
-        >
-          Retry
-        </button>
+      <div className="flex flex-1 flex-col items-start gap-2">
+        <span className="text-text-muted">Could not read server.properties</span>
+        <Button onClick={load}>Retry</Button>
       </div>
     )
   }
 
-  if (!rawContent) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <span className="text-text-faint font-mono text-xs">Loading…</span>
-      </div>
-    )
-  }
+  if (!rawContent) return <span className="text-text-muted">Loading…</span>
 
   // The first line only: the second is the server list's, and one line is
   // what a glance has room for.
   const motd = (props.motd ?? '').split('\\n')[0]
 
   return (
-    <div className="flex h-full flex-col gap-2 overflow-hidden px-3 py-2">
+    <>
+      {saving && <TileMeta>Saving…</TileMeta>}
       <div className="flex shrink-0 items-center gap-2">
-        <span
-          className="min-w-0 flex-1 truncate font-mono text-sm"
-          aria-label={decodeEscapes(motd).replace(/§./g, '')}
-        >
-          <MotdPreviewLine raw={motd} placeholder="A Minecraft Server" />
+        <span className="min-w-0 flex-1" aria-label={decodeEscapes(motd).replace(/§./g, '')}>
+          <FadeText>
+            <MotdPreviewLine raw={motd} placeholder="A Minecraft Server" />
+          </FadeText>
         </span>
-        <IconButton onClick={load} label="Reload from disk">
-          <Icon icon={RotateCw} size="sm" />
-        </IconButton>
+        {shape !== 'strip' && shape !== 'column' && (
+          <IconButton onClick={load} label="Reload from disk" className="-my-1">
+            <Icon icon={RotateCw} size="sm" />
+          </IconButton>
+        )}
       </div>
 
       <ul
-        ref={measure}
+        ref={strip ? undefined : measure}
         aria-label="Server properties"
-        className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] content-start gap-x-4 gap-y-2 overflow-hidden"
+        className={`m-0 grid min-h-0 flex-1 list-none content-start gap-x-6 gap-y-1 overflow-hidden p-0 ${COLUMNS[shape]}`}
       >
         {shown.map((key) => {
           const schema = PROPERTIES_SCHEMA[key]
@@ -327,10 +327,8 @@ export function ConfigSummary({ serverId }: Props) {
             />
           )
         })}
-        {more > 0 && (
-          <li className="text-text-muted flex h-8 items-center font-mono text-xs">+{more} more</li>
-        )}
+        {more > 0 && <li className="text-text-muted flex h-10 items-center">{more} more</li>}
       </ul>
-    </div>
+    </>
   )
 }

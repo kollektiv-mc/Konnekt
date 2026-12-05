@@ -8,6 +8,8 @@ import { QuickAddMenu } from './QuickAddMenu'
 export interface QuickAddRequest {
   screen: { x: number; y: number }
   flow: { x: number; y: number }
+  /** Show the search field at once: a right-click or Tab, where typing is the point. */
+  search?: boolean
 }
 
 interface Props {
@@ -34,7 +36,7 @@ interface Props {
  */
 export function QuickAddHost({ request, blockDefs, onPick, onClose, trigger }: Props) {
   const shown = useRetained(request)
-  const presence = usePresence(request !== null, 'menu')
+  const presence = usePresence(request !== null)
   const [seen, setSeen] = useState(request)
   const [opening, setOpening] = useState(0)
   if (request !== seen) {
@@ -48,6 +50,7 @@ export function QuickAddHost({ request, blockDefs, onPick, onClose, trigger }: P
       key={opening}
       blockDefs={blockDefs}
       screenPos={shown.screen}
+      search={shown.search}
       leaving={presence.leaving}
       trigger={trigger}
       onPick={(def) => {

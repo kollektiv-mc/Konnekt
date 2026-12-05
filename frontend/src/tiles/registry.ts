@@ -26,33 +26,30 @@ import { NotificationsTile } from './notifications'
 
 export const TILE_REGISTRY: TileDefinition[] = [
   {
-    id: 'console',
-    label: 'Console',
-    icon: SquareChevronRight,
-    maximizable: true,
-    layouts: true,
-    component: ConsoleTile,
-  },
-  {
     // `id` stays 'stats' deliberately, though the tile is now Overview. It is
     // persisted verbatim in active_tiles.json, layout_presets.json and
     // active_layout.json (app.go), and in the latter two it lives *inside* the
-    // serialized react-grid-layout string — so renaming it means a read-time
+    // serialized layout string — so renaming it means a read-time
     // rewrite that has to live forever, in exchange for a string no user ever
     // sees. The tile's name is `label`. See lib/constants.ts's ALL_TILE_IDS.
     id: 'stats',
     label: 'Overview',
     icon: LayoutDashboard,
     maximizable: true,
-    layouts: true,
     component: OverviewTile,
+  },
+  {
+    id: 'console',
+    label: 'Console',
+    icon: SquareChevronRight,
+    maximizable: true,
+    component: ConsoleTile,
   },
   {
     id: 'players',
     label: 'Players',
     icon: UsersRound,
     maximizable: true,
-    layouts: true,
     component: PlayersTile,
   },
   {
@@ -67,7 +64,6 @@ export const TILE_REGISTRY: TileDefinition[] = [
     label: 'Performance',
     icon: Gauge,
     maximizable: true,
-    layouts: true,
     component: PerformanceTile,
   },
   {
@@ -75,7 +71,6 @@ export const TILE_REGISTRY: TileDefinition[] = [
     label: 'Scheduler',
     icon: Workflow,
     maximizable: true,
-    layouts: true,
     component: SchedulerTile,
   },
   {
@@ -83,7 +78,6 @@ export const TILE_REGISTRY: TileDefinition[] = [
     label: 'Worlds',
     icon: Earth,
     maximizable: true,
-    layouts: true,
     component: WorldsTile,
   },
   {
@@ -91,7 +85,6 @@ export const TILE_REGISTRY: TileDefinition[] = [
     label: 'Backups',
     icon: Database,
     maximizable: true,
-    layouts: true,
     component: BackupsTile,
   },
   {
@@ -110,10 +103,9 @@ export const TILE_REGISTRY: TileDefinition[] = [
   },
   {
     id: 'mods',
-    label: 'Plugins',
+    label: 'Mods',
     icon: Blocks,
     maximizable: true,
-    layouts: true,
     component: ModsTile,
   },
 ]

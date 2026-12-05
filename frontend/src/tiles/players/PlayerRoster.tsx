@@ -1,118 +1,160 @@
 import { useState } from 'react'
 import type { Player } from '../../types'
+import { useServerStore } from '../../stores/useServerStore'
+import { FadeText } from '../../components/ui/FadeText'
+import { Inspector } from '../../components/ui/Inspector'
+import { Page, Panel } from '../../components/ui/Panel'
 import { Segmented } from '../../components/ui/Segmented'
+import { TextInput } from '../../components/ui/TextInput'
+import { relativeMs } from '../../lib/format'
+import { PlayerAvatar } from './PlayerAvatar'
+import { PlayerDetail } from './PlayerDetail'
 
 interface Props {
   players: Player[]
-  /** False once a roster fetch has failed — see usePlayers. */
+  /** False once a roster fetch has failed, see usePlayers. */
   reachable: boolean
-  onSelectPlayer: (player: Player) => void
+  serverId: string
+  onMutated: () => void
 }
 
 type SortKey = 'name' | 'opLevel'
+type ListKey = 'online' | 'whitelist' | 'banned'
 
-// Two fixed options with no free text, which is exactly what Segmented is for.
-// It replaced a native <select> whose popup webkit2gtk drew with the GTK theme,
-// opening a white list over a dark roster on Linux (#165). Unlike the scheduler
-// panel's fields (#160) this one never needed a combobox.
-const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: 'name', label: 'Name' },
-  { value: 'opLevel', label: 'OP level' },
+// shortcut: the roster the backend returns holds the players on the server
+// now, so Whitelist and Banned list the flagged ones among them. A list of
+// everyone in whitelist.json or banned-players.json needs a Go method, when
+// the owner asks for it.
+const LISTS: { value: ListKey; label: string; empty: string; has: (p: Player) => boolean }[] = [
+  { value: 'online', label: 'Online', empty: 'No players online', has: (p) => p.online },
+  {
+    value: 'whitelist',
+    label: 'Whitelist',
+    empty: 'No whitelisted players',
+    has: (p) => p.whitelisted,
+  },
+  { value: 'banned', label: 'Banned', empty: 'No banned players', has: (p) => p.banned },
 ]
 
-function AvatarHead({ player }: { player: Player }) {
-  const [failed, setFailed] = useState(false)
-  const key = player.uuid || player.name
-  if (failed) {
-    return (
-      <div className="bg-elevated text-text-muted text-2xs flex h-6 w-6 shrink-0 items-center justify-center rounded-sm font-mono">
-        {player.name[0]?.toUpperCase()}
-      </div>
-    )
-  }
+const LIST_OPTIONS = LISTS.map(({ value, label }) => ({ value, label }))
+
+const COLUMNS = 'grid-cols-[28px_minmax(0,1fr)_120px_80px_170px]'
+
+function statusOf(p: Player): string {
+  if (p.online) return 'Online'
+  return p.lastOnline ? `Last seen ${relativeMs(p.lastOnline)}` : 'Offline'
+}
+
+function SortHead({
+  label,
+  active,
+  onClick,
+}: {
+  label: string
+  active: boolean
+  onClick: () => void
+}) {
   return (
-    <img
-      src={`https://mc-heads.net/avatar/${key}/24`}
-      alt={player.name}
-      width={24}
-      height={24}
-      className="shrink-0 rounded-sm"
-      onError={() => setFailed(true)}
-    />
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`duration-fast cursor-pointer bg-transparent p-0 text-left transition-colors ${
+        active ? 'text-text-secondary' : 'text-text-muted hover:text-text-secondary'
+      }`}
+    >
+      {label}
+    </button>
   )
 }
 
-export function PlayerRoster({ players, reachable, onSelectPlayer }: Props) {
+/** The roster and the inspector of the selected player: the maximized Players page. */
+export function PlayerRoster({ players, reachable, serverId, onMutated }: Props) {
+  const [list, setList] = useState<ListKey>('online')
   const [search, setSearch] = useState('')
   const [sortBy, setSortBy] = useState<SortKey>('name')
+  const [selectedName, setSelectedName] = useState<string | null>(null)
+  const maxPlayers = useServerStore((s) => s.status.maxPlayers)
 
-  const filtered = players
-    .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
+  const current = LISTS.find((l) => l.value === list) ?? LISTS[0]
+  const visible = players
+    .filter((p) => current.has(p) && p.name.toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) => {
-      if (sortBy === 'opLevel') return b.opLevel - a.opLevel
+      if (sortBy === 'opLevel') return b.opLevel - a.opLevel || a.name.localeCompare(b.name)
       return a.name.localeCompare(b.name)
     })
+  const selected = visible.find((p) => p.name === selectedName) ?? visible[0] ?? null
+
+  const empty = search ? 'No matches' : reachable ? current.empty : 'Server unreachable'
 
   return (
-    <div className="flex h-full flex-col">
-      {/* toolbar */}
-      <div className="border-border-subtle border-b-hairline flex shrink-0 gap-2 px-3 py-2">
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search…"
-          className="bg-elevated border-border-subtle text-text-primary border-hairline flex-1 rounded px-2 py-1 font-mono text-xs transition-colors outline-none"
-        />
-        <Segmented options={SORT_OPTIONS} value={sortBy} onChange={setSortBy} compact />
-      </div>
+    <Page>
+      <Panel className="flex-1 py-2">
+        <div className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-3">
+          <h1 className="m-0 text-sm font-semibold">Players</h1>
+          <span className="text-text-muted mr-2">
+            {players.filter((p) => p.online).length} of {maxPlayers} online
+          </span>
+          <Segmented options={LIST_OPTIONS} value={list} onChange={setList} label="Players" />
+          <TextInput
+            label="Search players"
+            placeholder="Search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="ml-auto w-66"
+          />
+        </div>
 
-      {/* list */}
-      <div className="flex-1 overflow-y-auto">
-        {filtered.length === 0 ? (
-          <div className="text-text-faint flex h-full items-center justify-center font-mono text-xs">
-            {search ? 'No matches' : reachable ? 'No players online' : 'Server unreachable'}
-          </div>
+        <div className={`text-text-muted grid shrink-0 items-center gap-3 px-3 py-1 ${COLUMNS}`}>
+          <span />
+          <SortHead label="Name" active={sortBy === 'name'} onClick={() => setSortBy('name')} />
+          <span>Group</span>
+          <SortHead
+            label="OP level"
+            active={sortBy === 'opLevel'}
+            onClick={() => setSortBy('opLevel')}
+          />
+          <span>Status</span>
+        </div>
+
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          {visible.length === 0 ? (
+            <p className="text-text-muted m-0 flex flex-1 items-center justify-center">{empty}</p>
+          ) : (
+            visible.map((p) => (
+              <button
+                key={p.name}
+                type="button"
+                onClick={() => setSelectedName(p.name)}
+                aria-pressed={p === selected}
+                className={`hover:bg-hover grid shrink-0 cursor-pointer items-center gap-3 p-3 text-left ${COLUMNS} ${
+                  p === selected ? 'bg-hover' : ''
+                }`}
+              >
+                <PlayerAvatar player={p} size={28} />
+                <span className="font-medium">
+                  <FadeText>{p.name}</FadeText>
+                </span>
+                <span className="text-text-secondary min-w-0">
+                  <FadeText>{p.primaryGroup}</FadeText>
+                </span>
+                <span className="text-text-secondary">{p.opLevel}</span>
+                <span className={p.banned ? 'text-danger' : 'text-text-secondary'}>
+                  {p.banned ? 'Banned' : statusOf(p)}
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+      </Panel>
+
+      <Inspector>
+        {selected ? (
+          <PlayerDetail player={selected} serverId={serverId} onMutated={onMutated} />
         ) : (
-          filtered.map((p) => (
-            <button
-              key={p.name}
-              onClick={() => onSelectPlayer(p)}
-              className="border-border-subtle border-b-hairline flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-white/5"
-            >
-              <AvatarHead player={p} />
-              <span className="text-text-secondary flex-1 truncate font-mono text-xs">
-                {p.name}
-              </span>
-              <div className="flex shrink-0 items-center gap-1">
-                {p.opLevel > 0 && (
-                  <span className="text-2xs rounded border border-yellow-400/30 px-1.5 py-0.5 font-mono text-yellow-400/70">
-                    OP{p.opLevel}
-                  </span>
-                )}
-                {p.banned && (
-                  <span className="text-2xs rounded border border-red-400/30 px-1.5 py-0.5 font-mono text-red-400/70">
-                    BAN
-                  </span>
-                )}
-                {p.whitelisted && (
-                  <span className="text-2xs rounded border border-blue-400/30 px-1.5 py-0.5 font-mono text-blue-400/70">
-                    WL
-                  </span>
-                )}
-                <div
-                  className={`ml-1 h-1.5 w-1.5 rounded-full ${p.online ? 'bg-accent' : 'bg-text-faint'}`}
-                />
-              </div>
-            </button>
-          ))
+          <p className="text-text-muted m-0">No player selected</p>
         )}
-      </div>
-
-      {/* footer */}
-      <div className="border-border-subtle text-text-faint border-t-hairline text-2xs shrink-0 px-3 py-1.5 font-mono">
-        {players.length} online
-      </div>
-    </div>
+      </Inspector>
+    </Page>
   )
 }

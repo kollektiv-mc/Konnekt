@@ -3,11 +3,14 @@ import { render, screen, cleanup } from '@testing-library/react'
 import * as App from '../../../wailsjs/go/main/App'
 import { PerformanceTile } from '.'
 import { PerformanceSummary } from './PerformanceSummary'
+import { TileShapeContext } from '../TileWrapper/useTileShape'
+import type { TileShape } from '../../lib/tileShape'
 
-// #285: both faces mounted their lazy chart only once `GetStatsHistory` had
+// #285: the page mounted its lazy chart only once `GetStatsHistory` had
 // resolved with a series to draw, so recharts' first render landed wherever
-// that round trip did. They now mount it on tile mount with whatever series
-// there is, empty included, and lay the empty-state copy over it.
+// that round trip did. It now mounts the charts on page mount with whatever
+// series there is, empty included, and the top row says why they are empty.
+// The faces draw plain SVG and never load the chunk.
 //
 // `./charts` is stubbed because jsdom has no layout: recharts' responsive
 // container measures zero and renders nothing, so asserting on its SVG would
@@ -16,16 +19,13 @@ import { PerformanceSummary } from './PerformanceSummary'
 vi.mock('../../../wailsjs/go/main/App')
 vi.mock('../../../wailsjs/runtime/runtime')
 vi.mock('./charts', () => ({
-  SparkChart: ({ data }: { data: unknown[] }) => (
-    <div data-testid="spark" data-points={data.length} />
-  ),
-  HistoryChart: ({ data }: { data: unknown[] }) => (
-    <div data-testid="history" data-points={data.length} />
+  MetricChart: ({ data }: { data: unknown[] }) => (
+    <div data-testid="chart" data-points={data.length} />
   ),
 }))
 
 beforeEach(() => {
-  // The history IPC never resolves: the chart has to be there without it.
+  // The history IPC never resolves: the charts have to be there without it.
   vi.mocked(App.GetStatsHistory).mockReturnValue(new Promise(() => {}))
 })
 
@@ -34,42 +34,45 @@ afterEach(() => {
   vi.resetAllMocks()
 })
 
+const at = (i: number) => ({
+  timestamp: 1_700_000_000_000 + i * 10_000,
+  tps: 20,
+  ramUsedMB: 1024,
+  ramTotalMB: 4096,
+  cpuPercent: 10,
+  players: 0,
+})
+
+function face(shape: TileShape, history = [at(0), at(1), at(2)]) {
+  return render(
+    <TileShapeContext.Provider value={shape}>
+      <PerformanceSummary history={history} />
+    </TileShapeContext.Provider>,
+  )
+}
+
 describe('Performance chart mount', () => {
-  it('mounts the spark chart on an empty series, under the waiting copy', async () => {
-    render(<PerformanceSummary history={[]} />)
-
-    const chart = await screen.findByTestId('spark')
-    expect(chart.getAttribute('data-points')).toBe('0')
-    expect(screen.getByText('waiting for data…')).toBeTruthy()
-  })
-
-  it('mounts the spark chart while the tile is still waiting on the history IPC', async () => {
-    render(<PerformanceTile serverId="srv1" />)
-
-    expect(await screen.findByTestId('spark')).toBeTruthy()
-    expect(screen.getByText('waiting for data…')).toBeTruthy()
-  })
-
-  it('mounts the history chart on an empty series, under the existing copy', async () => {
+  it('mounts all four page charts on an empty series, under the notice', async () => {
     render(<PerformanceTile serverId="srv1" maximized />)
 
-    const chart = await screen.findByTestId('history')
-    expect(chart.getAttribute('data-points')).toBe('0')
-    expect(screen.getByText('No data yet — start the server to begin recording')).toBeTruthy()
+    const charts = await screen.findAllByTestId('chart')
+    expect(charts).toHaveLength(4)
+    expect(charts[0].getAttribute('data-points')).toBe('0')
+    expect(screen.getByText('Start the server to record data')).toBeTruthy()
   })
 
-  it('drops the waiting copy once there is a series to draw', async () => {
-    const at = (i: number) => ({
-      timestamp: 1_700_000_000_000 + i * 10_000,
-      tps: 20,
-      ramUsedMB: 1024,
-      ramTotalMB: 4096,
-      cpuPercent: 10,
-      players: 0,
-    })
-    render(<PerformanceSummary history={[at(0), at(1), at(2)]} />)
+  it('says there is nothing to draw on a face with no samples', () => {
+    face('card', [])
 
-    expect((await screen.findByTestId('spark')).getAttribute('data-points')).toBe('3')
-    expect(screen.queryByText('waiting for data…')).toBeNull()
+    expect(screen.getByText('No data yet')).toBeTruthy()
+    expect(screen.queryByTestId('chart')).toBeNull()
+  })
+
+  it('draws the face from plain SVG, without the chart chunk', () => {
+    const { container } = face('card')
+
+    expect(container.querySelectorAll('polyline')).toHaveLength(2)
+    expect(screen.queryByTestId('chart')).toBeNull()
+    expect(screen.queryByText('No data yet')).toBeNull()
   })
 })

@@ -25,7 +25,7 @@ type IncomingLineEvent = IncomingLine & { serverID?: string }
  * emits faster than React can paint.
  *
  * **One console, one server.** Konnekt runs one server at a time today, but the
- * sidebar selection can point somewhere else while a server is still up, and
+ * selected server tab can point somewhere else while a server is still up, and
  * that server goes on emitting. Those lines used to land in the console under
  * the selected server's name, and a switch never cleared what was already
  * there, so the pane could hold two servers' output spliced together with

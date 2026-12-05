@@ -24,7 +24,7 @@ describe('ActiveProcesses', () => {
   })
 
   // The backend's guards are per-service and nothing coordinates across them, so
-  // work of different kinds genuinely overlaps. The sidebar has to show that.
+  // work of different kinds genuinely overlaps. The top bar has to show that.
   it('stacks concurrent jobs', () => {
     const { start } = useProcessesStore.getState()
     start('srv1', 'Backing up world…', { view: { kind: 'tile', tileId: 'backups' } })
@@ -68,7 +68,7 @@ describe('ActiveProcesses', () => {
     useProcessesStore.getState().start(id, label, { view: { kind: 'tile', tileId } })
     render(<ActiveProcesses />)
 
-    fireEvent.click(screen.getByRole('button', { name: label }))
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(label) }))
 
     expect(useUiStore.getState().maximizeRequest).toEqual({ id: tileId, rect: null })
   })
@@ -101,14 +101,23 @@ describe('ActiveProcesses', () => {
     expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull()
   })
 
-  it('shows a pulse for indeterminate work and a percentage otherwise', () => {
+  it('shows a percentage only for work that reports progress', () => {
     const { start, updateProgress } = useProcessesStore.getState()
     start('a', 'Installing server…', { indeterminate: true })
     start('b', 'Backing up world…')
     updateProgress('b', 42)
     render(<ActiveProcesses />)
 
-    expect(screen.getByText('…')).toBeTruthy()
     expect(screen.getByText('42%')).toBeTruthy()
+    expect(screen.queryAllByText(/%$/)).toHaveLength(1)
+  })
+
+  it('says Failed in the danger colour on a failure', () => {
+    const { start, finish } = useProcessesStore.getState()
+    start('p1', 'Backing up world…')
+    finish('p1', 'failed')
+    render(<ActiveProcesses />)
+
+    expect(screen.getByText('Failed').className).toContain('text-danger')
   })
 })

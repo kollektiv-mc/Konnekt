@@ -24,6 +24,7 @@ afterEach(() => {
 
 beforeEach(() => {
   clearClipboard()
+  vi.mocked(App.GetScheduleRunHistory).mockResolvedValue([])
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -79,6 +80,8 @@ function renderEditor(onSave = vi.fn(async (g: models.Graph) => g)) {
 
 const flowNodes = (c: HTMLElement) => c.querySelectorAll('.react-flow__node')
 const selectedNodes = (c: HTMLElement) => c.querySelectorAll('.react-flow__node.selected')
+// The quick-add list's own rows; the crate beside the canvas says "Actions".
+const quickAddRow = () => screen.queryByText('Action')
 const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement
 
 async function loaded(container: HTMLElement) {
@@ -90,11 +93,11 @@ describe('the toolbar menus drive the editor', () => {
     const { container } = renderEditor()
     await loaded(container)
 
-    fireEvent.click(button('edit'))
+    fireEvent.click(button('Edit'))
     fireEvent.click(button(/^Select all/))
     await waitFor(() => expect(selectedNodes(container)).toHaveLength(2))
 
-    fireEvent.click(button('edit'))
+    fireEvent.click(button('Edit'))
     fireEvent.click(button(/^Delete 2/))
     await waitFor(() => expect(flowNodes(container)).toHaveLength(0))
   })
@@ -105,13 +108,13 @@ describe('the toolbar menus drive the editor', () => {
     fireEvent.click(flowNodes(container)[0])
     await waitFor(() => expect(flowNodes(container)[0].classList).toContain('selected'))
 
-    fireEvent.click(button('edit'))
+    fireEvent.click(button('Edit'))
     fireEvent.click(button(/^Copy/))
-    fireEvent.click(button('edit'))
+    fireEvent.click(button('Edit'))
     fireEvent.click(button(/^Paste/))
     await waitFor(() => expect(flowNodes(container)).toHaveLength(3))
 
-    fireEvent.click(button('edit'))
+    fireEvent.click(button('Edit'))
     fireEvent.click(button(/^Undo/))
     await waitFor(() => expect(flowNodes(container)).toHaveLength(2))
   })
@@ -120,7 +123,7 @@ describe('the toolbar menus drive the editor', () => {
     const { container } = renderEditor()
     await loaded(container)
 
-    fireEvent.click(button('edit'))
+    fireEvent.click(button('Edit'))
     fireEvent.click(button(/^Select by name/))
     const input = screen.getByRole('textbox', { name: 'Select by name' })
     fireEvent.change(input, { target: { value: 'comm' } })
@@ -134,7 +137,7 @@ describe('the toolbar menus drive the editor', () => {
     const { container } = renderEditor()
     await loaded(container)
 
-    fireEvent.click(button('view'))
+    fireEvent.click(button('View'))
     const row = screen.getByRole('switch', { name: 'Curved connectors' })
     expect(row.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(row)
@@ -149,7 +152,7 @@ describe('the toolbar menus drive the editor', () => {
     ).toBe('false')
     // A view preference is not an edit: no unsaved dot, nothing to undo.
     expect(screen.queryByLabelText('Unsaved changes')).toBeNull()
-    fireEvent.click(button('edit'))
+    fireEvent.click(button('Edit'))
     expect(button(/^Undo/).disabled).toBe(true)
     useSettingsStore.setState({ settings: before })
   })
@@ -159,7 +162,7 @@ describe('the toolbar menus drive the editor', () => {
     const { container } = renderEditor()
     await loaded(container)
 
-    fireEvent.click(button('view'))
+    fireEvent.click(button('View'))
     const row = screen.getByRole('switch', { name: 'Snap to grid' })
     expect(row.getAttribute('aria-checked')).toBe('false')
     fireEvent.click(row)
@@ -180,89 +183,91 @@ describe('the toolbar menus drive the editor', () => {
     const { container } = renderEditor()
     await loaded(container)
 
-    expect(screen.queryByPlaceholderText('search blocks…')).toBeNull()
-    fireEvent.click(button('add'))
-    expect(screen.getByPlaceholderText('search blocks…')).toBeTruthy()
+    expect(quickAddRow()).toBeNull()
+    fireEvent.click(button('Add'))
+    expect(quickAddRow()).toBeTruthy()
   })
 
   it('closes the quick-add list on a second press of add', async () => {
     const { container } = renderEditor()
     await loaded(container)
 
-    fireEvent.click(button('add'))
-    expect(screen.getByPlaceholderText('search blocks…')).toBeTruthy()
+    fireEvent.click(button('Add'))
+    expect(quickAddRow()).toBeTruthy()
     // The press on the button is not a press outside, so the click toggles the
     // list shut rather than the press closing it and the click reopening it.
-    fireEvent.pointerDown(button('add'))
-    fireEvent.click(button('add'))
-    await waitFor(() => expect(screen.queryByPlaceholderText('search blocks…')).toBeNull())
+    fireEvent.pointerDown(button('Add'))
+    fireEvent.click(button('Add'))
+    await waitFor(() => expect(quickAddRow()).toBeNull())
   })
 
   it('opens edit in one click with the quick-add list open', async () => {
     const { container } = renderEditor()
     await loaded(container)
 
-    fireEvent.click(button('add'))
-    expect(screen.getByPlaceholderText('search blocks…')).toBeTruthy()
+    fireEvent.click(button('Add'))
+    expect(quickAddRow()).toBeTruthy()
     // A press is a pointerdown and a click: the first closes the list, and it is
     // not a backdrop, so the click lands on the button.
-    fireEvent.pointerDown(button('edit'))
-    fireEvent.click(button('edit'))
+    fireEvent.pointerDown(button('Edit'))
+    fireEvent.click(button('Edit'))
     expect(button(/^Undo/)).toBeTruthy()
-    await waitFor(() => expect(screen.queryByPlaceholderText('search blocks…')).toBeNull())
+    await waitFor(() => expect(quickAddRow()).toBeNull())
   })
 
   it('closes the quick-add list on a press on the canvas, and lets it through', async () => {
     const { container } = renderEditor()
     await loaded(container)
 
-    fireEvent.click(button('add'))
+    fireEvent.click(button('Add'))
     const pane = container.querySelector('.react-flow__pane') as HTMLElement
     const reached = vi.fn()
     pane.addEventListener('pointerdown', reached)
     fireEvent.pointerDown(pane)
     expect(reached).toHaveBeenCalledOnce()
-    await waitFor(() => expect(screen.queryByPlaceholderText('search blocks…')).toBeNull())
+    await waitFor(() => expect(quickAddRow()).toBeNull())
   })
 
   it('keeps the quick-add list drawn but out of reach while it fades', async () => {
     const { container } = renderEditor()
     await loaded(container)
 
-    fireEvent.click(button('add'))
-    const field = screen.getByPlaceholderText('search blocks…')
-    const panel = field.closest('.fixed') as HTMLElement
+    fireEvent.click(button('Add'))
+    const panel = quickAddRow()?.closest('.fixed') as HTMLElement
     expect(panel.className).toContain('menu-in')
 
     const onWindow = vi.fn()
     window.addEventListener('keydown', onWindow)
-    fireEvent.keyDown(field, { key: 'Escape' })
+    fireEvent.keyDown(window, { key: 'Escape' })
     window.removeEventListener('keydown', onWindow)
     // One Escape closes the list and does not go on to close the maximized tile.
     expect(onWindow).not.toHaveBeenCalled()
     expect(panel.className).toContain('menu-out')
     expect(panel.className).toContain('pointer-events-none')
-    await waitFor(() => expect(screen.queryByPlaceholderText('search blocks…')).toBeNull())
+    await waitFor(() => expect(quickAddRow()).toBeNull())
   })
 
   it('starts each quick-add opening from a clean search', async () => {
     const { container } = renderEditor()
     await loaded(container)
 
-    fireEvent.click(button('add'))
-    fireEvent.change(screen.getByPlaceholderText('search blocks…'), { target: { value: 'zzz' } })
+    fireEvent.click(button('Add'))
+    // Typing brings the search field up.
+    fireEvent.keyDown(window, { key: 'z' })
+    expect((screen.getByLabelText('Search blocks') as HTMLInputElement).value).toBe('z')
     fireEvent.keyDown(window, { key: 'Escape' })
     // Reopened mid-fade: not the same menu with the old query in it.
-    fireEvent.click(button('add'))
-    expect((screen.getByPlaceholderText('search blocks…') as HTMLInputElement).value).toBe('')
+    fireEvent.click(button('Add'))
+    expect(screen.queryByLabelText('Search blocks')).toBeNull()
+    expect(quickAddRow()).toBeTruthy()
   })
 
   it('adds the picked block to the canvas', async () => {
     const { container } = renderEditor()
     await loaded(container)
 
-    fireEvent.click(button('add'))
-    fireEvent.change(screen.getByPlaceholderText('search blocks…'), { target: { value: 'comm' } })
+    fireEvent.click(button('Add'))
+    for (const key of 'comm') fireEvent.keyDown(window, { key })
     // Enter takes the highlighted result, the first match.
     fireEvent.keyDown(window, { key: 'Enter' })
     await waitFor(() => expect(flowNodes(container)).toHaveLength(3))

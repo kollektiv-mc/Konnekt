@@ -3,6 +3,7 @@ import { GetServerSummary } from '../../../wailsjs/go/main/App'
 import { LOADER_LABELS } from '../../lib/loaders'
 import type { ServerConfig, ServerSummary } from '../../types'
 import { readOr } from '../../lib/ipc'
+import { Field, Fields } from '../ui/Inspector'
 
 /**
  * How the reported loader build was arrived at. A build read out of run.sh is
@@ -16,15 +17,6 @@ const SOURCE_NOTES: Record<string, string> = {
   config: 'last known, install not readable',
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="border-border-subtle border-b-hairline flex items-baseline justify-between gap-4 py-2">
-      <span className="text-text-faint text-2xs shrink-0 tracking-wider uppercase">{label}</span>
-      <span className="text-text-secondary min-w-0 truncate font-mono text-xs">{children}</span>
-    </div>
-  )
-}
-
 interface Props {
   config: ServerConfig
   /** Bumped by the manager after a save, to re-read the summary from disk. */
@@ -32,7 +24,7 @@ interface Props {
 }
 
 /**
- * The identity panel: what this server actually is, read from the install
+ * What this server actually is, read from the install
  * directory rather than from the stored config where the two can disagree.
  */
 export function ServerDetail({ config, refreshKey = 0 }: Props) {
@@ -67,33 +59,38 @@ export function ServerDetail({ config, refreshKey = 0 }: Props) {
   const loaderVersion = summary?.loaderVersion || config.loaderVersion
   const sourceNote = summary?.loaderSource ? SOURCE_NOTES[summary.loaderSource] : undefined
 
-  return (
-    <div className="flex flex-col">
-      <div className="flex items-center gap-2 pb-2">
-        <span
-          className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-            summary?.running ? 'bg-accent' : 'bg-text-faint'
-          }`}
-        />
-        <span className={`text-2xs ${summary?.running ? 'text-accent' : 'text-text-muted'}`}>
-          {loading ? 'Reading install…' : summary?.running ? 'Running' : 'Stopped'}
-        </span>
-      </div>
+  const path = summary?.workingDir || config.workingDir || '—'
+  const launch = summary?.launchFile || '—'
 
+  return (
+    <Fields>
+      <Field label="Status">
+        {loading ? (
+          'Reading install…'
+        ) : summary?.running ? (
+          <span className="text-accent">Running</span>
+        ) : (
+          'Stopped'
+        )}
+      </Field>
       <Field label="Minecraft">{mcVersion || '—'}</Field>
       <Field label="Loader">{LOADER_LABELS[loader] ?? (loader || 'Unknown')}</Field>
       <Field label="Build">
         {loaderVersion ? (
           <>
             {loaderVersion}
-            {sourceNote && <span className="text-text-faint"> · {sourceNote}</span>}
+            {sourceNote && <span className="text-text-muted"> · {sourceNote}</span>}
           </>
         ) : (
           '—'
         )}
       </Field>
-      <Field label="Launch">{summary?.launchFile || '—'}</Field>
-      <Field label="Path">{summary?.workingDir || config.workingDir || '—'}</Field>
-    </div>
+      <Field label="Launch" copy={launch}>
+        {launch}
+      </Field>
+      <Field label="Path" copy={path}>
+        {path}
+      </Field>
+    </Fields>
   )
 }

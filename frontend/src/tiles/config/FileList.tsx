@@ -1,119 +1,89 @@
-// aislop-ignore-file code-quality/duplicate-block -- #313
 import { useState } from 'react'
 import type { ConfigFile } from '../../types'
+import { FadeText } from '../../components/ui/FadeText'
+import { Icon } from '../../components/ui/Icon'
+import { IconButton } from '../../components/ui/IconButton'
+import { Panel } from '../../components/ui/Panel'
+import { TextInput } from '../../components/ui/TextInput'
+import { ChevronDown, ChevronRight, RotateCw } from '../../lib/icons'
 
-const FORMAT_COLORS: Record<string, string> = {
-  properties: 'text-yellow-400',
-  yaml: 'text-blue-400',
-  json: 'text-orange-400',
-  json5: 'text-orange-400',
-  toml: 'text-purple-400',
-  text: 'text-zinc-500',
-}
-
-const FORMAT_LABELS: Record<string, string> = {
-  properties: 'props',
-  yaml: 'yml',
-  json: 'json',
-  json5: 'json5',
-  toml: 'toml',
-  text: 'txt',
-}
-
-function FormatChip({ format }: { format: ConfigFile['format'] }) {
-  return (
-    <span
-      className={`text-3xs flex-shrink-0 font-mono tracking-wide uppercase ${FORMAT_COLORS[format] ?? 'text-zinc-500'}`}
-    >
-      {FORMAT_LABELS[format] ?? format}
-    </span>
-  )
-}
-
-function FileRow({
-  file,
-  selected,
-  dirty,
-  onClick,
-}: {
+interface RowProps {
   file: ConfigFile
   selected: boolean
   dirty: boolean
+  indent?: boolean
   onClick: () => void
-}) {
+}
+
+function FileRow({ file, selected, dirty, indent, onClick }: RowProps) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left transition-colors ${
-        selected ? 'bg-accent/15' : 'hover:bg-white/5'
-      }`}
+      aria-pressed={selected}
+      className={`hover:bg-hover flex w-full shrink-0 cursor-pointer items-center gap-2 py-2 pr-3 text-left ${
+        indent ? 'pl-6' : 'pl-3'
+      } ${selected ? 'bg-hover' : ''}`}
     >
-      <span
-        className={`flex-1 truncate font-mono text-xs ${selected ? 'text-accent' : 'text-text-primary'}`}
-      >
-        {file.name}
+      <span className="min-w-0 flex-1">
+        <FadeText>{file.name}</FadeText>
       </span>
-      {dirty && <span className="bg-accent h-1.5 w-1.5 flex-shrink-0 rounded-full" />}
-      <FormatChip format={file.format} />
+      {dirty && <span aria-label="Unsaved" role="img" className="bg-warning size-1.5 shrink-0" />}
     </button>
   )
 }
 
-function GroupHeader({ label, count }: { label: string; count: number }) {
-  return (
-    <div className="flex items-center gap-2 px-3 pt-4 pb-1.5">
-      <span className="text-text-muted text-2xs font-bold tracking-widest uppercase">{label}</span>
-      <span className="text-text-faint text-2xs font-mono">{count}</span>
-    </div>
-  )
+function GroupLabel({ children }: { children: string }) {
+  return <span className="text-text-muted shrink-0 px-3 pt-3 pb-1.5">{children}</span>
 }
 
-function PluginGroup({
-  source,
-  files,
-  selectedRelPath,
-  dirtyPath,
-  onSelect,
-}: {
+interface SourceProps {
   source: string
   files: ConfigFile[]
   selectedRelPath: string | null
   dirtyPath: string | null
   onSelect: (p: string) => void
-}) {
-  const hasSelected = files.some((f) => f.relPath === selectedRelPath)
-  const [open, setOpen] = useState(hasSelected)
+}
 
+/** The files of one mod or plugin, folded under its name. */
+function SourceGroup({ source, files, selectedRelPath, dirtyPath, onSelect }: SourceProps) {
+  const [open, setOpen] = useState(files.some((f) => f.relPath === selectedRelPath))
   return (
-    <div className="mb-0.5">
+    <>
       <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-1.5 rounded px-3 py-1.5 text-left transition-colors hover:bg-white/3"
+        className="text-text-secondary hover:bg-hover flex w-full shrink-0 cursor-pointer items-center gap-1.5 px-3 py-2 text-left"
       >
-        <span
-          className={`text-text-faint text-3xs transition-transform ${open ? 'rotate-90' : 'rotate-0'}`}
-        >
-          ▶
+        <Icon icon={open ? ChevronDown : ChevronRight} size="xs" className="text-text-muted" />
+        <span className="min-w-0 flex-1">
+          <FadeText>{source}</FadeText>
         </span>
-        <span className="text-text-muted flex-1 truncate text-xs font-medium">{source}</span>
-        <span className="text-text-faint text-3xs font-mono">{files.length}</span>
+        <span className="text-text-muted">{files.length}</span>
       </button>
-
-      {open && (
-        <div className="pl-3">
-          {files.map((f) => (
-            <FileRow
-              key={f.relPath}
-              file={f}
-              selected={f.relPath === selectedRelPath}
-              dirty={f.relPath === dirtyPath}
-              onClick={() => onSelect(f.relPath)}
-            />
-          ))}
-        </div>
-      )}
-    </div>
+      {open &&
+        files.map((f) => (
+          <FileRow
+            key={f.relPath}
+            file={f}
+            indent
+            selected={f.relPath === selectedRelPath}
+            dirty={f.relPath === dirtyPath}
+            onClick={() => onSelect(f.relPath)}
+          />
+        ))}
+    </>
   )
+}
+
+function groupBySource(list: ConfigFile[]): Map<string, ConfigFile[]> {
+  const map = new Map<string, ConfigFile[]>()
+  for (const f of list) {
+    const key = f.source || ''
+    map.set(key, [...(map.get(key) ?? []), f])
+  }
+  return map
 }
 
 interface Props {
@@ -127,6 +97,12 @@ interface Props {
   onSelect: (relPath: string) => void
   onRefresh: () => void
 }
+
+const GROUPS = [
+  { category: 'server', label: 'Server' },
+  { category: 'plugins', label: 'Plugins' },
+  { category: 'mods', label: 'Mods' },
+] as const
 
 export function FileList({
   files,
@@ -144,129 +120,72 @@ export function FileList({
     ? files.filter((f) => f.name.toLowerCase().includes(q) || f.relPath.toLowerCase().includes(q))
     : files
 
-  const serverFiles = filtered.filter((f) => f.category === 'server')
-  const pluginFiles = filtered.filter((f) => f.category === 'plugins')
-  const modFiles = filtered.filter((f) => f.category === 'mods')
+  const row = (f: ConfigFile) => (
+    <FileRow
+      key={f.relPath}
+      file={f}
+      selected={f.relPath === selectedRelPath}
+      dirty={f.relPath === dirtyPath}
+      onClick={() => onSelect(f.relPath)}
+    />
+  )
 
-  function groupBySource(list: ConfigFile[]): Map<string, ConfigFile[]> {
-    const map = new Map<string, ConfigFile[]>()
-    for (const f of list) {
-      const key = f.source || ''
-      if (!map.has(key)) map.set(key, [])
-      map.get(key)!.push(f)
-    }
-    return map
-  }
-
-  const pluginGroups = groupBySource(pluginFiles)
-  const modGroups = groupBySource(modFiles)
+  let status: { text: string; danger?: boolean } | null = null
+  if (loading) status = { text: 'Scanning…' }
+  else if (error) status = { text: error, danger: true }
+  else if (files.length === 0) status = { text: 'No config files found' }
+  else if (filtered.length === 0) status = { text: 'No matches' }
 
   return (
-    <div className="border-border-subtle flex h-full flex-col border-r">
-      {/* Search */}
-      <div className="border-border-subtle flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
-        <span className="text-text-faint text-xs">⌕</span>
-        <input
-          type="text"
-          placeholder="Search…"
+    <Panel as="nav" aria-label="Config files" className="w-full py-2">
+      <div className="flex shrink-0 items-center justify-between pr-3">
+        <h1 className="m-0 px-3 pt-2 pb-1 text-sm font-semibold">Config</h1>
+        <IconButton onClick={onRefresh} label="Reload file list">
+          <Icon icon={RotateCw} size="sm" />
+        </IconButton>
+      </div>
+      <div className="shrink-0 px-3 pt-2">
+        <TextInput
+          label="Search files"
+          placeholder="Search"
           value={search}
           onChange={(e) => onSearch(e.target.value)}
-          className="text-text-primary flex-1 bg-transparent font-mono text-xs outline-none placeholder:text-zinc-700"
+          className="w-full"
         />
       </div>
 
-      {/* Tree */}
-      <div className="flex-1 overflow-y-auto py-1">
-        {loading && <p className="text-text-faint px-4 py-3 text-xs">Scanning…</p>}
-        {error && <p className="px-4 py-3 text-xs break-all text-red-400">{error}</p>}
-        {!loading && !error && files.length === 0 && (
-          <p className="text-text-faint px-4 py-3 text-xs">No config files found.</p>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {status && (
+          <p
+            className={`m-0 px-3 py-3 break-all ${status.danger ? 'text-danger' : 'text-text-muted'}`}
+          >
+            {status.text}
+          </p>
         )}
-
-        {/* Server */}
-        {serverFiles.length > 0 && (
-          <div>
-            <GroupHeader label="Server" count={serverFiles.length} />
-            {serverFiles.map((f) => (
-              <FileRow
-                key={f.relPath}
-                file={f}
-                selected={f.relPath === selectedRelPath}
-                dirty={f.relPath === dirtyPath}
-                onClick={() => onSelect(f.relPath)}
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Plugins */}
-        {pluginFiles.length > 0 && (
-          <div>
-            <GroupHeader label="Plugins" count={pluginFiles.length} />
-            {/* Root-level plugin files (no source) */}
-            {(pluginGroups.get('') ?? []).map((f) => (
-              <FileRow
-                key={f.relPath}
-                file={f}
-                selected={f.relPath === selectedRelPath}
-                dirty={f.relPath === dirtyPath}
-                onClick={() => onSelect(f.relPath)}
-              />
-            ))}
-            {/* Plugin sub-groups */}
-            {Array.from(pluginGroups.entries())
-              .filter(([src]) => src !== '')
-              .map(([source, group]) => (
-                <PluginGroup
-                  key={source}
-                  source={source}
-                  files={group}
-                  selectedRelPath={selectedRelPath}
-                  dirtyPath={dirtyPath}
-                  onSelect={onSelect}
-                />
-              ))}
-          </div>
-        )}
-
-        {/* Mods */}
-        {modFiles.length > 0 && (
-          <div>
-            <GroupHeader label="Mods" count={modFiles.length} />
-            {(modGroups.get('') ?? []).map((f) => (
-              <FileRow
-                key={f.relPath}
-                file={f}
-                selected={f.relPath === selectedRelPath}
-                dirty={f.relPath === dirtyPath}
-                onClick={() => onSelect(f.relPath)}
-              />
-            ))}
-            {Array.from(modGroups.entries())
-              .filter(([src]) => src !== '')
-              .map(([source, group]) => (
-                <PluginGroup
-                  key={source}
-                  source={source}
-                  files={group}
-                  selectedRelPath={selectedRelPath}
-                  dirtyPath={dirtyPath}
-                  onSelect={onSelect}
-                />
-              ))}
-          </div>
-        )}
+        {GROUPS.map(({ category, label }) => {
+          const group = filtered.filter((f) => f.category === category)
+          if (group.length === 0) return null
+          const bySource = groupBySource(group)
+          return (
+            <div key={category} className="flex flex-col">
+              <GroupLabel>{label}</GroupLabel>
+              {(bySource.get('') ?? []).map((f) => row(f))}
+              {Array.from(bySource.entries())
+                .filter(([src]) => src !== '')
+                .map(([source, list]) => (
+                  <SourceGroup
+                    key={source}
+                    source={source}
+                    files={list}
+                    selectedRelPath={selectedRelPath}
+                    dirtyPath={dirtyPath}
+                    onSelect={onSelect}
+                  />
+                ))}
+            </div>
+          )
+        })}
       </div>
-
-      {/* Refresh */}
-      <div className="border-border-subtle shrink-0 border-t px-3 py-2">
-        <button
-          onClick={onRefresh}
-          className="text-text-faint hover:text-accent text-2xs font-mono transition-colors"
-        >
-          ↻ Refresh
-        </button>
-      </div>
-    </div>
+    </Panel>
   )
 }

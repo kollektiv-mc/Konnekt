@@ -27,7 +27,7 @@ export function useBackupWorlds(serverId: string, filename: string | undefined):
     readOr(() => GetBackupWorlds(serverId, filename), []).then((result) => {
       if (!cancelled) setWorlds(result ?? [])
     })
-    // Keep previous planets visible while the new ones load (no flash to empty).
+    // Keep the previous worlds visible while the new ones load (no flash to empty).
     return () => {
       cancelled = true
     }

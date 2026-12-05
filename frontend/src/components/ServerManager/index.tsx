@@ -1,64 +1,54 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useInstallStore } from '../../stores/useInstallStore'
 import { useLoaderStore } from '../../stores/useLoaderStore'
 import { useServerConfigStore } from '../../stores/useServerConfigStore'
 import { useUiStore } from '../../stores/useUiStore'
-import { switchServer } from '../../lib/switchServer'
-import { usePresence } from '../../hooks/usePresence'
-import { IconButton } from '../ui/IconButton'
-import { X } from '../../lib/icons'
-import { Icon } from '../ui/Icon'
+import { Dialog } from '../ui/Dialog'
 import { LoaderPanel } from './LoaderPanel'
 import { ServerDetail } from './ServerDetail'
 import { ServerEditForm } from './ServerEditForm'
-import { ServerList, NEW_SERVER } from './ServerList'
+
+/** The selection that means "add a server" rather than a config id. */
+export const NEW_SERVER = 'new'
 
 /**
- * The server manager: every configured server, what each one actually is on
- * disk, and the editor for it.
+ * Adding a server, or editing one: a panel over the dimmed window
+ * (docs/design/app/Add-server.dc.html). The server tabs in the top bar are the
+ * list, and choosing one closes this.
  *
- * The sidebar remains the quick switcher. Editing lives here because the sidebar
- * is narrow — 192px by default, and never more than 30% of the window — which is
- * what made the old inline form cramped, and because one editor cannot drift
- * from itself. Disconnecting lives here for a different reason: as a second icon
- * on a sidebar row it was one click from the control that merely selects a
- * server, and said nothing about which server it would remove.
- *
- * Rendered from App, after <main>, and that position is still load-bearing,
- * for two reasons that are not the z-index: <aside> goes pointer-events-none
- * while the navbar is resized or a crate drag is in flight, and a nested
- * overlay would inherit that; and an overlay opened from inside another
- * overlay's subtree is clamped in that overlay's stacking context, so it could
- * never reach a dialog rendered beside it. The order above the maximized tile
- * is z-modal over z-overlay (lib/layers.ts), not position in App.tsx. It used
- * to be the latter, and the manager opened underneath an open tile.
+ * Rendered from App, after <main>, so it sits above a maximized tile: the
+ * order is `z-modal` over `z-overlay` (lib/layers.ts), and the two job dialogs
+ * and the disconnect confirm are `z-dialog` siblings above it.
  */
 export function ServerManager() {
-  const { configs, activeId, error, clearError } = useServerConfigStore()
+  const { configs, clearError } = useServerConfigStore()
   const {
     serverManagerOpen: open,
-    serverManagerSelection,
+    serverManagerSelection: selection,
     closeServerManager,
     setPendingDisconnect,
+    pendingDisconnect,
   } = useUiStore()
   const installOpen = useInstallStore((s) => s.open)
+  const hideInstall = useInstallStore((s) => s.hide)
   const installResult = useInstallStore((s) => s.result)
   const clearResult = useInstallStore((s) => s.clearResult)
   const loaderDialogOpen = useLoaderStore((s) => s.dialogOpen)
+  const hideLoaderDialog = useLoaderStore((s) => s.hideDialog)
   const loaderPhase = useLoaderStore((s) => s.phase)
 
-  const [selected, setSelected] = useState(serverManagerSelection)
-  // Bumped after a save or a finished update, so the detail and loader panels
+  // Bumped after a finished loader update, so the detail and loader panels
   // re-read the install from disk.
   const [refreshKey, setRefreshKey] = useState(0)
-  const overlayRef = useRef<HTMLDivElement>(null)
-  const presence = usePresence(open)
 
-  // Follow the caller's choice each time the modal is opened, not on every
-  // render — the user's own clicks in the list own the selection while it is up.
-  useEffect(() => {
-    if (open) setSelected(serverManagerSelection)
-  }, [open, serverManagerSelection])
+  const isNew = selection === NEW_SERVER
+  const found = configs.find((c) => c.id === selection) ?? null
+  // The dialog fades out after a disconnect or a save, by which time the
+  // config may be gone, so it keeps showing the last one it had.
+  const [kept, setKept] = useState(found)
+  if (found && found !== kept) setKept(found)
+  const current = found ?? kept
+  const showing = open && (isNew || found !== null)
 
   // A stale message from a previous visit would read as a failure of whatever
   // the user is about to touch.
@@ -71,120 +61,54 @@ export function ServerManager() {
     if (loaderPhase === 'done') setRefreshKey(Date.now())
   }, [loaderPhase])
 
-  // A disconnect performed from in here leaves `selected` pointing at a config
-  // that no longer exists, which the render below reads as the add-server case
-  // — so confirming a removal would silently turn the panel into a blank new
-  // server form. Fall back to whichever server is active instead.
+  // Disconnecting from in here removes the config the panel is about. The top
+  // bar reads the same flag, and would keep a tab selected that is gone.
   useEffect(() => {
-    if (!open || selected === NEW_SERVER) return
-    if (!configs.some((c) => c.id === selected)) setSelected(activeId || NEW_SERVER)
-  }, [open, selected, configs, activeId])
+    if (open && !isNew && found === null) closeServerManager()
+  }, [open, isNew, found, closeServerManager])
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      // Both job dialogs are siblings of this modal rather than children, so
-      // without this Escape would close the manager out from under an open one.
-      if (e.key === 'Escape' && !installOpen && !loaderDialogOpen) closeServerManager()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, closeServerManager, installOpen, loaderDialogOpen])
+  // The dialogs raised from in here are siblings of this one, and Escape
+  // reaches whichever listener registered first: this one's. It closes the
+  // topmost surface itself, so the key never closes the manager from under one.
+  const onEscape = () => {
+    // An open dropdown takes the key to close its list, and its own handler
+    // runs after this one.
+    if (document.querySelector('[role=combobox][aria-expanded=true]')) return
+    if (installOpen) hideInstall()
+    else if (loaderDialogOpen) hideLoaderDialog()
+    else if (pendingDisconnect) setPendingDisconnect(null)
+    else closeServerManager()
+  }
 
-  if (!presence.mounted) return null
-
-  const current = configs.find((c) => c.id === selected) ?? null
-  const isNew = selected === NEW_SERVER || !current
+  const editing = !isNew && current ? current : null
 
   return (
-    <div
-      ref={overlayRef}
-      inert={presence.inert}
-      className={`${presence.overlayClass} z-modal fixed inset-0 flex items-center justify-center bg-[rgba(0,0,0,0.65)]`}
-      onClick={(e) => {
-        if (e.target === overlayRef.current) closeServerManager()
-      }}
+    <Dialog
+      open={showing}
+      onClose={onEscape}
+      title={editing ? editing.name : 'Add server'}
+      layer="z-modal"
     >
-      <div
-        onAnimationEnd={presence.onAnimationEnd}
-        className={`${presence.panelClass} bg-canvas border-border-subtle border-hairline flex h-[480px] w-[680px] overflow-hidden rounded-xl shadow-[0_24px_64px_rgba(0,0,0,0.5)] max-sm:h-[calc(100dvh-1rem)] max-sm:w-[calc(100vw-1rem)] max-sm:flex-col`}
+      <ServerEditForm
+        // Remount on selection change so the form re-seeds cleanly.
+        key={editing?.id ?? NEW_SERVER}
+        config={editing}
+        installed={editing ? null : installResult}
+        submitLabel={editing ? 'Save' : 'Add server'}
+        onCancel={closeServerManager}
+        onDisconnect={editing ? () => setPendingDisconnect(editing.id) : undefined}
+        onSaved={() => {
+          if (!editing && installResult) clearResult()
+          closeServerManager()
+        }}
       >
-        <ServerList
-          configs={configs}
-          selected={isNew ? NEW_SERVER : selected}
-          activeId={activeId}
-          onSelect={setSelected}
-        />
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="border-border-subtle border-b-hairline flex shrink-0 items-center justify-between px-5 py-3">
-            <span className="font-title text-text-primary truncate text-sm font-medium">
-              {isNew ? 'Add a server' : current.name}
-            </span>
-            <IconButton onClick={closeServerManager} label="Close">
-              <Icon icon={X} />
-            </IconButton>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-5 py-4">
-            {!isNew && (
-              <div className="mb-5 flex flex-col gap-5">
-                <ServerDetail key={current.id} config={current} refreshKey={refreshKey} />
-                <LoaderPanel config={current} refreshKey={refreshKey} />
-                <div className="flex items-center gap-2">
-                  {current.id !== activeId && (
-                    <button
-                      onClick={() => {
-                        // A held switch asks in the maximized tile's own dialog,
-                        // which sits below this modal (lib/layers.ts), so step
-                        // aside or the question would be asked out of sight.
-                        if (switchServer(current.id)) closeServerManager()
-                      }}
-                      className="text-text-muted border-border-subtle hover:border-border-hover hover:text-text-primary border-hairline rounded px-2.5 py-1 text-xs transition-colors"
-                    >
-                      Make active
-                    </button>
-                  )}
-                  {/* Raises the confirm rather than deleting. That dialog is a
-                      sibling of this modal in App, so it lands on top of it. */}
-                  <button
-                    onClick={() => setPendingDisconnect(current.id)}
-                    className="text-text-muted border-border-subtle hover:border-danger/40 hover:text-danger border-hairline rounded px-2.5 py-1 text-xs transition-colors"
-                  >
-                    Disconnect
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {error && (
-              <div
-                role="alert"
-                className="text-danger border-danger/20 bg-danger/10 border-hairline mb-4 rounded px-2 py-1.5 font-mono text-xs"
-              >
-                {error}
-              </div>
-            )}
-
-            <ServerEditForm
-              // Remount on selection change so the form re-seeds cleanly.
-              key={isNew ? NEW_SERVER : current.id}
-              config={isNew ? null : current}
-              installed={isNew ? installResult : null}
-              submitLabel={isNew ? 'Add server' : 'Save'}
-              onSaved={(cfg) => {
-                setRefreshKey(Date.now())
-                if (isNew) {
-                  setSelected(cfg.id)
-                  if (installResult) clearResult()
-                }
-              }}
-            />
-          </div>
-        </div>
-      </div>
-    </div>
+        {editing && (
+          <>
+            <ServerDetail key={editing.id} config={editing} refreshKey={refreshKey} />
+            <LoaderPanel config={editing} refreshKey={refreshKey} />
+          </>
+        )}
+      </ServerEditForm>
+    </Dialog>
   )
 }
-
-export { NEW_SERVER }

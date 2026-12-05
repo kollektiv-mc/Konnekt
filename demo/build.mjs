@@ -118,6 +118,21 @@ if (upstreamTiles.join(",") !== framedTiles.join(",")) {
 }
 console.log(`demo: all ${framedTiles.length} tile ids match the app`);
 
+// The stored layout form carries the grid size, and frame.js writes it by hand.
+const gridConst = (src, name) => src.match(new RegExp(`${name} = (\\d+)`))?.[1];
+const appGrid = readFileSync(path.join(FRONTEND, "src/lib/grid.ts"), "utf8");
+const frameSrc = readFileSync(path.join(DEMO, "backend/frame.js"), "utf8");
+for (const name of ["GRID_COLS", "GRID_ROWS"]) {
+  if (gridConst(appGrid, name) !== gridConst(frameSrc, name)) {
+    console.error(
+      `\ndemo: frame.js's ${name} is ${gridConst(frameSrc, name)}, lib/grid.ts's is ${gridConst(appGrid, name)}.\n` +
+        "Copy the app's value into demo/backend/frame.js.",
+    );
+    process.exit(1);
+  }
+}
+console.log("demo: the grid size matches the app");
+
 // ── 3. Build the app, then wrap it ───────────────────────────────────────
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
