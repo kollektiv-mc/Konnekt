@@ -784,6 +784,65 @@
     ]
   },
   {
+    "url": "/docs/event-weekend.html",
+    "title": "Run an event weekend",
+    "kind": "guide",
+    "type": "Tutorial",
+    "lead": "Switch the server to an event world every Friday evening, and back on Sunday night.",
+    "sections": [
+      {
+        "id": "before-you-start",
+        "title": "Before you start",
+        "text": "An event world in the server folderCopy the event world's folder into the server folder and name it event_arena. The normal values written downNote level-name, gamemode, max-players and motd from the server's server.properties. The Sunday graph writes them back. A Discord webhook URLIn the Discord server's settings, under Integrations, create a webhook for the channel and copy its URL. Konnekt left open over the weekendGraphs run only while Konnekt is open. The scheduler editorMaximize the Scheduler tile to open it."
+      },
+      {
+        "id": "what-you-build",
+        "title": "What you build",
+        "text": "Two graphs. The first backs up the server on Friday at 18:00, writes the event values and restarts into the event world. The second writes the normal values back on Sunday at 22:00. Cron Schedule0 18 * * 5 onComplete Commandsay The event weekend starts in 1 minute. onComplete Delay 60 s onComplete Create BackupFull server onComplete Write Attributeserver.world = event_arena onComplete Write Attributeserver.gamemode = adventure onComplete Write Attributeplayers.max = 40 onComplete Write Attributeserver.motd = Event weekend until Sunday 22:00 onComplete CommandRestart Server onComplete HTTP RequestPOST to Discord Fri 18:00say The event weekend starts in 1 minute Fri 18:01Backup, event values, restart Sun 22:00say The event weekend ends in 1 minute Sun 22:01Backup, normal values, restart"
+      },
+      {
+        "id": "add-the-trigger",
+        "title": "Add the trigger",
+        "text": "Open the editor and select Open blocks. Under trigger, click Cron Schedule. Set Cron expression to 0 18 * * 5. Note That fires at 18:00 every Friday by this computer's clock. The last number is the day of the week, and 5 is Friday. The other forms are on the cron page. Cron Schedule0 18 * * 5"
+      },
+      {
+        "id": "warn-the-players",
+        "title": "Warn the players",
+        "text": "Add Command. Set Command to say The event weekend starts in 1 minute. Add Delay and set Seconds to 60. Drag from onComplete on Cron Schedule to trigger on Command. Drag from onComplete on Command to trigger on Delay. Cron Schedule0 18 * * 5 onComplete Commandsay The event weekend starts in 1 minute. onComplete Delay 60 s"
+      },
+      {
+        "id": "back-up",
+        "title": "Back up the normal world",
+        "text": "Add Create Backup. Leave Target at Full server. Drag from onComplete on Delay to trigger on Create Backup. Note The backup holds the server as it was before the switch. If the event goes wrong, restore it from the Backups tile. Delay 60 s onComplete Create BackupFull server"
+      },
+      {
+        "id": "write-the-event-values",
+        "title": "Write the event values",
+        "text": "Add four Write Attribute blocks. Set each one's Attribute and Value as in the table. Drag from onComplete on Create Backup to trigger on the first Write Attribute. Drag from onComplete on each Write Attribute to trigger on the next. Attribute Value server.world event_arena server.gamemode adventure players.max 40 server.motd Event weekend until Sunday 22:00 Heads up A running server reads server.properties only when it starts. The Restart Server block below is what puts the event values in place. Note Each world keeps its own player data. Players arrive in the event world in adventure mode with empty inventories, and get their own back on Sunday. Create BackupFull server onComplete Write Attributeserver.world = event_arena onComplete Write Attributeserver.gamemode = adventure onComplete Write Attributeplayers.max = 40 onComplete Write Attributeserver.motd = Event weekend until Sunday 22:00"
+      },
+      {
+        "id": "restart",
+        "title": "Restart and announce it",
+        "text": "Add Command and set Command to Restart Server. Add HTTP Request. Leave Method at POST. Paste the webhook URL into URL. Set Request body to {\"content\": \"The event weekend is live until Sunday 22:00.\"}. Drag from onComplete on the last Write Attribute to trigger on Command. Drag from onComplete on Command to trigger on HTTP Request. Heads up Anyone with the webhook URL can post to the channel. Keep it out of screenshots and shared graphs. Note Content-Type stays at application/json, which is what Discord reads. Write Attributeserver.motd = Event weekend until Sunday 22:00 onComplete CommandRestart Server onComplete HTTP RequestPOST to Discord"
+      },
+      {
+        "id": "sunday",
+        "title": "Build the Sunday graph",
+        "text": "Select Graph actions, then Save. Select Graph actions, then Duplicate graph. Select Graph actions, then Rename, and name it Event end. Set Cron expression to 0 22 * * 0. Set the first Command to say The event weekend ends in 1 minute. Set each Write Attribute to the normal value you wrote down. Set Request body to {\"content\": \"The event weekend is over. See you next Friday.\"}. Attribute Value server.world Your level-name, such as world server.gamemode Your gamemode, such as survival players.max Your max-players, such as 20 server.motd Your motd Note 0 in the last place is Sunday. Cron Schedule0 22 * * 0 onComplete Commandsay The event weekend ends in 1 minute. onComplete Delay 60 s onComplete Create BackupFull server onComplete Write Attributeserver.world = world onComplete Write Attributeserver.gamemode = survival onComplete Write Attributeplayers.max = 20 onComplete Write Attributeserver.motd = A Minecraft Server onComplete CommandRestart Server onComplete HTTP RequestPOST to Discord"
+      },
+      {
+        "id": "switch-them-on",
+        "title": "Switch them on",
+        "text": "Select Graph actions, then Save. Select [off] so it reads [on]. Open the first graph in the Graph picker. Select [off] so it reads [on]. Heads up run switches the world at once, with players online. Note Duplicate graph makes the copy switched off, so each graph needs its own switch."
+      },
+      {
+        "id": "when-it-refuses",
+        "title": "When it refuses",
+        "text": "What you see Do The server starts a new, empty world Rename the folder to match the server.world value exactly. property value must be a single line Remove the line breaks from Value. HTTP 400 Check that Request body is valid JSON with a content field. HTTP 401 or HTTP 404 The webhook was deleted. Create a new one and paste its URL."
+      }
+    ]
+  },
+  {
     "url": "/docs/faq.html",
     "title": "FAQ",
     "kind": "reference",
@@ -857,6 +916,11 @@
         "id": "control-and-data",
         "title": "Control and data",
         "text": "Control wires set the order. Each block leaves by one control port, such as onComplete or onTrue, and only the blocks wired to it run next. Blocks wired to the same port run one after another, in an order not to rely on. Chain them with a wire when the order matters. A block that no control wire reaches never runs. Data wires carry values. A wired value replaces the block's own field. A wire that has no value yet leaves the field in use. Blocks with no control ports, such as Read Attribute, Constant and Math, run when a block that needs their value runs. They run once per run, and every block wired to them gets that value. The outputs of other blocks, such as the Backup filename of Create Backup, exist once that block has run. A block wired to one that has not run yet reads nothing. Cron Schedule0 4 * * * onComplete ConditionA == 0 Read Attributeplayers.count onTrue Create BackupFull server"
+      },
+      {
+        "id": "values-in-fields",
+        "title": "Values in fields",
+        "text": "A text field can hold values that fill in when its block runs. An @ name that is neither an attribute nor a custom attribute stays as typed. Target selectors such as @a and @e[type=item] reach the server unchanged. Write Gets @tps, @players.count or any attribute Its value, read when the block runs. A custom attribute's name after @ The value Write Attribute gave it earlier in the run. @{ @players.max - 2 } The result of a sum with +, -, *, / and %. {{trigger.playerName}} An output of the trigger that started the run. Trigger Outputs Player playerName, playerIP Backup filename TPS Below Threshold tps Player Joined onComplete Commandgive {{trigger.playerName}} bread 16"
       },
       {
         "id": "failures-and-limits",
@@ -935,6 +999,119 @@
         "id": "storage",
         "title": "What is saved",
         "text": "Item Saved File Positions and sizes After a drop, a resize, or applying a layout. active_layout.json Tiles on the grid When you add or remove one. active_tiles.json Layout per tile When you choose one. tile_layouts.json Saved layouts When you save, delete or reset. layout_presets.json Order of the Tiles section When you drop a row. app_settings.json The files sit in the data folder and are read again on the next launch. One grid serves every server: switching servers keeps the arrangement and reloads each tile. A first launch puts all eleven tiles on the grid in the Default layout."
+      }
+    ]
+  },
+  {
+    "url": "/docs/local-weather.html",
+    "title": "Match the weather outside",
+    "kind": "guide",
+    "type": "Tutorial",
+    "lead": "Make it rain in the game while it rains where the computer is.",
+    "sections": [
+      {
+        "id": "before-you-start",
+        "title": "Before you start",
+        "text": "Konnekt left openGraphs run only while Konnekt is open. The scheduler editorMaximize the Scheduler tile to open it."
+      },
+      {
+        "id": "what-you-build",
+        "title": "What you build",
+        "text": "Five blocks that ask a weather service every 15 minutes whether it is raining, and set the game's weather to match. Interval15 minutes onComplete HTTP RequestGET wttr.in onComplete ConditionResponse body == 0.0mm onTrue Commandweather clear 1200s onFalse Commandweather rain 1200s"
+      },
+      {
+        "id": "add-the-trigger",
+        "title": "Add the trigger",
+        "text": "Open the editor and select Open blocks. Under trigger, click Interval. Set Interval (minutes) to 15. Interval15 minutes"
+      },
+      {
+        "id": "ask",
+        "title": "Ask for the rain",
+        "text": "Add HTTP Request. Set Method to GET. Set URL to https://wttr.in/?m&format=%p. Drag from onComplete on Interval to trigger on HTTP Request. Note wttr.in is a free weather service. With no place in the URL, it answers for the place this computer's internet address belongs to. format=%p asks for the rain of the last hours alone, such as 0.0mm or 1.2mm. To pick a place, put it after the slash: https://wttr.in/Graz?m&format=%p. Interval15 minutes onComplete HTTP RequestGET wttr.in"
+      },
+      {
+        "id": "check",
+        "title": "Check for rain",
+        "text": "Add Condition. Set Operator to == and B to 0.0mm. Drag from onComplete on HTTP Request to trigger on Condition. Drag from Response body on HTTP Request to A on Condition. Note Condition leaves by onTrue when no rain fell, and by onFalse when some did. HTTP RequestGET wttr.in onComplete ConditionResponse body == 0.0mm"
+      },
+      {
+        "id": "set",
+        "title": "Set the weather",
+        "text": "Add two Command blocks. Set the first Command to weather clear 1200s. Set the second Command to weather rain 1200s. Drag from onTrue on Condition to trigger on the first Command. Drag from onFalse on Condition to trigger on the second Command. Note 1200s holds the weather for 20 minutes, which outlasts the 15 minutes to the next check. In cold biomes, rain falls as snow. ConditionResponse body == 0.0mm onTrue Commandweather clear 1200s onFalse Commandweather rain 1200s"
+      },
+      {
+        "id": "switch-it-on",
+        "title": "Switch it on",
+        "text": "Select Graph actions, then Save. Select run to test it. Select [off] so it reads [on]. Note The first check after switching on starts the timer, and the first run comes 15 minutes later."
+      },
+      {
+        "id": "when-it-refuses",
+        "title": "When it refuses",
+        "text": "What you see Do It always rains, or never does Open https://wttr.in/?m&format=%p in a browser and check that it answers like 0.0mm. The weather is for the wrong place A VPN moves the internet address. Put the place in the URL. HTTP 500 or above The weather service had a problem. The next check tries again."
+      }
+    ]
+  },
+  {
+    "url": "/docs/loyalty.html",
+    "title": "Reward regular players",
+    "kind": "guide",
+    "type": "Tutorial",
+    "lead": "Count each player's visits, welcome first-timers, reward the fiftieth visit and turn away names with no Minecraft account.",
+    "sections": [
+      {
+        "id": "before-you-start",
+        "title": "Before you start",
+        "text": "RCON switched onSet enable-rcon to true and rcon.password to a password in server.properties, then restart the server. A score for the visitsRun scoreboard objectives add visits dummy in the console once. The scores live in the world, so they outlast restarts. A Discord webhook URLIn the Discord server's settings, under Integrations, create a webhook for the channel and copy its URL. Konnekt left openGraphs run only while Konnekt is open. The scheduler editorMaximize the Scheduler tile to open it."
+      },
+      {
+        "id": "what-you-build",
+        "title": "What you build",
+        "text": "One graph that adds a visit on every join, then reads the new count from the server's reply. A first visit checks the name with Mojang and gives a welcome kit, and the fiftieth gives a reward. Player Joined onComplete RCON Commandscoreboard players add {{trigger.playerName}} visits 1 onComplete ConditionResponse contains (now 1) onTrue HTTP RequestGET Mojang profile onComplete Commandgive {{trigger.playerName}} bread 16 onComplete HTTP RequestPOST to Discord"
+      },
+      {
+        "id": "add-the-trigger",
+        "title": "Add the trigger",
+        "text": "Open the editor and select Open blocks. Under trigger, click Player. Leave Type at Joined. Set Cooldown (seconds) to 0. Heads up The cooldown counts for every player together. With the default 300, joins in the 5 minutes after one are not counted. Player Joined"
+      },
+      {
+        "id": "count",
+        "title": "Count the visit",
+        "text": "Add RCON Command. Set Command to scoreboard players add {{trigger.playerName}} visits 1. Drag from onComplete on Player to trigger on RCON Command. Note {{trigger.playerName}} is the name of the player who joined. The server replies with the new count, such as Added 1 to [visits] for Snadrochka (now 7). RCON Command passes that reply on as Response. Player Joined onComplete RCON Commandscoreboard players add {{trigger.playerName}} visits 1"
+      },
+      {
+        "id": "first-visit",
+        "title": "Spot the first visit",
+        "text": "Add Condition. Set Operator to contains and B to (now 1). Drag from onComplete on RCON Command to trigger on Condition. Drag from Response on RCON Command to A on Condition. Note The closing ) keeps (now 10) and (now 11) from matching. RCON Commandscoreboard players add {{trigger.playerName}} visits 1 onComplete ConditionResponse contains (now 1)"
+      },
+      {
+        "id": "account",
+        "title": "Check the account",
+        "text": "Add HTTP Request. Set Method to GET. Set URL to https://api.mojang.com/users/profiles/minecraft/{{trigger.playerName}}. Clear Request body. Drag from onTrue on Condition to trigger on HTTP Request. Note Mojang answers 404 for a name no Minecraft account uses, which leaves by onFailed. The check matters only with online-mode set to false, where the server lets in any name. A name that belongs to a real account passes, whoever types it. ConditionResponse contains (now 1) onTrue HTTP RequestGET Mojang profile"
+      },
+      {
+        "id": "welcome",
+        "title": "Welcome the new player",
+        "text": "Add Command and set Command to give {{trigger.playerName}} bread 16. Add a second HTTP Request and paste the webhook URL into URL. Set its Request body to {\"content\": \"{{trigger.playerName}} joined for the first time.\"}. Drag from onComplete on the Mojang HTTP Request to trigger on Command. Drag from onComplete on Command to trigger on the Discord HTTP Request. HTTP RequestGET Mojang profile onComplete Commandgive {{trigger.playerName}} bread 16 onComplete HTTP RequestPOST to Discord"
+      },
+      {
+        "id": "unknown-names",
+        "title": "Turn away unknown names",
+        "text": "Add a Condition. Leave Operator at == and set B to 404. Add a Command and set Command to kick {{trigger.playerName}} Join with the name of a Minecraft account. Add a Command and set Command to scoreboard players reset {{trigger.playerName}} visits. Add Notify and set Message to Account check failed for {{trigger.playerName}}. Drag from onFailed on the Mojang HTTP Request to trigger on Condition. Drag from HTTP status on the Mojang HTTP Request to A on Condition. Drag from onTrue to the kick Command, and from its onComplete to the scoreboard Command. Drag from onFalse to Notify. Note With its score reset, the name's next join counts as a first visit and is checked again. onFalse means Mojang did not answer, so the player stays and Konnekt tells you. A turned-away name marks the run failed, because the request answered 404. HTTP RequestGET Mojang profile onFailed ConditionHTTP status == 404 onTrue Commandkick, then reset visits onFalse NotifyAccount check failed"
+      },
+      {
+        "id": "fiftieth",
+        "title": "Reward the fiftieth visit",
+        "text": "Add a Condition. Set Operator to contains and B to (now 50). Add a Command and set Command to give {{trigger.playerName}} diamond 5. Add a Command and set Command to say {{trigger.playerName}} has visited 50 times! Drag from onFalse on the first-visit Condition to trigger on the new Condition. Drag from Response on RCON Command to A on the new Condition. Drag from onTrue on the new Condition to the give Command, and from its onComplete to the say Command. ConditionResponse contains (now 1) onFalse ConditionResponse contains (now 50) onTrue Commandgive {{trigger.playerName}} diamond 5 onComplete Commandsay {{trigger.playerName}} has visited 50 times!"
+      },
+      {
+        "id": "switch-it-on",
+        "title": "Switch it on",
+        "text": "Select Graph actions, then Save. Select [off] so it reads [on]. Join the server to test it. Note run has no player name, so the server refuses the command and nothing else happens. A graph runs once at a time. A player who joins while it is still checking another player's name is not counted."
+      },
+      {
+        "id": "when-it-refuses",
+        "title": "When it refuses",
+        "text": "What you see Do RCON not enabled or not running Switch RCON on in server.properties, then restart the server. Nothing happens on a first join Run scoreboard objectives add visits dummy in the console. Every first visit is kicked Check the URL ends in {{trigger.playerName}} with no space. Account check failed Mojang did not answer. The player stays, so check the name yourself."
       }
     ]
   },
@@ -1091,6 +1268,60 @@
         "id": "server-types",
         "title": "Server types",
         "text": "Type Servers Plain and plugin Vanilla, Paper, Spigot and Bukkit Modded Fabric, Forge and NeoForge Not supported Bedrock The loader is detected automatically."
+      }
+    ]
+  },
+  {
+    "url": "/docs/rush-hour-lock.html",
+    "title": "Lock the server when it is nearly full",
+    "kind": "guide",
+    "type": "Tutorial",
+    "lead": "Turn the whitelist on when fewer than 3 slots are free, and off again once the rush is over.",
+    "sections": [
+      {
+        "id": "before-you-start",
+        "title": "Before you start",
+        "text": "Regular players on the whitelistAdd each one with whitelist add <name> in the console. They can still join while the server is locked. enforce-whitelist left at falseWith true, turning the whitelist on kicks every player online who is not on it. A Discord webhook URLIn the Discord server's settings, under Integrations, create a webhook for the channel and copy its URL. Konnekt left openGraphs run only while Konnekt is open. The scheduler editorMaximize the Scheduler tile to open it."
+      },
+      {
+        "id": "what-you-build",
+        "title": "What you build",
+        "text": "Two graphs. The first locks the server when a join leaves fewer than 3 free slots. The second unlocks it when a leave makes more than 5 free. Player Joined onComplete Condition@{ @players.max - @players.count } < 3 onTrue Condition@server.whitelist == false onTrue Write Attributeserver.whitelist = true onComplete Commandsay The server is nearly full. Only whitelisted players can join now. onComplete HTTP RequestPOST to Discord"
+      },
+      {
+        "id": "add-the-trigger",
+        "title": "Add the trigger",
+        "text": "Open the editor and select Open blocks. Under trigger, click Player. Leave Type at Joined. Set Cooldown (seconds) to 0. Heads up The cooldown counts for every player together. With the default 300, joins in the 5 minutes after one are not checked. Player Joined"
+      },
+      {
+        "id": "free-slots",
+        "title": "Count the free slots",
+        "text": "Add Condition. Set A to @{ @players.max - @players.count }. Set Operator to < and B to 3. Drag from onComplete on Player to trigger on Condition. Note @players.max and @players.count read the server's slots and the players online when the block runs. @{ } works out the sum, so A is the number of free slots. The other values a field can read are on How a graph runs. Player Joined onComplete Condition@{ @players.max - @players.count } < 3"
+      },
+      {
+        "id": "already-locked",
+        "title": "Skip it when already locked",
+        "text": "Add a second Condition. Set A to @server.whitelist. Leave Operator at == and set B to false. Drag from onTrue on the first Condition to trigger on the second. Note Without this check, every join while the server is full would post to Discord again. Condition@{ @players.max - @players.count } < 3 onTrue Condition@server.whitelist == false"
+      },
+      {
+        "id": "lock",
+        "title": "Lock and announce it",
+        "text": "Add Write Attribute. Set Attribute to server.whitelist and Value to true. Add Command and set Command to say The server is nearly full. Only whitelisted players can join now. Add HTTP Request and paste the webhook URL into URL. Set Request body to {\"content\": \"The server is nearly full and only takes whitelisted players for now.\"}. Drag from onTrue on the second Condition to trigger on Write Attribute. Drag from onComplete on Write Attribute to trigger on Command. Drag from onComplete on Command to trigger on HTTP Request. Note Write Attribute saves the whitelist in server.properties and sends whitelist on to the server, so it locks at once. Condition@server.whitelist == false onTrue Write Attributeserver.whitelist = true onComplete Commandsay The server is nearly full. Only whitelisted players can join now. onComplete HTTP RequestPOST to Discord"
+      },
+      {
+        "id": "unlock",
+        "title": "Build the unlock graph",
+        "text": "Select Graph actions, then Save. Select Graph actions, then Duplicate graph. Select Graph actions, then Rename, and name it Unlock. Set Type on Player to Left. Change the blocks as in the table. Block Field Value First Condition Operator > First Condition B 5 Second Condition B true Write Attribute Value false Command Command say The server is open to everyone again. HTTP Request Request body {\"content\": \"The server is open to everyone again.\"} Note The gap between 3 and 5 keeps one player joining and leaving from switching the whitelist on and off. Player Left onComplete Condition@{ @players.max - @players.count } > 5 onTrue Condition@server.whitelist == true onTrue Write Attributeserver.whitelist = false onComplete Commandsay The server is open to everyone again. onComplete HTTP RequestPOST to Discord"
+      },
+      {
+        "id": "switch-them-on",
+        "title": "Switch them on",
+        "text": "Select Graph actions, then Save. Select [off] so it reads [on]. Open the first graph in the Graph picker. Select [off] so it reads [on]. Note Duplicate graph makes the copy switched off, so each graph needs its own switch."
+      },
+      {
+        "id": "when-it-refuses",
+        "title": "When it refuses",
+        "text": "What you see Do The server never locks Check that Cooldown (seconds) on Player is 0. The server stays locked Run whitelist off in the console, then check the unlock graph is on. server.whitelist takes true, false, 1 or 0 Set Value to true or false. HTTP 401 or HTTP 404 The webhook was deleted. Create a new one and paste its URL."
       }
     ]
   },

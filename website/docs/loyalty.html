@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Konnekt docs: Reward regular players</title>
+    <meta
+      name="description"
+      content="Reward regular players: Count each player's visits, welcome first-timers, reward the fiftieth visit and turn away names with no Minecraft account."
+    />
+    <link rel="canonical" href="https://konnekt.pages.dev/docs/loyalty.html" />
+
+    <meta property="og:site_name" content="Konnekt" />
+    <meta property="og:title" content="Konnekt docs: Reward regular players" />
+    <meta
+      property="og:description"
+      content="Reward regular players: Count each player's visits, welcome first-timers, reward the fiftieth visit and turn away names with no Minecraft account."
+    />
+    <meta property="og:url" content="https://konnekt.pages.dev/docs/loyalty.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://konnekt.pages.dev/assets/img/social-card.png" />
+    <meta property="og:image:width" content="1715" />
+    <meta property="og:image:height" content="1123" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Konnekt docs: Reward regular players" />
+    <meta
+      name="twitter:description"
+      content="Reward regular players: Count each player's visits, welcome first-timers, reward the fiftieth visit and turn away names with no Minecraft account."
+    />
+    <meta name="twitter:image" content="https://konnekt.pages.dev/assets/img/social-card.png" />
+
+    <meta name="theme-color" content="#05060a" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/assets/img/favicon.png" />
+    <link rel="apple-touch-icon" href="/assets/img/app-icon.png" />
+    <link
+      rel="preload"
+      href="/assets/fonts/Geist-Variable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/tokens.css" />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/docs.css" />
+    <script>
+      document.documentElement.className = document.documentElement.className.replace('no-js', '')
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="page">
+      <div class="group">
+        <!-- Canonical nav. Byte-identical on every page, hrefs included; site.js
+           marks the current page and scrolls same-page anchors. -->
+        <nav class="nav block block-raised" id="nav" aria-label="Main">
+          <a class="nav-brand" href="/index.html"
+            ><picture
+              ><source media="(min-resolution: 2dppx)" srcset="/assets/img/mark.svg" />
+              <img
+                class="mark"
+                src="/assets/img/mark-24.svg"
+                width="24"
+                height="24"
+                alt="" /></picture
+            >Konnekt</a
+          >
+          <button
+            class="nav-menu"
+            type="button"
+            aria-expanded="false"
+            aria-controls="nav-links"
+            aria-label="Menu"
+          >
+            <span></span><span></span>
+          </button>
+          <ul class="nav-links" id="nav-links">
+            <li><a href="/index.html#features">Features</a></li>
+            <li><a href="/index.html#scheduler">Scheduler</a></li>
+            <li><a href="/docs.html">Docs</a></li>
+            <li><a href="/roadmap.html">Roadmap</a></li>
+            <li><a href="/changelog.html">Changelog</a></li>
+          </ul>
+          <a
+            class="nav-side"
+            href="https://github.com/kollektiv-mc/Konnekt"
+            target="_blank"
+            rel="noopener"
+            >GitHub</a
+          >
+          <a class="btn btn-primary" href="/download.html"
+            ><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path
+                d="M7 1v9M3 6.5 7 10.5 11 6.5M1.5 13h11"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+              /></svg
+            >Download</a
+          >
+        </nav>
+        <main id="main" class="group">
+          <!-- Written by scripts/gen-docs.mjs from docs/website/loyalty.md. Edit that file. -->
+          <header class="doc-head block">
+            <div class="doc-head-main">
+              <div class="doc-trail">
+                <span class="kind" data-kind="guide">Guide</span>
+                <nav aria-label="Breadcrumb">
+                  <ol class="doc-crumbs">
+                    <li><a href="/docs.html">Docs</a></li>
+                    <li><a href="/docs.html#tutorials">Tutorials</a></li>
+                    <li><span aria-current="page">Reward regular players</span></li>
+                  </ol>
+                </nav>
+              </div>
+              <h1>Reward regular players</h1>
+              <p class="doc-lead">
+                Count each player's visits, welcome first-timers, reward the fiftieth visit and turn
+                away names with no Minecraft account.
+              </p>
+            </div>
+            <dl class="doc-facts">
+              <div class="doc-fact">
+                <dt class="label">Duration</dt>
+                <dd>~15 min</dd>
+              </div>
+              <div class="doc-fact">
+                <dt class="label">Requirements</dt>
+                <dd>A running server · RCON · A Discord webhook · An open Konnekt</dd>
+              </div>
+              <div class="doc-fact">
+                <dt class="label">Topics</dt>
+                <dd>Scheduler · Players · RCON</dd>
+              </div>
+            </dl>
+          </header>
+          <div class="doc-layout">
+            <nav class="doc-toc" aria-label="On this page">
+              <ol>
+                <li>
+                  <a href="#before-you-start"
+                    ><span class="num">00</span><span>Before you start</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#what-you-build"
+                    ><span class="num">01</span><span>What you build</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#add-the-trigger"
+                    ><span class="num">02</span><span>Add the trigger</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#count"><span class="num">03</span><span>Count the visit</span></a>
+                </li>
+                <li>
+                  <a href="#first-visit"
+                    ><span class="num">04</span><span>Spot the first visit</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#account"><span class="num">05</span><span>Check the account</span></a>
+                </li>
+                <li>
+                  <a href="#welcome"
+                    ><span class="num">06</span><span>Welcome the new player</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#unknown-names"
+                    ><span class="num">07</span><span>Turn away unknown names</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#fiftieth"
+                    ><span class="num">08</span><span>Reward the fiftieth visit</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#switch-it-on"><span class="num">09</span><span>Switch it on</span></a>
+                </li>
+                <li>
+                  <a href="#when-it-refuses"
+                    ><span class="num">10</span><span>When it refuses</span></a
+                  >
+                </li>
+              </ol>
+            </nav>
+            <div class="doc-flow">
+              <section
+                class="doc-section block"
+                id="before-you-start"
+                aria-labelledby="before-you-start-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">00</span>
+                    <h2 id="before-you-start-title">Before you start</h2>
+                  </div>
+                </div>
+                <div class="doc-body">
+                  <ul class="doc-checks">
+                    <li class="doc-check">
+                      <span class="doc-check-text"
+                        ><span>RCON switched on</span
+                        ><span class="doc-check-desc"
+                          >Set <code>enable-rcon</code> to <code>true</code> and
+                          <code>rcon.password</code> to a password in
+                          <code>server.properties</code>, then restart the server.</span
+                        ></span
+                      >
+                    </li>
+                    <li class="doc-check">
+                      <span class="doc-check-text"
+                        ><span>A score for the visits</span
+                        ><span class="doc-check-desc"
+                          >Run <code>scoreboard objectives add visits dummy</code> in the console
+                          once.<br />
+                          The scores live in the world, so they outlast restarts.</span
+                        ></span
+                      >
+                    </li>
+                    <li class="doc-check">
+                      <span class="doc-check-text"
+                        ><span>A Discord webhook URL</span
+                        ><span class="doc-check-desc"
+                          >In the Discord server's settings, under <b>Integrations</b>, create a
+                          webhook for the channel and copy its URL.</span
+                        ></span
+                      >
+                    </li>
+                    <li class="doc-check">
+                      <span class="doc-check-text"
+                        ><span>Konnekt left open</span
+                        ><span class="doc-check-desc"
+                          >Graphs run only while Konnekt is open.</span
+                        ></span
+                      >
+                    </li>
+                    <li class="doc-check">
+                      <span class="doc-check-text"
+                        ><span>The scheduler editor</span
+                        ><span class="doc-check-desc"
+                          >Maximize the Scheduler tile to open it.</span
+                        ></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
+                id="what-you-build"
+                aria-labelledby="what-you-build-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">01</span>
+                    <h2 id="what-you-build-title">What you build</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <p class="doc-prose">
+                      One graph that adds a visit on every join, then reads the new count from the
+                      server's reply.<br />
+                      A first visit checks the name with Mojang and gives a welcome kit, and the
+                      fiftieth gives a reward.
+                    </p>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Player Joined, then on onComplete, RCON Command scoreboard players add {{trigger.playerName}} visits 1, then on onComplete, Condition Response contains (now 1), then on onTrue, HTTP Request GET Mojang profile, then on onComplete, Command give {{trigger.playerName}} bread 16, then on onComplete, HTTP Request POST to Discord."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Player</span><span class="fig-value">Joined</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node">
+                        <span class="fig-kind">RCON Command</span
+                        ><span class="fig-value"
+                          >scoreboard players add {{trigger.playerName}} visits 1</span
+                        >
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">Response contains (now 1)</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onTrue</span></span>
+                      <div class="fig-node">
+                        <span class="fig-kind">HTTP Request</span
+                        ><span class="fig-value">GET Mojang profile</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node">
+                        <span class="fig-kind">Command</span
+                        ><span class="fig-value">give {{trigger.playerName}} bread 16</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node">
+                        <span class="fig-kind">HTTP Request</span
+                        ><span class="fig-value">POST to Discord</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
+                id="add-the-trigger"
+                aria-labelledby="add-the-trigger-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">02</span>
+                    <h2 id="add-the-trigger-title">Add the trigger</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>Open the editor and select <b>Open blocks</b>.</li>
+                      <li>
+                        Under <b>trigger</b>, click
+                        <a href="/docs/blocks/trigger-player.html">Player</a>.
+                      </li>
+                      <li>Leave <b>Type</b> at <b>Joined</b>.</li>
+                      <li>Set <b>Cooldown (seconds)</b> to <code>0</code>.</li>
+                    </ol>
+                    <div class="doc-note" data-tone="warn">
+                      <span class="label">Heads up</span>
+                      <p>
+                        The cooldown counts for every player together.<br />
+                        With the default <code>300</code>, joins in the 5 minutes after one are not
+                        counted.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure class="fig fig-flow" role="img" aria-label="Graph: Player Joined.">
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Player</span><span class="fig-value">Joined</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section class="doc-section block" id="count" aria-labelledby="count-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">03</span>
+                    <h2 id="count-title">Count the visit</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>Add <a href="/docs/blocks/action-rcon.html">RCON Command</a>.</li>
+                      <li>
+                        Set <b>Command</b> to
+                        <code>scoreboard players add {{trigger.playerName}} visits 1</code>.
+                      </li>
+                      <li>
+                        Drag from <b>onComplete</b> on <b>Player</b> to <b>trigger</b> on
+                        <b>RCON Command</b>.
+                      </li>
+                    </ol>
+                    <div class="doc-note" data-tone="note">
+                      <span class="label">Note</span>
+                      <p>
+                        <code>{{trigger.playerName}}</code> is the name of the player who joined.<br />
+                        The server replies with the new count, such as
+                        <code>Added 1 to [visits] for Snadrochka (now 7)</code>.<br />
+                        <b>RCON Command</b> passes that reply on as <b>Response</b>.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Player Joined, then on onComplete, RCON Command scoreboard players add {{trigger.playerName}} visits 1."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Player</span><span class="fig-value">Joined</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">RCON Command</span
+                        ><span class="fig-value"
+                          >scoreboard players add {{trigger.playerName}} visits 1</span
+                        >
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
+                id="first-visit"
+                aria-labelledby="first-visit-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">04</span>
+                    <h2 id="first-visit-title">Spot the first visit</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>Add <a href="/docs/blocks/control-condition.html">Condition</a>.</li>
+                      <li>
+                        Set <b>Operator</b> to <b>contains</b> and <b>B</b> to <code>(now 1)</code>.
+                      </li>
+                      <li>
+                        Drag from <b>onComplete</b> on <b>RCON Command</b> to <b>trigger</b> on
+                        <b>Condition</b>.
+                      </li>
+                      <li>
+                        Drag from <b>Response</b> on <b>RCON Command</b> to <b>A</b> on
+                        <b>Condition</b>.
+                      </li>
+                    </ol>
+                    <div class="doc-note" data-tone="note">
+                      <span class="label">Note</span>
+                      <p>
+                        The closing <code>)</code> keeps <code>(now 10)</code> and
+                        <code>(now 11)</code> from matching.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: RCON Command scoreboard players add {{trigger.playerName}} visits 1, then on onComplete, Condition Response contains (now 1)."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">RCON Command</span
+                        ><span class="fig-value"
+                          >scoreboard players add {{trigger.playerName}} visits 1</span
+                        >
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">Response contains (now 1)</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section class="doc-section block" id="account" aria-labelledby="account-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">05</span>
+                    <h2 id="account-title">Check the account</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>Add <a href="/docs/blocks/action-httpRequest.html">HTTP Request</a>.</li>
+                      <li>Set <b>Method</b> to <b>GET</b>.</li>
+                      <li>
+                        Set <b>URL</b> to
+                        <code
+                          >https://api.mojang.com/users/profiles/minecraft/{{trigger.playerName}}</code
+                        >.
+                      </li>
+                      <li>Clear <b>Request body</b>.</li>
+                      <li>
+                        Drag from <b>onTrue</b> on <b>Condition</b> to <b>trigger</b> on
+                        <b>HTTP Request</b>.
+                      </li>
+                    </ol>
+                    <div class="doc-note" data-tone="note">
+                      <span class="label">Note</span>
+                      <p>
+                        Mojang answers <code>404</code> for a name no Minecraft account uses, which
+                        leaves by <b>onFailed</b>.<br />
+                        The check matters only with <code>online-mode</code> set to
+                        <code>false</code>, where the server lets in any name.<br />
+                        A name that belongs to a real account passes, whoever types it.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Condition Response contains (now 1), then on onTrue, HTTP Request GET Mojang profile."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">Response contains (now 1)</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onTrue</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">HTTP Request</span
+                        ><span class="fig-value">GET Mojang profile</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section class="doc-section block" id="welcome" aria-labelledby="welcome-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">06</span>
+                    <h2 id="welcome-title">Welcome the new player</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>
+                        Add <a href="/docs/blocks/action-command.html">Command</a> and set
+                        <b>Command</b> to <code>give {{trigger.playerName}} bread 16</code>.
+                      </li>
+                      <li>
+                        Add a second <b>HTTP Request</b> and paste the webhook URL into <b>URL</b>.
+                      </li>
+                      <li>
+                        Set its <b>Request body</b> to
+                        <code
+                          >{&quot;content&quot;: &quot;{{trigger.playerName}} joined for the first
+                          time.&quot;}</code
+                        >.
+                      </li>
+                      <li>
+                        Drag from <b>onComplete</b> on the Mojang <b>HTTP Request</b> to
+                        <b>trigger</b> on <b>Command</b>.
+                      </li>
+                      <li>
+                        Drag from <b>onComplete</b> on <b>Command</b> to <b>trigger</b> on the
+                        Discord <b>HTTP Request</b>.
+                      </li>
+                    </ol>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: HTTP Request GET Mojang profile, then on onComplete, Command give {{trigger.playerName}} bread 16, then on onComplete, HTTP Request POST to Discord."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">HTTP Request</span
+                        ><span class="fig-value">GET Mojang profile</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Command</span
+                        ><span class="fig-value">give {{trigger.playerName}} bread 16</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">HTTP Request</span
+                        ><span class="fig-value">POST to Discord</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
+                id="unknown-names"
+                aria-labelledby="unknown-names-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">07</span>
+                    <h2 id="unknown-names-title">Turn away unknown names</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>Add a <b>Condition</b>.</li>
+                      <li>
+                        Leave <b>Operator</b> at <code>==</code> and set <b>B</b> to
+                        <code>404</code>.
+                      </li>
+                      <li>
+                        Add a <b>Command</b> and set <b>Command</b> to
+                        <code
+                          >kick {{trigger.playerName}} Join with the name of a Minecraft
+                          account.</code
+                        >
+                      </li>
+                      <li>
+                        Add a <b>Command</b> and set <b>Command</b> to
+                        <code>scoreboard players reset {{trigger.playerName}} visits</code>.
+                      </li>
+                      <li>
+                        Add <a href="/docs/blocks/action-notify.html">Notify</a> and set
+                        <b>Message</b> to
+                        <code>Account check failed for {{trigger.playerName}}</code>.
+                      </li>
+                      <li>
+                        Drag from <b>onFailed</b> on the Mojang <b>HTTP Request</b> to
+                        <b>trigger</b> on <b>Condition</b>.
+                      </li>
+                      <li>
+                        Drag from <b>HTTP status</b> on the Mojang <b>HTTP Request</b> to
+                        <b>A</b> on <b>Condition</b>.
+                      </li>
+                      <li>
+                        Drag from <b>onTrue</b> to the <code>kick</code> <b>Command</b>, and from
+                        its <b>onComplete</b> to the <code>scoreboard</code> <b>Command</b>.
+                      </li>
+                      <li>Drag from <b>onFalse</b> to <b>Notify</b>.</li>
+                    </ol>
+                    <div class="doc-note" data-tone="note">
+                      <span class="label">Note</span>
+                      <p>
+                        With its score reset, the name's next join counts as a first visit and is
+                        checked again.<br />
+                        <b>onFalse</b> means Mojang did not answer, so the player stays and Konnekt
+                        tells you.<br />
+                        A turned-away name marks the run failed, because the request answered
+                        <code>404</code>.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: HTTP Request GET Mojang profile, then on onFailed, Condition HTTP status == 404, on onTrue, Command kick, then reset visits, on onFalse, Notify Account check failed."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">HTTP Request</span
+                        ><span class="fig-value">GET Mojang profile</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onFailed</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">HTTP status == 404</span>
+                      </div>
+                      <div class="fig-lanes">
+                        <div class="fig-lane">
+                          <span class="fig-wire"><span class="fig-port">onTrue</span></span>
+                          <div class="fig-node is-hit">
+                            <span class="fig-kind">Command</span
+                            ><span class="fig-value">kick, then reset visits</span>
+                          </div>
+                        </div>
+                        <div class="fig-lane">
+                          <span class="fig-wire"><span class="fig-port">onFalse</span></span>
+                          <div class="fig-node is-hit">
+                            <span class="fig-kind">Notify</span
+                            ><span class="fig-value">Account check failed</span>
+                          </div>
+                        </div>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section class="doc-section block" id="fiftieth" aria-labelledby="fiftieth-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">08</span>
+                    <h2 id="fiftieth-title">Reward the fiftieth visit</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>Add a <b>Condition</b>.</li>
+                      <li>
+                        Set <b>Operator</b> to <b>contains</b> and <b>B</b> to
+                        <code>(now 50)</code>.
+                      </li>
+                      <li>
+                        Add a <b>Command</b> and set <b>Command</b> to
+                        <code>give {{trigger.playerName}} diamond 5</code>.
+                      </li>
+                      <li>
+                        Add a <b>Command</b> and set <b>Command</b> to
+                        <code>say {{trigger.playerName}} has visited 50 times!</code>
+                      </li>
+                      <li>
+                        Drag from <b>onFalse</b> on the first-visit <b>Condition</b> to
+                        <b>trigger</b> on the new <b>Condition</b>.
+                      </li>
+                      <li>
+                        Drag from <b>Response</b> on <b>RCON Command</b> to <b>A</b> on the new
+                        <b>Condition</b>.
+                      </li>
+                      <li>
+                        Drag from <b>onTrue</b> on the new <b>Condition</b> to the <code>give</code>
+                        <b>Command</b>, and from its <b>onComplete</b> to the <code>say</code>
+                        <b>Command</b>.
+                      </li>
+                    </ol>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Condition Response contains (now 1), then on onFalse, Condition Response contains (now 50), then on onTrue, Command give {{trigger.playerName}} diamond 5, then on onComplete, Command say {{trigger.playerName}} has visited 50 times!."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">Response contains (now 1)</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onFalse</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">Response contains (now 50)</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onTrue</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Command</span
+                        ><span class="fig-value">give {{trigger.playerName}} diamond 5</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Command</span
+                        ><span class="fig-value"
+                          >say {{trigger.playerName}} has visited 50 times!</span
+                        >
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
+                id="switch-it-on"
+                aria-labelledby="switch-it-on-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">09</span>
+                    <h2 id="switch-it-on-title">Switch it on</h2>
+                  </div>
+                </div>
+                <div class="doc-body">
+                  <ol class="doc-steps">
+                    <li>Select <b>Graph actions</b>, then <b>Save</b>.</li>
+                    <li>Select <b>[off]</b> so it reads <b>[on]</b>.</li>
+                    <li>Join the server to test it.</li>
+                  </ol>
+                  <div class="doc-note" data-tone="note">
+                    <span class="label">Note</span>
+                    <p>
+                      <b>run</b> has no player name, so the server refuses the command and nothing
+                      else happens.<br />
+                      A graph runs once at a time.<br />
+                      A player who joins while it is still checking another player's name is not
+                      counted.
+                    </p>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
+                id="when-it-refuses"
+                aria-labelledby="when-it-refuses-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">10</span>
+                    <h2 id="when-it-refuses-title">When it refuses</h2>
+                  </div>
+                </div>
+                <div class="doc-body">
+                  <div class="doc-table-wrap">
+                    <table class="doc-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">What you see</th>
+                          <th scope="col">Do</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>RCON not enabled or not running</td>
+                          <td>
+                            Switch RCON on in <code>server.properties</code>, then restart the
+                            server.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>Nothing happens on a first join</td>
+                          <td>
+                            Run <code>scoreboard objectives add visits dummy</code> in the console.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>Every first visit is kicked</td>
+                          <td>
+                            Check the URL ends in <code>{{trigger.playerName}}</code> with no space.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>Account check failed</td>
+                          <td>
+                            Mojang did not answer. The player stays, so check the name yourself.
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+          <nav class="doc-related block" aria-label="Related">
+            <div class="shelf-label"><span class="label">Related</span></div>
+            <a class="related-link" href="/docs/blocks/action-rcon.html"
+              ><span class="kind" data-kind="reference">Reference</span>RCON Command</a
+            ><a class="related-link" href="/docs/blocks/action-httpRequest.html"
+              ><span class="kind" data-kind="reference">Reference</span>HTTP Request</a
+            ><a class="related-link" href="/docs/blocks/control-condition.html"
+              ><span class="kind" data-kind="reference">Reference</span>Condition</a
+            ><a class="related-link" href="/docs/graphs.html"
+              ><span class="kind" data-kind="concept">Concept</span>How a graph runs</a
+            >
+          </nav>
+        </main>
+      </div>
+
+      <!-- Canonical footer. Byte-identical on every page. -->
+      <footer class="site-foot">
+        <span>Konnekt &middot; <a href="https://kommands.pages.dev/">Kommands</a></span>
+        <span>Not affiliated with Mojang or Microsoft</span>
+      </footer>
+    </div>
+
+    <script src="/release.js"></script>
+    <script src="/site.js"></script>
+  </body>
+</html>
