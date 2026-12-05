@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Console sizes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&amp;family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg-base:#05060a;--bg-surface:rgba(255,255,255,.025);--bg-elevated:rgba(18,20,30,.82);--bg-overlay:#10111a;--hover-surface:rgba(255,255,255,.05);--active-surface:rgba(255,255,255,.08);--border-subtle:rgba(255,255,255,.06);--border-hover:rgba(255,255,255,.12);--text-primary:#fff;--text-secondary:rgba(255,255,255,.6);--text-muted:rgba(255,255,255,.4);--text-faint:rgba(255,255,255,.25);--accent:#4ade80;--success:#22c55e;--warning:#f59e0b;--danger:#f87171;--danger-surface:rgba(248,113,113,.1);--text-1xs:11px;--text-xs:12px;--text-base:13px;--text-sm:14px;--text-xl:20px;--text-2xl:28px;--font-sans:'Schibsted Grotesk',sans-serif;--font-mono:'JetBrains Mono',monospace;--hairline:.5px}
+body{margin:0;background:var(--bg-base)}
+.e-pan{background:var(--bg-surface);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;flex:none}
+.e-hd{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px}
+.e-hd h2{margin:0;font-size:var(--text-base);font-weight:600}.e-hd span{color:var(--text-muted)}
+.e-bd{padding:4px 12px 12px;display:flex;flex-direction:column;gap:4px;min-height:0;flex:1;overflow:hidden;justify-content:flex-end;font-family:var(--font-mono);font-size:var(--text-xs);line-height:1.55}
+.cap{margin:0 0 10px;color:var(--text-muted)}.cap b{color:var(--text-primary);font-weight:600;margin-right:8px}
+.ln{white-space:nowrap;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+.t{color:var(--text-faint)}.m{color:var(--text-muted)}.w{color:var(--warning)}
+.in{margin-top:8px;background:var(--bg-surface);border:0;color:var(--text-primary);padding:8px 12px;font-family:var(--font-mono);font-size:var(--text-xs);outline:none;flex:none}
+.vh{position:absolute;left:-9999px}
+</style>
+</helmet>
+<div style="width: 1520px; height: 740px; box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; gap: 40px; background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-base)">
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div>
+      <p class="cap"><b>Column</b>2×6 · 233 × 421</p>
+      <section class="e-pan" style="width: 233px; height: 421px">
+        <div class="e-hd"><h2>Console</h2><span>All lines</span></div>
+        <div class="e-bd">
+          <div class="ln m">Scheduled backup started</div>
+          <div class="ln m">Backup complete, 101.24 GB</div>
+          <div class="ln">ceramichello joined the game</div>
+          <div class="ln">&lt;frogipogi&gt; the nether portal at spawn is broken again</div>
+          <div class="ln w">Can't keep up! Running 2841ms or 56 ticks behind</div>
+          <div class="ln">&lt;crocodealer420&gt; ill fix it</div>
+          <div class="ln">Matzzz__ joined the game</div>
+          <div class="ln">&lt;Matzzz__&gt; the LODs from the tower are wild</div>
+          <label class="vh" for="c-col">Command</label>
+          <input id="c-col" class="in" placeholder="Command">
+        </div>
+      </section>
+    </div>
+    <div>
+      <p class="cap"><b>Card</b>6×6 · 711 × 421, also Tall and Wide</p>
+      <section class="e-pan" style="width: 711px; height: 421px">
+        <div class="e-hd"><h2>Console</h2><span>All lines</span></div>
+        <div class="e-bd">
+          <div class="ln m"><span class="t">11:42  </span>[DistantHorizons] Server-side LOD generation enabled</div>
+          <div class="ln"><span class="t">11:42  </span>Done (6.129s)! For help, type "help"</div>
+          <div class="ln"><span class="t">11:44  </span>Snadrochka joined the game</div>
+          <div class="ln"><span class="t">11:45  </span>crocodealer420 joined the game</div>
+          <div class="ln"><span class="t">11:46  </span>&lt;Snadrochka&gt; who has the brass for the new train station</div>
+          <div class="ln"><span class="t">11:46  </span>&lt;crocodealer420&gt; check the vault, two stacks</div>
+          <div class="ln"><span class="t">11:48  </span>frogipogi joined the game</div>
+          <div class="ln m"><span class="t">11:50  </span>Scheduled backup started</div>
+          <div class="ln m"><span class="t">11:51  </span>Backup complete, 101.24 GB</div>
+          <div class="ln"><span class="t">11:52  </span>ceramichello joined the game</div>
+          <div class="ln"><span class="t">11:53  </span>&lt;frogipogi&gt; the nether portal at spawn is broken again</div>
+          <div class="ln w"><span class="t">11:54  </span>Can't keep up! Running 2841ms or 56 ticks behind</div>
+          <div class="ln"><span class="t">11:55  </span>&lt;Matzzz__&gt; the LODs from the tower are wild</div>
+          <label class="vh" for="c-card">Command</label>
+          <input id="c-card" class="in" placeholder="Command">
+        </div>
+      </section>
+    </div>
+  </div>
+  <div>
+    <p class="cap"><b>Strip</b>6×2 · 711 × 136</p>
+    <section class="e-pan" style="width: 711px; height: 136px">
+      <div class="e-hd"><h2>Console</h2><span>All lines</span></div>
+      <div class="e-bd">
+        <div class="ln w"><span class="t">11:54  </span>Can't keep up! Running 2841ms or 56 ticks behind</div>
+        <div class="ln"><span class="t">11:55  </span>&lt;Matzzz__&gt; the LODs from the tower are wild</div>
+        <label class="vh" for="c-strip">Command</label>
+        <input id="c-strip" class="in" placeholder="Command" style="margin-top: 4px">
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1520,"height":740}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

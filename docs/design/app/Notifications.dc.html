@@ -46,7 +46,7 @@ button{font:inherit;cursor:pointer}
         <button class="e-btn" style="margin-left: auto; background: none; color: var(--text-secondary)">Clear all</button>
       </div>
       <sc-for list="{{ notes }}" as="n" hint-placeholder-count="12">
-        <div class="e-row" style="grid-template-columns: 90px minmax(0, 1fr); align-items: baseline; background: {{ n.bg }}"><span style="color: var(--text-muted)">{{ n.t }}</span><span style="display: flex; align-items: baseline; gap: 8px; min-width: 0"><span style="color: {{ n.c }}; min-width: 0; max-width: 760px">{{ n.text }}</span><span style="flex: none; background: var(--active-surface); color: var(--text-secondary); padding: 2px 8px">{{ n.srv }}</span><span style="flex: none; background: var(--active-surface); color: var(--text-secondary); padding: 2px 8px">{{ n.kind }}</span></span></div>
+        <div class="e-row" style="grid-template-columns: 90px minmax(0, 1fr); align-items: baseline; background: {{ n.bg }}"><span style="color: var(--text-muted)">{{ n.t }}</span><span style="display: flex; align-items: baseline; gap: 8px; min-width: 0"><span style="color: {{ n.c }}; flex: 1; min-width: 0">{{ n.text }}</span><span style="flex: none; background: var(--active-surface); color: var(--text-secondary); padding: 2px 8px">{{ n.srv }}</span><span style="flex: none; background: var(--active-surface); color: var(--text-secondary); padding: 2px 8px">{{ n.kind }}</span></span></div>
       </sc-for>
     </section>
   </div>
