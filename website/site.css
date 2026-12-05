@@ -481,7 +481,7 @@ picture:has(> .mark) {
   text-transform: uppercase;
 }
 
-/* A label over a short list: the "Works with" row. */
+/* A label beside a short list: the home page's "Works with" and "Local-first" rows. */
 .label {
   font-family: var(--font-site-mono);
   font-size: 12px;
