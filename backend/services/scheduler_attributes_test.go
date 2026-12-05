@@ -120,3 +120,41 @@ func TestServerWhitelistInterpolatesAsTrueOrFalse(t *testing.T) {
 		t.Errorf("toStr(server.whitelist) = %q, want true", s)
 	}
 }
+
+// An @name that is neither built in nor custom used to be replaced by empty
+// text, which erased target selectors from commands (#885). It now stays as
+// typed, while known attributes in the same string still resolve.
+func TestResolveValueKeepsUnknownAtNames(t *testing.T) {
+	cases := []struct {
+		name  string
+		props string
+		in    string
+		want  interface{}
+	}{
+		{name: "all players", in: "give @a diamond 1", want: "give @a diamond 1"},
+		{name: "nearest player with arguments", in: "tp @p[name=frogipogi] 0 64 0", want: "tp @p[name=frogipogi] 0 64 0"},
+		{name: "entities with arguments", in: "kill @e[type=zombie]", want: "kill @e[type=zombie]"},
+		{name: "random player with arguments", in: "tp @r[limit=1] 0 64 0", want: "tp @r[limit=1] 0 64 0"},
+		{name: "nearest entity", in: "kill @n", want: "kill @n"},
+		{name: "executor", in: "effect give @s speed", want: "effect give @s speed"},
+		{name: "whole-field selector", in: "@s", want: "@s"},
+		{name: "email address", in: "say hello@example.com", want: "say hello@example.com"},
+		{name: "unknown name", in: "say @tsp", want: "say @tsp"},
+		{
+			name:  "builtin and custom resolve beside a selector",
+			props: "server-port=25570",
+			in:    "tellraw @a @greeting on @server.port",
+			want:  "tellraw @a hi on 25570",
+		},
+		{name: "whole-field builtin keeps its type", props: "server-port=25570", in: "@server.port", want: float64(25570)},
+		{name: "failed builtin read is empty", props: "server-port=abc", in: "port @server.port", want: "port "},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			scope := newAttrScope(propsDeps(t, c.props), testServerID, map[string]string{"greeting": "hi"})
+			if got := resolveValue(c.in, nil, scope); got != c.want {
+				t.Errorf("resolveValue(%q) = %#v, want %#v", c.in, got, c.want)
+			}
+		})
+	}
+}
