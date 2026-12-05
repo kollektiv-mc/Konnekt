@@ -505,3 +505,10 @@ func TestTriggerConfigWithoutDataInput(t *testing.T) {
 		}
 	})
 }
+
+// A fraction of a minute used to truncate to 0 and fire on every tick.
+func TestTriggerIntervalKeepsFractions(t *testing.T) {
+	if got := triggerInterval(map[string]interface{}{"intervalMinutes": 0.5}); got != 30*time.Second {
+		t.Errorf("triggerInterval(0.5) = %v, want 30s", got)
+	}
+}

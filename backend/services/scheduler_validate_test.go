@@ -308,6 +308,13 @@ func TestCronWarnings(t *testing.T) {
 	if got[0].Text != want {
 		t.Errorf("text = %q, want %q", got[0].Text, want)
 	}
+	wired := models.Graph{
+		Nodes: []models.Node{{ID: "w", Type: "trigger.cron", Config: map[string]interface{}{}}},
+		Edges: []models.Edge{{Kind: "data", Source: "c1", SourcePort: "value", Target: "w", TargetPort: "cron"}},
+	}
+	if got := cronWarnings(wired); got != nil {
+		t.Errorf("a wired cron input should not be judged by its field, got %+v", got)
+	}
 	if cronWarnings(models.Graph{}) != nil {
 		t.Error("an empty graph should have no warnings")
 	}

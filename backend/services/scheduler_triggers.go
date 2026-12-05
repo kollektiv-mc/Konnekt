@@ -264,7 +264,7 @@ func (s *SchedulerService) graphAnswersTo(g models.Graph, serverID string) bool 
 func (s *SchedulerService) cooldownAllows(key string, config map[string]interface{}) bool {
 	cooldown := 5 * 60 * time.Second
 	if n, ok := numberValue(config["cooldownSeconds"]); ok && n >= 0 {
-		cooldown = time.Duration(n) * time.Second
+		cooldown = time.Duration(n * float64(time.Second))
 	}
 
 	s.cooldownMu.Lock()
@@ -332,7 +332,8 @@ func triggerInterval(cfg map[string]interface{}) time.Duration {
 	if n, ok := numberValue(cfg["intervalMinutes"]); ok && n > 0 {
 		minutes = n
 	}
-	return time.Duration(minutes) * time.Minute
+	// Multiplied as a float so a wired 0.5 is 30 s, not a truncated 0.
+	return time.Duration(minutes * float64(time.Minute))
 }
 
 // runTimeTicker evaluates time-based triggers once per minute.

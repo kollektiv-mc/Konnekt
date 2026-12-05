@@ -282,7 +282,9 @@ func validateGraphRetention(g models.Graph) []models.GraphWarning {
 func cronWarnings(g models.Graph) []models.GraphWarning {
 	var warnings []models.GraphWarning
 	for _, n := range g.Nodes {
-		if n.Type != "trigger.cron" {
+		// A wired expression is only known when the trigger is checked
+		// (triggerConfig), so the field is not judged.
+		if n.Type != "trigger.cron" || cronIsWired(g, n.ID) {
 			continue
 		}
 		expr, _ := n.Config["cron"].(string)
@@ -292,4 +294,13 @@ func cronWarnings(g models.Graph) []models.GraphWarning {
 		}
 	}
 	return warnings
+}
+
+func cronIsWired(g models.Graph, nodeID string) bool {
+	for _, e := range g.Edges {
+		if e.Kind == "data" && e.Target == nodeID && e.TargetPort == "cron" {
+			return true
+		}
+	}
+	return false
 }
