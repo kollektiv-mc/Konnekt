@@ -30,6 +30,7 @@ pnpm format:website    # Prettier over website/
 
 # from the repo root
 node scripts/check-website-links.mjs   # hrefs, assets, sitemap
+node scripts/check-website-borders.mjs # no border fades in from white; needs Playwright's Chromium
 node demo/record.mjs                   # website clips; needs ffmpeg
 node demo/readme.mjs                   # README images, from those clips
 npx --yes aislop@0.16.0 scan

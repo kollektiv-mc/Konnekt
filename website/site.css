@@ -56,10 +56,17 @@
   view-transition-name: nav;
 }
 
+/* A border's colour starts as the text's, near white here. Controls ease
+   border-color (below), so a border one gains only when open, hovered or
+   pressed would fade in from that white: it starts as the hairline's instead.
+   A `border: 0` shorthand puts the text's colour back, so a control clears a
+   side with `border-width: 0` or `border-<side>-width: 0`.
+   scripts/check-website-borders.mjs holds every page to this. */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+  border-color: var(--border-subtle);
 }
 
 html {
@@ -350,7 +357,7 @@ summary h3 {
   width: var(--nav-h);
   min-height: var(--nav-h);
   padding: 0;
-  border: 0;
+  border-width: 0;
   border-left: var(--hairline);
   background: none;
   color: var(--text-secondary);
