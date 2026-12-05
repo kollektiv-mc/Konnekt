@@ -200,7 +200,9 @@ func (s *SchedulerService) fireTPSTriggers(serverID string, snap models.StatsSna
 					}
 				}
 			}
-			if snap.TPS >= threshold {
+			// A negative TPS means it is not measured (CurrentTPS), which is
+			// not lag (#748).
+			if snap.TPS < 0 || snap.TPS >= threshold {
 				continue
 			}
 			cooldownKey := g.ID + ":" + node.ID

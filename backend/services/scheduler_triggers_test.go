@@ -277,3 +277,27 @@ func TestTPSTriggerStillIgnoresAHealthySnapshot(t *testing.T) {
 		t.Error("a healthy snapshot fired the TPS trigger")
 	}
 }
+
+// CurrentTPS reports -1 while TPS is not measured, which is not lag (#748).
+func TestTPSTriggerIgnoresUnknownTPS(t *testing.T) {
+	ran := runTrigger(t,
+		[]models.Graph{{
+			ID:      "g-tps",
+			Name:    "g-tps",
+			Enabled: true,
+			Nodes: []models.Node{{
+				ID:     "n1",
+				Type:   "trigger.tpsThreshold",
+				Config: map[string]interface{}{"threshold": 15.0},
+			}},
+		}},
+		EventStatsSnapshot,
+		models.StatsSnapshotEvent{
+			StatsSnapshot: models.StatsSnapshot{TPS: -1},
+			ServerID:      "srv1",
+		})
+
+	if ran["g-tps"] {
+		t.Error("an unknown TPS fired the TPS trigger")
+	}
+}
