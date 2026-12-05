@@ -341,6 +341,9 @@ func TestExecMathOp(t *testing.T) {
 		{"div by zero", 9, 0, "div", 0, true},
 		{"mod", 10, 3, "mod", 1, false},
 		{"mod by zero", 10, 0, "mod", 0, true},
+		// Truncated to 0, which used to panic the app (#747).
+		{"mod by a fraction", 10, 0.5, "mod", 0, true},
+		{"mod by a negative fraction", 10, -0.3, "mod", 0, true},
 		{"diff positive result", 3, 10, "diff", 7, false},
 	}
 	for _, c := range cases {

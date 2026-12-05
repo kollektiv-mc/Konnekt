@@ -257,18 +257,18 @@
                     </ol>
                     <ul class="doc-points">
                       <li>It fires at most once in any minute.</li>
-                      <li>An empty expression never fires.</li>
-                      <li>A field Konnekt cannot read never matches.</li>
-                      <li>A value wired into <b>Cron</b> is not read.</li>
+                      <li>
+                        An empty or unreadable expression never fires.<br />
+                        The editor shows a warning on the block.
+                      </li>
+                      <li>
+                        A value wired into <b>Cron</b> replaces its field and is read each time the
+                        block is checked.<br />
+                        Only a data block such as <b>Constant</b>, <b>Math</b>,
+                        <b>Random Number</b> or <b>Read Attribute</b> can feed it.
+                      </li>
                       <li>The run acts on the server the graph belongs to.</li>
                     </ul>
-                    <div class="doc-note" data-tone="warn">
-                      <span class="label">Heads up</span>
-                      <p>
-                        An expression with any count of fields other than 5 never fires, and nothing
-                        reports it.
-                      </p>
-                    </div>
                   </div>
                   <div class="doc-figs">
                     <figure
