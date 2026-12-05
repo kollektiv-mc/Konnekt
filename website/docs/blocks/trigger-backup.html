@@ -269,7 +269,12 @@
                       </li>
                       <li><b>Backup filename</b> is not set on <b>onFailed</b>.</li>
                       <li>One cooldown covers both ports.</li>
-                      <li>A value wired into <b>Cooldown</b> is not read.</li>
+                      <li>
+                        A value wired into <b>Cooldown</b> replaces its field and is read each time
+                        the block is checked.<br />
+                        Only a data block such as <b>Constant</b>, <b>Math</b>,
+                        <b>Random Number</b> or <b>Read Attribute</b> can feed it.
+                      </li>
                       <li>A failed restore does not fire the block.</li>
                       <li>The block fires only for the server the backup belongs to.</li>
                     </ul>

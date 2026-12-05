@@ -474,7 +474,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "A backup finishes or fails. The block fires, unless its cooldown has not passed. The run leaves by onComplete after a finished backup, and by onFailed after a failed one. Backups of one world and backups made by a Create Backup block count too. Backup filename carries the new file's name on onComplete. Backup filename is not set on onFailed. One cooldown covers both ports. A value wired into Cooldown is not read. A failed restore does not fire the block. The block fires only for the server the backup belongs to. Heads up A backup inside the cooldown starts no run, finished or failed. Backup300 s cooldown onComplete · Backup filename NotifyBackup done onFailed NotifyBackup failed"
+        "text": "A backup finishes or fails. The block fires, unless its cooldown has not passed. The run leaves by onComplete after a finished backup, and by onFailed after a failed one. Backups of one world and backups made by a Create Backup block count too. Backup filename carries the new file's name on onComplete. Backup filename is not set on onFailed. One cooldown covers both ports. A value wired into Cooldown replaces its field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. A failed restore does not fire the block. The block fires only for the server the backup belongs to. Heads up A backup inside the cooldown starts no run, finished or failed. Backup300 s cooldown onComplete · Backup filename NotifyBackup done onFailed NotifyBackup failed"
       }
     ]
   },
@@ -498,7 +498,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "Once a minute, Konnekt checks the expression against the computer's clock. On a match, the block fires. The run leaves by onComplete. It fires at most once in any minute. An empty or unreadable expression never fires. The editor shows a warning on the block. A value wired into Cron is not read. The run acts on the server the graph belongs to. Cron Schedule0 4 * * * onComplete Create BackupFull server"
+        "text": "Once a minute, Konnekt checks the expression against the computer's clock. On a match, the block fires. The run leaves by onComplete. It fires at most once in any minute. An empty or unreadable expression never fires. The editor shows a warning on the block. A value wired into Cron replaces its field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. The run acts on the server the graph belongs to. Cron Schedule0 4 * * * onComplete Create BackupFull server"
       }
     ]
   },
@@ -522,7 +522,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "Konnekt checks time triggers once a minute. The first check that sees the block starts its timer and does not fire. Each later check fires the block once the interval has passed since its last firing. The run starts at this block and leaves by onComplete. The block has no cooldown: the interval spaces the runs. A value wired into Interval is not read. The run acts on the server the graph belongs to. Heads up The timer is kept in memory, so closing Konnekt resets it. Interval 60 min onComplete Create BackupFull server"
+        "text": "Konnekt checks time triggers once a minute. The first check that sees the block starts its timer and does not fire. Each later check fires the block once the interval has passed since its last firing. The run starts at this block and leaves by onComplete. The block has no cooldown: the interval spaces the runs. A value wired into Interval replaces its field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. The run acts on the server the graph belongs to. Heads up The timer is kept in memory, so closing Konnekt resets it. Interval 60 min onComplete Create BackupFull server"
       }
     ]
   },
@@ -546,7 +546,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "Konnekt reads the console of a server it started. Joined fires the block when a player joins, and Left when one leaves. The run starts at this block and leaves by onComplete. Player name carries the player's name. Player IP carries the address on Joined. Player IP is empty on Left. Player IP can also be empty on Joined, when the server logs the address after the join message. A value wired into Cooldown is not read. The block fires only for the server the graph belongs to. Heads up The cooldown counts per block, not per player. A player who joins inside the cooldown does not start a run. Player Joined onComplete · Player name NotifyPlayer joined"
+        "text": "Konnekt reads the console of a server it started. Joined fires the block when a player joins, and Left when one leaves. The run starts at this block and leaves by onComplete. Player name carries the player's name. Player IP carries the address on Joined. Player IP is empty on Left. Player IP can also be empty on Joined, when the server logs the address after the join message. A value wired into Cooldown replaces its field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. The block fires only for the server the graph belongs to. Heads up The cooldown counts per block, not per player. A player who joins inside the cooldown does not start a run. Player Joined onComplete · Player name NotifyPlayer joined"
       }
     ]
   },
@@ -570,7 +570,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "The server starts, stops or crashes. The block fires when the event matches its Type, unless its cooldown has not passed. The run starts at this block and leaves by onComplete. Started fires when Konnekt launches the server process. Stopped fires when the process exits after a deliberate stop, from Konnekt or from the server itself. Crashed fires when it exits any other way, or after the server logged a crash. A restart from Konnekt fires Stopped, then Started. The block has no data outputs. The cooldown counts per block. A value wired into Cooldown is not read. The block fires only for the server the graph belongs to. Heads up Started fires before the server has finished loading. Server Crashed onComplete NotifyServer crashed"
+        "text": "The server starts, stops or crashes. The block fires when the event matches its Type, unless its cooldown has not passed. The run starts at this block and leaves by onComplete. Started fires when Konnekt launches the server process. Stopped fires when the process exits after a deliberate stop, from Konnekt or from the server itself. Crashed fires when it exits any other way, or after the server logged a crash. A restart from Konnekt fires Stopped, then Started. The block has no data outputs. The cooldown counts per block. A value wired into Cooldown replaces its field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. The block fires only for the server the graph belongs to. Heads up Started fires before the server has finished loading. Server Crashed onComplete NotifyServer crashed"
       }
     ]
   },
@@ -594,7 +594,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "Once a minute, Konnekt compares the computer's clock with the Time (HH:MM) field. When the hour and minute match, the block fires. The run leaves by onComplete. It fires at most once per calendar day. A value wired into Time is not read. The run acts on the server the graph belongs to. Heads up Konnekt must be running at that minute. A missed time is not made up. Time of Day04:00 onComplete Create BackupFull server"
+        "text": "Once a minute, Konnekt compares the computer's clock with the Time (HH:MM) field. When the hour and minute match, the block fires. The run leaves by onComplete. It fires at most once per calendar day. A value wired into Time replaces its field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. The run acts on the server the graph belongs to. Heads up Konnekt must be running at that minute. A missed time is not made up. Time of Day04:00 onComplete Create BackupFull server"
       }
     ]
   },
@@ -618,7 +618,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "While the server runs, Konnekt takes a stats snapshot every 10 seconds. If the snapshot's TPS is below TPS threshold and the cooldown has passed, the block fires. The run leaves by onComplete, and Current TPS carries that snapshot's value. The server's TPS comes from RCON, polled every 15 seconds, and is capped at 20. Without RCON it is estimated from the server's Can't keep up warnings. While neither gives a TPS, the block does not fire. A value wired into Threshold or Cooldown is not read. The block fires only for the server the graph belongs to. Heads up A long dip fires again each time the cooldown passes. TPS Below Threshold14 onComplete · Current TPS NotifyServer is lagging"
+        "text": "While the server runs, Konnekt takes a stats snapshot every 10 seconds. If the snapshot's TPS is below TPS threshold and the cooldown has passed, the block fires. The run leaves by onComplete, and Current TPS carries that snapshot's value. The server's TPS comes from RCON, polled every 15 seconds, and is capped at 20. Without RCON it is estimated from the server's Can't keep up warnings. While neither gives a TPS, the block does not fire. A value wired into Threshold or Cooldown replaces that field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. The block fires only for the server the graph belongs to. Heads up A long dip fires again each time the cooldown passes. TPS Below Threshold14 onComplete · Current TPS NotifyServer is lagging"
       }
     ]
   },
