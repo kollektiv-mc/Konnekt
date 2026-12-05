@@ -202,20 +202,6 @@
                   <text y="38" class="faint">offline</text>
                 </g>
               </svg>
-              <div class="console" aria-hidden="true">
-                <div class="console-log">
-                  <div class="faint">[14:02:11] Starting minecraft server version 1.21.1</div>
-                  <div>[14:02:17] Done (6.129s)! For help, type "help"</div>
-                  <div>[14:03:40] Snadrochka joined the game</div>
-                </div>
-                <div class="console-prompt">
-                  <span class="console-dot"></span>
-                  <span
-                    >&gt; <span class="console-input">save-all</span
-                    ><span class="console-caret"></span
-                  ></span>
-                </div>
-              </div>
             </div>
           </header>
 
@@ -797,32 +783,11 @@
           </div>
         </div>
         <div class="flow-picks" id="flow-picks" hidden></div>
-        <div class="cells">
-          <div class="cell">
-            <h3>Triggers</h3>
-            <p>A time, an interval, or something the server did.</p>
-          </div>
-          <div class="cell">
-            <h3>Attributes</h3>
-            <p>Read live server values, and write settings back.</p>
-          </div>
-          <div class="cell">
-            <h3>Conditions</h3>
-            <p>Compare values and branch. Failures get their own path.</p>
-          </div>
-          <div class="cell">
-            <h3>Actions</h3>
-            <p>Commands, backups, delays, notifications, webhooks.</p>
-          </div>
-        </div>
       </section>
 
       <div class="group">
         <section class="local block" id="local" aria-labelledby="local-title">
-          <div class="local-head">
-            <span class="num">03</span>
-            <h2 id="local-title">Local-first</h2>
-          </div>
+          <h2 class="label local-label" id="local-title">Local-first</h2>
           <div class="cell">
             <h3>No telemetry</h3>
             <p>No analytics, no crash reports. Nothing phones home.</p>
