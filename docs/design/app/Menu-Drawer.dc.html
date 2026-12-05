@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>E menu drawer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&amp;family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+.tg{width:32px;height:18px;border:0;padding:0;background:var(--active-surface);position:relative;flex:none}.tg::after{content:'';position:absolute;top:3px;left:3px;width:12px;height:12px;background:var(--text-secondary)}.tg[aria-checked='true']{background:var(--text-secondary)}.tg[aria-checked='true']::after{left:17px;background:var(--bg-base)}
+:root{--bg-base:#05060a;--bg-surface:rgba(255,255,255,.025);--bg-elevated:rgba(18,20,30,.82);--bg-overlay:#10111a;--hover-surface:rgba(255,255,255,.05);--active-surface:rgba(255,255,255,.08);--border-subtle:rgba(255,255,255,.06);--border-hover:rgba(255,255,255,.12);--text-primary:#fff;--text-secondary:rgba(255,255,255,.6);--text-muted:rgba(255,255,255,.4);--text-faint:rgba(255,255,255,.25);--accent:#4ade80;--success:#22c55e;--warning:#f59e0b;--danger:#f87171;--danger-surface:rgba(248,113,113,.1);--text-1xs:11px;--text-xs:12px;--text-base:13px;--text-sm:14px;--text-xl:20px;--text-2xl:28px;--font-sans:'Schibsted Grotesk',sans-serif;--font-mono:'JetBrains Mono',monospace;--hairline:.5px}
+body{margin:0;background:var(--bg-base)}
+button{font:inherit;cursor:pointer}
+.wc{width:46px;border:0;background:none;color:var(--text-secondary);display:flex;align-items:center;justify-content:center;padding:0}.wc:hover{background:var(--hover-surface);color:var(--text-primary)}.wc-x:hover{background:var(--danger-surface);color:var(--danger)}
+.e-btn{background:var(--hover-surface);color:var(--text-primary);border:0;padding:6px 12px;font-size: var(--text-base)}
+.e-pan{background:var(--bg-surface);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.e-hd{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;cursor:grab}
+.e-hd h2{margin:0;font-size: var(--text-base);font-weight:600;color:var(--text-primary)}
+.e-bd{padding:4px 12px 12px;display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}
+.m-row{position:relative;display:flex;align-items:center;gap:8px;padding:8px 12px;min-height:20px;color:var(--text-primary)}
+.m-h{margin:0;padding:0 12px 6px;font-size: var(--text-base);font-weight:600;color:var(--text-secondary)}
+</style>
+</helmet>
+<div style="width: 100%; height: 900px; position: relative; display: flex; flex-direction: column; background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-base)">
+  <header style="height: 46px; flex: none; display: flex; align-items: stretch; gap: 0; padding: 0; flex-wrap: wrap">
+    <button aria-label="Menu" style="background: none; border: 0; color: var(--text-secondary); display: flex; align-items: center; padding: 0 12px 0 16px; margin-right: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.667" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+    <span style="font-weight: 600; font-size: var(--text-sm); display: flex; align-items: center; margin-right: 24px">Konnekt</span>
+    <a href="#" style="display: flex; align-items: center; gap: 8px; padding: 0 16px; color: var(--text-primary); text-decoration: none; font-weight: 600; border-bottom: 2px solid var(--accent)">Creative</a>
+    <a href="#" style="display: flex; align-items: center; gap: 8px; padding: 0 16px; color: var(--text-muted); text-decoration: none; border-bottom: 2px solid transparent">Survival</a>
+    <button aria-label="Add server" style="display: flex; align-items: center; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-muted); padding: 0 16px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.875" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 6px">
+      <button class="e-btn">Stop</button>
+      <button class="e-btn">Restart</button>
+    </div>
+  <span aria-hidden="true" style="width: 0; margin: 12px 0 12px 16px; border-left: var(--hairline) solid var(--border-hover)"></span><div style="display: flex; align-items: stretch"><button class="wc" aria-label="Minimize window"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.143" aria-hidden="true"><path d="M5 12h14"></path></svg></button><button class="wc" aria-label="Maximize window"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect></svg></button><button class="wc wc-x" aria-label="Close window"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.143" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+  </header>
+  <div style="flex: 1; min-height: 0; padding: 0 6px 6px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)) 160px; gap: 6px">
+    <section class="e-pan" style="grid-column: 1 / 4; grid-row: 1 / 3">
+      <div class="e-hd"><h2>Overview</h2><span style="color: var(--accent)">Running, 3 h 12 min</span></div>
+      <div class="e-bd" style="padding-top: 12px; gap: 20px">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+          <sc-for list="{{ figures }}" as="f" hint-placeholder-count="3">
+            <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: var(--text-2xl); font-weight: 600; letter-spacing: -0.02em; line-height: 1">{{ f.value }}</span><span style="color: var(--text-muted)">{{ f.label }}</span></div>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between"><span style="color: var(--text-muted)">Memory</span><span style="color: var(--text-primary)">4.3 of 6.1 GB</span></div>
+          <div style="height: 4px; background: var(--active-surface)"><div style="width: 70%; height: 4px; background: var(--text-secondary)"></div></div>
+        </div>
+      </div>
+    </section>
+    <section class="e-pan" style="grid-column: 4 / 10; grid-row: 1 / 7; background: var(--bg-surface)">
+      <div class="e-hd"><h2>Console</h2><span style="color: var(--text-muted)">All lines</span></div>
+      <div class="e-bd" style="justify-content: flex-end; gap: 4px; font-family: var(--font-mono); font-size: var(--text-xs); line-height: 1.55; overflow: hidden">
+        <sc-for list="{{ lines }}" as="l" hint-placeholder-count="16">
+          <div style="color: {{ l.color }}"><span style="color: var(--text-faint)">{{ l.t }}  </span>{{ l.text }}</div>
+        </sc-for>
+        <label for="e-cmd" style="position: absolute; left: -9999px">Command</label>
+        <input id="e-cmd" placeholder="Command" style="margin-top: 12px; background: var(--bg-surface); border: 0; color: var(--text-primary); padding: 8px 12px; font-family: var(--font-mono); font-size: var(--text-xs); outline: none">
+      </div>
+    </section>
+    <section class="e-pan" style="grid-column: 1 / 4; grid-row: 3 / 7">
+      <div class="e-hd"><h2>Players</h2><span style="color: var(--text-muted)">5 of 20</span></div>
+      <div class="e-bd">
+        <sc-for list="{{ players }}" as="p" hint-placeholder-count="5">
+          <div style="display: flex; align-items: center; gap: 8px"><span style="width: 18px; height: 18px; background: {{ p.skin }}"></span><span style="flex: 1">{{ p.name }}</span><span style="color: var(--text-muted)">{{ p.time }}</span></div>
+        </sc-for>
+      </div>
+    </section>
+    <section class="e-pan" style="grid-column: 10 / 13; grid-row: 4 / 7">
+      <div class="e-hd"><h2>Performance</h2><span style="color: var(--text-muted)">1 h</span></div>
+      <div class="e-bd">
+        <div style="display: flex; gap: 16px; color: var(--text-secondary)"><span><span style="display: inline-block; width: 10px; height: 2px; background: var(--accent); vertical-align: middle; margin-right: 6px"></span>TPS 19.8</span><span><span style="display: inline-block; width: 10px; height: 2px; background: var(--text-muted); vertical-align: middle; margin-right: 6px"></span>CPU 31%</span></div>
+        <svg viewBox="0 0 300 120" preserveAspectRatio="none" style="width: 100%; flex: 1; min-height: 0" aria-hidden="true">
+          <polyline fill="none" stroke="currentColor" style="color: var(--text-muted)" stroke-width="1.5" points="0,92 40,88 80,86 120,80 160,82 200,70 240,74 270,58 300,62"></polyline>
+          <polyline fill="none" stroke="currentColor" style="color: var(--accent)" stroke-width="1.5" points="0,16 50,15 100,16 150,17 200,16 240,16 255,44 268,18 300,16"></polyline>
+        </svg>
+      </div>
+    </section>
+    <section class="e-pan" style="grid-column: 10 / 13; grid-row: 1 / 4">
+      <div class="e-hd"><h2>Commands</h2></div>
+      <div class="e-bd" style="gap: 0">
+        <sc-for list="{{ commands }}" as="c" hint-placeholder-count="5">
+          <button style="display: flex; align-items: baseline; gap: 16px; background: none; border: 0; padding: 8px 0; color: var(--text-primary); text-align: left"><span style="flex: none; white-space: nowrap">{{ c.name }}</span><span style="flex: 1; min-width: 0; text-align: right; font-family: var(--font-mono); font-size: var(--text-1xs); color: var(--text-muted); overflow: hidden; white-space: nowrap; -webkit-mask-image: {{ c.mask }}; mask-image: {{ c.mask }}">{{ c.cmd }}</span></button>
+        </sc-for>
+      </div>
+    </section>
+    <section class="e-pan" style="grid-column: 1 / 5; grid-row: 7">
+      <div class="e-hd"><h2>Scheduler</h2><span style="color: var(--text-muted)">Next 24 h</span></div>
+      <div class="e-bd">
+        <sc-for list="{{ upcoming }}" as="u" hint-placeholder-count="3">
+          <div style="display: flex; gap: 12px"><span style="width: 48px; color: var(--text-muted)">{{ u.when }}</span><span>{{ u.what }}</span></div>
+        </sc-for>
+      </div>
+    </section>
+    <section class="e-pan" style="grid-column: 5 / 9; grid-row: 7">
+      <div class="e-hd"><h2>Backups</h2><span style="color: var(--text-muted)">492 GB</span></div>
+      <div class="e-bd">
+        <sc-for list="{{ backups }}" as="b" hint-placeholder-count="3">
+          <div style="display: flex; justify-content: space-between"><span>{{ b.name }}</span><span style="color: var(--text-muted)">{{ b.when }}</span></div>
+        </sc-for>
+      </div>
+    </section>
+    <section class="e-pan" style="grid-column: 9 / 13; grid-row: 7">
+      <div class="e-hd"><h2>Notifications</h2></div>
+      <div class="e-bd">
+        <div style="display: flex; gap: 12px; min-width: 0"><span style="color: var(--danger); width: 40px; flex: none">11:58</span><span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent)">Run failed: Distant Horizons. Publish DH Snapshot could not reach lod.example.gg. Check the endpoint and your connection.</span></div>
+        <div style="display: flex; gap: 12px; min-width: 0"><span style="color: var(--warning); width: 40px; flex: none">11:57</span><span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent)">Auto-save is still off: the server did not accept save-on (RCON connection refused)</span></div>
+        <div style="display: flex; gap: 12px; min-width: 0"><span style="color: var(--warning); width: 40px; flex: none">11:54</span><span>TPS dropped to 13.4 (below 14)</span></div>
+      </div>
+    </section>
+  </div>
+  <div aria-hidden="true" style="position: absolute; top: 46px; left: 0; right: 0; bottom: 0; background: rgba(5, 6, 10, 0.5)"></div>
+  <nav aria-label="Menu" style="position: absolute; top: 46px; left: 0; bottom: 0; width: 280px; box-sizing: border-box; background: var(--bg-overlay); padding: 12px 8px 12px; display: flex; flex-direction: column; gap: 2px; box-shadow: 16px 0 48px rgba(0, 0, 0, 0.55)">
+        <h2 class="m-h">Tools</h2>
+        <div class="m-row" style="cursor: grab"><span>Overview</span></div>
+        <div class="m-row" style="cursor: grab"><span>Console</span></div>
+        <div class="m-row" style="cursor: grab"><span>Players</span></div>
+        <div class="m-row" style="cursor: grab"><span>Commands</span></div>
+        <div class="m-row" style="cursor: grab"><span>Performance</span></div>
+        <div class="m-row" style="cursor: grab"><span>Scheduler</span></div>
+        <div class="m-row" style="cursor: grab"><span>Worlds</span><span aria-hidden="true" style="position: absolute; right: 8px; top: 25%; height: 50%; width: 2px; border-radius: 1px; background: var(--border-hover)"></span></div>
+        <div class="m-row" style="cursor: grab"><span>Backups</span></div>
+        <div class="m-row" style="cursor: grab"><span>Config</span><span aria-hidden="true" style="position: absolute; right: 8px; top: 25%; height: 50%; width: 2px; border-radius: 1px; background: var(--border-hover)"></span></div>
+        <div class="m-row" style="cursor: grab"><span>Notifications</span></div>
+        <div class="m-row" style="cursor: grab"><span>Mods</span><span aria-hidden="true" style="position: absolute; right: 8px; top: 25%; height: 50%; width: 2px; border-radius: 1px; background: var(--border-hover)"></span></div>
+        <h2 class="m-h" style="margin-top: auto; padding-top: 16px">Layouts</h2>
+        <div class="m-row" style="background: var(--hover-surface)"><span>Default</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.143" aria-hidden="true" style="color: var(--accent); margin-left: auto"><path d="M5 12l5 5 9-10"></path></svg></div>
+        <div class="m-row" style="background: transparent"><span>Console Focus</span></div>
+        <div class="m-row" style="background: var(--hover-surface)"><span>Compact</span><button class="e-btn" style="margin-left: auto; padding: 2px 12px; background: var(--active-surface)">Edit</button></div>
+        <div class="m-row" style="background: transparent"><span>Essentials</span></div>
+        <div style="height: 14px"></div>
+        <div style="display: flex; flex-direction: column; gap: 2px; padding-top: 12px; border-top: var(--hairline) solid var(--border-subtle)">
+          <div class="m-row"><span>Remote access</span><span style="margin-left: auto; color: var(--text-muted)">Off</span></div>
+          <div class="m-row"><span>Settings</span></div>
+        </div>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const base = 'var(--text-primary)', mute = 'var(--text-muted)', warn = 'var(--warning)';
+    return {
+      figures: [
+        { value: '5', label: 'Players' },
+        { value: '19.8', label: 'TPS' },
+        { value: '31%', label: 'CPU' }
+      ],
+      lines: [
+        { t: '11:42', text: '[DistantHorizons] Server-side LOD generation enabled', color: mute },
+        { t: '11:42', text: 'Done (6.129s)! For help, type "help"', color: base },
+        { t: '11:44', text: 'Snadrochka joined the game', color: base },
+        { t: '11:45', text: 'crocodealer420 joined the game', color: base },
+        { t: '11:46', text: '<Snadrochka> who has the brass for the new train station', color: base },
+        { t: '11:46', text: '<crocodealer420> check the vault, two stacks', color: base },
+        { t: '11:48', text: 'frogipogi joined the game', color: base },
+        { t: '11:50', text: 'Scheduled backup started', color: mute },
+        { t: '11:51', text: 'Backup complete, 101.24 GB', color: mute },
+        { t: '11:52', text: 'ceramichello joined the game', color: base },
+        { t: '11:53', text: '<frogipogi> the nether portal at spawn is broken again', color: base },
+        { t: '11:54', text: "Can't keep up! Running 2841ms or 56 ticks behind", color: warn },
+        { t: '11:54', text: '<crocodealer420> ill fix it', color: base },
+        { t: '11:55', text: 'Matzzz__ joined the game', color: base },
+        { t: '11:55', text: '<Matzzz__> the LODs from the tower are wild', color: base }
+      ],
+      players: [
+        { name: 'Snadrochka', time: '1 h 11', skin: '#6b4f3a' },
+        { name: 'crocodealer420', time: '1 h 10', skin: '#3f6b3a' },
+        { name: 'frogipogi', time: '1 h 07', skin: '#3a5a6b' },
+        { name: 'ceramichello', time: '1 h 03', skin: '#6b3a55' },
+        { name: 'Matzzz__', time: '2 min', skin: '#5a5a3a' }
+      ],
+      commands: [
+        { name: 'Save all', cmd: 'save-all', mask: 'none' },
+        { name: 'TPS', cmd: 'tps', mask: 'none' },
+        { name: 'Sharpness V', cmd: 'give @p minecraft:diamond_sword[enchantments={levels:{sharpness:5}}]', mask: 'linear-gradient(90deg, #000 calc(100% - 32px), transparent)' },
+        { name: 'Night vision', cmd: 'effect give @a night_vision', mask: 'none' },
+        { name: 'Freeze daylight', cmd: 'gamerule doDaylightCycle false', mask: 'none' }
+      ],
+      upcoming: [
+        { when: '12:00', what: 'BlueMap Message' },
+        { when: '23:00', what: 'Nightly backup' },
+        { when: '05:00', what: 'Auto Restart' }
+      ],
+      backups: [
+        { name: '48213', when: '1 h ago' },
+        { name: '47908', when: '13 h ago' },
+        { name: 'Before 1.21.1 update', when: 'Wed' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

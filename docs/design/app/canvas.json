@@ -1,0 +1,315 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-04T13:55:00Z"
+  },
+  "title": "Konnekt redesign E",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Dashboard",
+      "expand": "fill"
+    },
+    "Scheduler.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Scheduler, maximized",
+      "expand": "fill"
+    },
+    "Backups.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Backups, maximized",
+      "expand": "fill"
+    },
+    "Plugins.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Mods, maximized",
+      "expand": "fill"
+    },
+    "Console.dc.html": {
+      "x": 0,
+      "y": 2600,
+      "w": 1440,
+      "h": 900,
+      "title": "Console, maximized",
+      "expand": "fill"
+    },
+    "Players.dc.html": {
+      "x": 1520,
+      "y": 2600,
+      "w": 1440,
+      "h": 900,
+      "title": "Players, maximized",
+      "expand": "fill"
+    },
+    "Performance.dc.html": {
+      "x": 3040,
+      "y": 2600,
+      "w": 1440,
+      "h": 900,
+      "title": "Performance, maximized",
+      "expand": "fill"
+    },
+    "Commands.dc.html": {
+      "x": 4560,
+      "y": 2600,
+      "w": 1440,
+      "h": 900,
+      "title": "Commands, maximized",
+      "expand": "fill"
+    },
+    "Worlds.dc.html": {
+      "x": 0,
+      "y": 3900,
+      "w": 1440,
+      "h": 900,
+      "title": "Worlds, maximized",
+      "expand": "fill"
+    },
+    "Config.dc.html": {
+      "x": 1520,
+      "y": 3900,
+      "w": 1440,
+      "h": 900,
+      "title": "Config, maximized",
+      "expand": "fill"
+    },
+    "Notifications.dc.html": {
+      "x": 3040,
+      "y": 3900,
+      "w": 1440,
+      "h": 900,
+      "title": "Notifications, maximized",
+      "expand": "fill"
+    },
+    "Menu-Drawer.dc.html": {
+      "x": 0,
+      "y": 5200,
+      "w": 1440,
+      "h": 900,
+      "title": "Menu, open over the tiles",
+      "expand": "fill"
+    },
+    "Layout-Edit.dc.html": {
+      "x": 1520,
+      "y": 5200,
+      "w": 1440,
+      "h": 900,
+      "title": "Editing the layout",
+      "expand": "fill"
+    },
+    "Add-server.dc.html": {
+      "x": 3040,
+      "y": 5200,
+      "w": 1440,
+      "h": 900,
+      "title": "Adding a server",
+      "expand": "fill"
+    },
+    "Settings.dc.html": {
+      "x": 4560,
+      "y": 5200,
+      "w": 1440,
+      "h": 900,
+      "title": "Settings",
+      "expand": "fill"
+    },
+    "Graph-Context.dc.html": {
+      "x": 0,
+      "y": 1300,
+      "w": 1440,
+      "h": 900,
+      "title": "Graph editor, right-click on a block",
+      "expand": "fill"
+    },
+    "Graph-Add.dc.html": {
+      "x": 1520,
+      "y": 1300,
+      "w": 1440,
+      "h": 900,
+      "title": "Graph editor, Add menu",
+      "expand": "fill"
+    },
+    "Graph-Edit.dc.html": {
+      "x": 3040,
+      "y": 1300,
+      "w": 1440,
+      "h": 900,
+      "title": "Graph editor, Edit menu",
+      "expand": "fill"
+    },
+    "Graph-View.dc.html": {
+      "x": 4560,
+      "y": 1300,
+      "w": 1440,
+      "h": 900,
+      "title": "Graph editor, View menu",
+      "expand": "fill"
+    },
+    "Graph-Closed.dc.html": {
+      "x": 6080,
+      "y": 1300,
+      "w": 1440,
+      "h": 900,
+      "title": "Graph editor, blocks closed",
+      "expand": "fill"
+    },
+    "Settings-Remote.dc.html": {
+      "x": 6080,
+      "y": 5200,
+      "w": 1440,
+      "h": 900,
+      "title": "Settings, Remote Access",
+      "expand": "fill"
+    },
+    "Tokens.dc.html": {
+      "x": 0,
+      "y": 6600,
+      "w": 1440,
+      "h": 900,
+      "title": "Tokens",
+      "expand": "fill"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Scheduler.dc.html",
+    "Backups.dc.html",
+    "Plugins.dc.html",
+    "Graph-Context.dc.html",
+    "Graph-Add.dc.html",
+    "Graph-Edit.dc.html",
+    "Graph-View.dc.html",
+    "Graph-Closed.dc.html",
+    "Console.dc.html",
+    "Players.dc.html",
+    "Performance.dc.html",
+    "Commands.dc.html",
+    "Worlds.dc.html",
+    "Config.dc.html",
+    "Notifications.dc.html",
+    "Menu-Drawer.dc.html",
+    "Layout-Edit.dc.html",
+    "Add-server.dc.html",
+    "Settings.dc.html",
+    "Settings-Remote.dc.html",
+    "Tokens.dc.html"
+  ],
+  "notes": {
+    "t1": {
+      "x": 0,
+      "y": -260,
+      "text": "E · Tonal blocks: square borderless panels on today's dark",
+      "kind": "title1",
+      "maxW": 5840
+    },
+    "n1": {
+      "x": 6080,
+      "y": 0,
+      "w": 420,
+      "text": "Scheduler: the last-run figures will come from the blocks in each schedule. Decided when it is built.",
+      "color": "gray"
+    },
+    "t2": {
+      "x": 0,
+      "y": 2340,
+      "text": "Every other tile, maximized",
+      "kind": "title1",
+      "maxW": 5840
+    },
+    "t3": {
+      "x": 0,
+      "y": 4940,
+      "text": "Menu, layout editing, adding a server, settings",
+      "kind": "title1",
+      "maxW": 7360
+    },
+    "tG": {
+      "x": 0,
+      "y": 1040,
+      "text": "Scheduler graph editor",
+      "kind": "title1",
+      "maxW": 7360
+    },
+    "n2": {
+      "x": 6080,
+      "y": 620,
+      "w": 420,
+      "text": "Mods or Plugins: the tile keeps its layout and takes its name from the server's loader. NeoForge, Fabric and Forge show Mods; Paper and Spigot show Plugins.",
+      "color": "gray"
+    },
+    "n3": {
+      "x": 6080,
+      "y": 2600,
+      "w": 420,
+      "text": "Console and Commands: command rows show no button frame until hovered.",
+      "color": "gray"
+    },
+    "n4": {
+      "x": 6080,
+      "y": 3060,
+      "w": 420,
+      "text": "Performance: axis values, times and the readout appear only on the hovered chart. The TPS chart is drawn hovered.",
+      "color": "gray"
+    },
+    "n5": {
+      "x": 7600,
+      "y": 5200,
+      "w": 420,
+      "text": "Dashboard fits the window and never scrolls. Dragging a tool out of the menu closes the menu. Where a new tile lands on a full dashboard is still to design.",
+      "color": "gray"
+    },
+    "n6": {
+      "x": 6600,
+      "y": 2600,
+      "w": 420,
+      "text": "Text too long for its space fades out at the end, never wraps or shows dots. Hovering scrolls it to show the rest, fading the start instead. Clicking an ID, IP or address copies it. Graph names fade the same way.",
+      "color": "gray"
+    },
+    "n7": {
+      "x": 7600,
+      "y": 1300,
+      "w": 420,
+      "text": "Blocks show the app's real ports: trigger in, onComplete and onFailed out, and each block's data ports, coloured by type.",
+      "color": "gray"
+    },
+    "n8": {
+      "x": 7600,
+      "y": 5760,
+      "w": 420,
+      "text": "Menu: a short line on a row's right edge marks a tool that is not on the dashboard yet. Hovering a layout offers Edit.",
+      "color": "gray"
+    },
+    "t4": {
+      "x": 0,
+      "y": 6340,
+      "text": "Tokens: Kollektiv values, with the additions this design needs",
+      "kind": "title1",
+      "maxW": 5840
+    },
+    "n9": {
+      "x": 1520,
+      "y": 6600,
+      "w": 420,
+      "text": "\"New\" marks a value Kollektiv design/tokens.json does not have yet. It is added there and synced to Konnekt, never set in Konnekt.",
+      "color": "gray"
+    }
+  },
+  "designSystems": []
+}

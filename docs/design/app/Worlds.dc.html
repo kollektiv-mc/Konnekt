@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>E worlds</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&amp;family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+.tg{width:32px;height:18px;border:0;padding:0;background:var(--active-surface);position:relative;flex:none}.tg::after{content:'';position:absolute;top:3px;left:3px;width:12px;height:12px;background:var(--text-secondary)}.tg[aria-checked='true']{background:var(--text-secondary)}.tg[aria-checked='true']::after{left:17px;background:var(--bg-base)}
+:root{--bg-base:#05060a;--bg-surface:rgba(255,255,255,.025);--bg-elevated:rgba(18,20,30,.82);--bg-overlay:#10111a;--hover-surface:rgba(255,255,255,.05);--active-surface:rgba(255,255,255,.08);--border-subtle:rgba(255,255,255,.06);--border-hover:rgba(255,255,255,.12);--text-primary:#fff;--text-secondary:rgba(255,255,255,.6);--text-muted:rgba(255,255,255,.4);--text-faint:rgba(255,255,255,.25);--accent:#4ade80;--success:#22c55e;--warning:#f59e0b;--danger:#f87171;--danger-surface:rgba(248,113,113,.1);--text-1xs:11px;--text-xs:12px;--text-base:13px;--text-sm:14px;--text-xl:20px;--text-2xl:28px;--font-sans:'Schibsted Grotesk',sans-serif;--font-mono:'JetBrains Mono',monospace;--hairline:.5px}
+body{margin:0;background:var(--bg-base)}
+button{font:inherit;cursor:pointer}
+.wc{width:46px;border:0;background:none;color:var(--text-secondary);display:flex;align-items:center;justify-content:center;padding:0}.wc:hover{background:var(--hover-surface);color:var(--text-primary)}.wc-x:hover{background:var(--danger-surface);color:var(--danger)}
+.e-btn{background:var(--hover-surface);color:var(--text-primary);border:0;padding:6px 12px;font-size: var(--text-base)}
+.e-pan{background:var(--bg-surface);display:flex;flex-direction:column;min-height:0;min-width:0}
+.e-in{background:var(--bg-base);border:0;color:var(--text-primary);padding:8px 12px;font-family:inherit;font-size: var(--text-base);outline:none}
+.e-kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0}
+.e-row{display:grid;gap:12px;align-items:center;padding:12px 12px;color:var(--text-primary);text-decoration:none}
+</style>
+</helmet>
+<div style="width: 100%; height: 900px; display: flex; flex-direction: column; background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-base)">
+  <header style="height: 46px; flex: none; display: flex; align-items: stretch; padding: 0">
+    <button aria-label="Menu" style="background: none; border: 0; color: var(--text-secondary); display: flex; align-items: center; padding: 0 12px 0 16px; margin-right: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.667" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+    <span style="font-weight: 600; font-size: var(--text-sm); display: flex; align-items: center; margin-right: 24px">Konnekt</span>
+    <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: var(--text-primary); text-decoration: none; font-weight: 600; border-bottom: 2px solid var(--accent)">Creative</a>
+    <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: var(--text-muted); text-decoration: none; border-bottom: 2px solid transparent">Survival</a>
+    <button aria-label="Add server" style="display: flex; align-items: center; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-muted); padding: 0 16px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.875" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 6px"><button class="e-btn">Close Worlds</button></div>
+  <span aria-hidden="true" style="width: 0; margin: 12px 0 12px 16px; border-left: var(--hairline) solid var(--border-hover)"></span><div style="display: flex; align-items: stretch"><button class="wc" aria-label="Minimize window"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.143" aria-hidden="true"><path d="M5 12h14"></path></svg></button><button class="wc" aria-label="Maximize window"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect></svg></button><button class="wc wc-x" aria-label="Close window"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.143" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+  </header>
+  <div style="flex: 1; min-height: 0; padding: 0 6px 6px; display: flex; gap: 6px">
+    <section class="e-pan" style="flex: 1; padding: 8px 0">
+      <div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px 12px">
+        <h1 style="margin: 0; font-size: var(--text-sm); font-weight: 600">Worlds</h1>
+        <span style="color: var(--text-muted)">6.9 GB</span>
+      </div>
+      <div class="e-row" style="grid-template-columns: minmax(0, 1fr) 80px 100px 120px; color: var(--text-muted); padding-top: 4px; padding-bottom: 4px"><span>Name</span><span></span><span style="text-align: right">Size</span><span>Played</span></div>
+      <sc-for list="{{ worlds }}" as="w" hint-placeholder-count="3">
+        <a href="#" class="e-row" style="grid-template-columns: minmax(0, 1fr) 80px 100px 120px; padding-top: 12px; padding-bottom: 12px; background: {{ w.bg }}"><span style="font-weight: 500">{{ w.name }}</span><span style="color: {{ w.sc }}">{{ w.state }}</span><span style="text-align: right; color: var(--text-secondary)">{{ w.size }}</span><span style="color: var(--text-secondary)">{{ w.when }}</span></a>
+      </sc-for>
+    </section>
+    <aside class="e-pan" style="width: 320px; flex: none; padding: 16px; box-sizing: border-box; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0; font-size: var(--text-xl); font-weight: 600">Overworld</h2><span style="color: var(--text-secondary)">Creative, 1.21.1</span></div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{ dims }}" as="d" hint-placeholder-count="3">
+          <div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between"><span>{{ d.name }}</span><span style="color: var(--text-secondary)">{{ d.size }}</span></div><div style="height: 4px; background: var(--active-surface)"><div style="height: 4px; width: {{ d.w }}; background: var(--text-secondary)"></div></div></div>
+        </sc-for>
+      </div>
+      <dl style="margin: 0; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px 12px">
+        <dt style="color: var(--text-muted)">Seed</dt><dd style="margin: 0">-4172144997902289642</dd>
+        <dt style="color: var(--text-muted)">Spawn</dt><dd style="margin: 0">128, 71, -244</dd>
+        <dt style="color: var(--text-muted)">Difficulty</dt><dd style="margin: 0">Normal</dd>
+        <dt style="color: var(--text-muted)">Played</dt><dd style="margin: 0">2 min ago</dd>
+      </dl>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <h3 style="margin: 0 0 6px; font-size: var(--text-base); font-weight: 600; color: var(--text-secondary); display: flex; justify-content: space-between">In backups<span style="font-weight: 400; color: var(--text-muted)">5</span></h3>
+        <a href="#" style="display: flex; justify-content: space-between; padding: 8px 0; color: var(--text-primary); text-decoration: none"><span>48213</span><span style="color: var(--text-secondary)">Today 10:55</span></a>
+        <a href="#" style="display: flex; justify-content: space-between; padding: 8px 0; color: var(--text-primary); text-decoration: none"><span>47908</span><span style="color: var(--text-secondary)">Yesterday 22:55</span></a>
+        <a href="#" style="display: flex; justify-content: space-between; padding: 8px 0; color: var(--text-primary); text-decoration: none"><span>Before 1.21.1 update</span><span style="color: var(--text-secondary)">Wed 3 Dec</span></a>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; margin-top: auto">
+        <button class="e-btn" style="padding: 8px 12px">Back up now</button>
+      </div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {"worlds": [{"name": "Overworld", "state": "Active", "size": "4.21 GB", "when": "2 min ago", "bg": "var(--hover-surface)", "sc": "var(--accent)"}, {"name": "Middleworld", "state": "", "size": "1.84 GB", "when": "4 days ago", "bg": "transparent", "sc": "var(--text-muted)"}, {"name": "Underworld", "state": "", "size": "822 MB", "when": "23 days ago", "bg": "transparent", "sc": "var(--text-muted)"}], "dims": [{"name": "Overworld", "size": "3.02 GB", "w": "72%"}, {"name": "Nether", "size": "880 MB", "w": "21%"}, {"name": "The End", "size": "340 MB", "w": "8%"}]};
+  }
+}
+</script>
+</body>
+</html>
