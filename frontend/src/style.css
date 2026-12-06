@@ -236,17 +236,33 @@ input[type='number']::-webkit-outer-spin-button {
 
 /* The overlay shadow and the scrim stay literal: the token schema has no
    shadow type, and the scrim is --bg-base at half strength. */
+:root {
+  --overlay-shadow: 0 16px 48px rgb(0 0 0 / 0.55);
+}
 @utility shadow-overlay {
-  box-shadow: 0 16px 48px rgb(0 0 0 / 0.55);
+  box-shadow: var(--overlay-shadow);
 }
 @utility bg-scrim {
   background-color: color-mix(in srgb, var(--bg-base) 50%, transparent);
+}
+
+/* The surface colour is the canvas lightened, and see-through. A tile that
+   passes over other tiles while the dashboard is arranged is drawn with the
+   same colour made opaque. */
+@utility bg-surface-solid {
+  background: linear-gradient(var(--bg-surface), var(--bg-surface)), var(--bg-base);
 }
 
 /* A hairline frame drawn inside the box, so it never adds to the box's size
    and a panel that gains one (layout editing, a selected skin) does not move. */
 @utility ring-hairline {
   box-shadow: inset 0 0 0 var(--border-hairline) var(--border-hover);
+}
+/* The same frame on a tile being carried across the dashboard, raised off it. */
+@utility ring-hairline-raised {
+  box-shadow:
+    inset 0 0 0 var(--border-hairline) var(--border-hover),
+    var(--overlay-shadow);
 }
 
 /* Text too long for its box fades out at the end, never wraps or shows dots

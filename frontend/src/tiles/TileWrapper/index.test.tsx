@@ -21,6 +21,7 @@ function setup(editing = false, children: React.ReactNode = <p>face</p>, blank =
       editing={editing}
       blank={blank}
       covered={false}
+      lifted={false}
       {...handlers}
     >
       {children}

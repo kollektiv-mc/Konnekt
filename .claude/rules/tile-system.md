@@ -82,6 +82,15 @@ splitter, and a tool dropped from the menu takes open space first and
 otherwise halves the tile it is dropped on. Tiles move and resize only while
 the layout is being edited; otherwise a click on the header opens the page.
 
+While it is arranged the dashboard moves. `hooks/useGridMotion.ts` glides
+every tile whose slot changed, whatever changed it, and the tile being moved is
+carried under the pointer over the slot it would land in. A tile panel is two
+layers for that: its block, which is the colour and the frame, and its face. A
+size change sizes the block and uncovers the face, so a face is laid out once,
+at its new size, and never stretched. Other tiles give way only where the
+pointer rests, so carrying a tile across the dashboard does not move every tile
+it passes.
+
 A stored layout is `{"grid":12,"items":[{i,x,y,w,h}]}` and is the only record
 of which tiles are placed. A layout saved by the earlier six-column grid is
 converted on read (`fromLegacy`) or replaced by the built-in of the same name.

@@ -70,7 +70,8 @@ export function moveItem(
   if (!self) return null
   const moved = { ...self, ...clampInto({ ...self, x, y }) }
   const rest = items.filter((l) => l.i !== id)
-  if (rest.every((l) => !overlaps(l, moved))) return [...rest, moved]
+  // In place, so the tiles keep their order and none is re-inserted mid-glide.
+  if (rest.every((l) => !overlaps(l, moved))) return items.map((l) => (l.i === id ? moved : l))
   const other = over && over !== id ? rest.find((l) => l.i === over) : undefined
   if (!other) return null
   return items.map((l) =>
@@ -161,7 +162,7 @@ export function placeItem(
     const y = Math.min(Math.max(cy - Math.floor(h / 2), open.y), open.y + open.h - h)
     return [...items, { i: id, x, y, w, h }]
   }
-  const host = items.find((l) => overlaps(l, { x: cx, y: cy, w: 1, h: 1 }))
+  const host = itemAt(items, cx, cy)
   if (!host) return null
   const wide = host.w >= host.h
   const size = wide ? host.w : host.h
@@ -177,6 +178,22 @@ export function placeItem(
     ? { i: id, x: host.x + newAt, y: host.y, w: give, h: host.h }
     : { i: id, x: host.x, y: host.y + newAt, w: host.w, h: give }
   return items.map((l) => (l.i === host.i ? kept : l)).concat(added)
+}
+
+/** The tile that covers the cell (cx, cy). */
+export function itemAt(items: readonly GridItem[], cx: number, cy: number): GridItem | undefined {
+  return items.find((l) => overlaps(l, { x: cx, y: cy, w: 1, h: 1 }))
+}
+
+/** True when both layouts put the same tiles in the same places, in any order. */
+export function sameLayout(a: readonly GridItem[], b: readonly GridItem[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((l) => {
+      const o = b.find((m) => m.i === l.i)
+      return !!o && o.x === l.x && o.y === l.y && o.w === l.w && o.h === l.h
+    })
+  )
 }
 
 /** The grid cell under a point, given the grid element's box. */

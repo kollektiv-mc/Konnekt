@@ -220,6 +220,102 @@ describe('Dashboard', () => {
       expect(App.SaveActiveLayout).toHaveBeenCalled()
     })
 
+    // The header of a tile, which is its drag handle while the layout is edited.
+    const handle = (name: string) => screen.getByRole('heading', { name }).parentElement!
+    const placeOf = (id: string) => {
+      const { x, y, w, h } = useLayoutStore.getState().currentLayout.find((l) => l.i === id)!
+      return { x, y, w, h }
+    }
+
+    it('trades a carried tile with the tile under the pointer', async () => {
+      // Cells of 100 by 50 inside the grid's 6px edge padding.
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 1212, 606),
+      )
+      await renderDashboard()
+
+      fireEvent.mouseDown(handle('Console'), { button: 0, clientX: 20, clientY: 10 })
+      fireEvent.mouseMove(window, { clientX: 6 + 450, clientY: 60 })
+
+      // Its slot shows where it would land: its own place while the pointer
+      // is only passing, the other tile's once it has rested there.
+      const slot = () => document.querySelector('[data-grid-item="slot"]')?.getAttribute('style')
+      expect(slot()).toContain('grid-column: 1 / span 4')
+      await waitFor(() => expect(slot()).toContain('grid-column: 5 / span 4'))
+      const carried = screen.getByRole('heading', { name: 'Console' }).closest('[data-tile-id]')
+      expect(carried?.getAttribute('style')).toContain('grid-column: 5 / span 4')
+      expect(App.SaveActiveLayout).not.toHaveBeenCalled()
+
+      fireEvent.mouseUp(window)
+
+      expect(placeOf('console')).toEqual({ x: 4, y: 0, w: 4, h: 4 })
+      expect(placeOf('stats')).toEqual({ x: 0, y: 0, w: 4, h: 4 })
+      expect(document.querySelector('[data-grid-item="slot"]')).toBeNull()
+      expect(App.SaveActiveLayout).toHaveBeenCalledTimes(1)
+    })
+
+    it('trades with the tile a carried tile is let go on at once', async () => {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 1212, 606),
+      )
+      await renderDashboard()
+
+      fireEvent.mouseDown(handle('Console'), { button: 0, clientX: 20, clientY: 10 })
+      fireEvent.mouseMove(window, { clientX: 6 + 450, clientY: 60 })
+      fireEvent.mouseUp(window)
+
+      expect(placeOf('console')).toEqual({ x: 4, y: 0, w: 4, h: 4 })
+      expect(placeOf('stats')).toEqual({ x: 0, y: 0, w: 4, h: 4 })
+    })
+
+    it('puts a tile carried back to its place where it was', async () => {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 1212, 606),
+      )
+      await renderDashboard()
+
+      fireEvent.mouseDown(handle('Console'), { button: 0, clientX: 20, clientY: 10 })
+      fireEvent.mouseMove(window, { clientX: 6 + 450, clientY: 60 })
+      await waitFor(() =>
+        expect(document.querySelector('[data-grid-item="slot"]')?.getAttribute('style')).toContain(
+          'grid-column: 5 / span 4',
+        ),
+      )
+      fireEvent.mouseMove(window, { clientX: 6 + 150, clientY: 60 })
+      fireEvent.mouseUp(window)
+
+      expect(useLayoutStore.getState().currentLayout).toEqual([CONSOLE, STATS])
+      expect(App.SaveActiveLayout).not.toHaveBeenCalled()
+    })
+
+    it('makes room for a tool carried in from the menu', async () => {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 1212, 606),
+      )
+      useUiStore.setState({ layoutEditing: false })
+      await renderDashboard()
+      act(() => useLayoutStore.getState().updateLayout([STATS]))
+      vi.mocked(App.SaveActiveLayout).mockClear()
+
+      act(() => ui().setDraggingTileId('console'))
+      // Over the left half of Overview, which is four cells wide.
+      fireEvent.mouseMove(window, { clientX: 6 + 450, clientY: 60 })
+
+      const slot = await waitFor(() => {
+        const el = document.querySelector('[data-grid-item="console"]')
+        expect(el).not.toBeNull()
+        return el
+      })
+      expect(slot?.getAttribute('style')).toContain('grid-column: 5 / span 2')
+      expect(slot?.hasAttribute('data-tile-id')).toBe(false)
+
+      fireEvent.mouseUp(window)
+
+      expect(placeOf('console')).toEqual({ x: 4, y: 0, w: 2, h: 4 })
+      expect(placeOf('stats')).toEqual({ x: 6, y: 0, w: 2, h: 4 })
+      expect(screen.getByRole('heading', { name: 'Console' })).toBeTruthy()
+    })
+
     it('leaves the layout alone when a neighbour cannot give way', async () => {
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
         new DOMRect(0, 0, 1212, 606),

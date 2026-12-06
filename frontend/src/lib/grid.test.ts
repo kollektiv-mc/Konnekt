@@ -3,10 +3,12 @@ import {
   cellAt,
   fromLegacy,
   isValidLayout,
+  itemAt,
   moveItem,
   parseLayout,
   placeItem,
   resizeItem,
+  sameLayout,
   serializeLayout,
   type GridItem,
 } from './grid'
@@ -52,6 +54,40 @@ describe('moveItem', () => {
 
   it('refuses a move onto a tile it was not dropped on', () => {
     expect(moveItem(BOARD, 'a', 3, 0)).toBeNull()
+  })
+})
+
+describe('moveItem order', () => {
+  it('keeps the tiles in their order', () => {
+    const items = [
+      { i: 'a', x: 0, y: 0, w: 3, h: 3 },
+      { i: 'b', x: 6, y: 6, w: 3, h: 3 },
+    ]
+    expect(moveItem(items, 'a', 3, 0)?.map((l) => l.i)).toEqual(['a', 'b'])
+  })
+})
+
+describe('itemAt', () => {
+  it('finds the tile that covers a cell', () => {
+    expect(itemAt(BOARD, 5, 5)?.i).toBe('a')
+    expect(itemAt(BOARD, 6, 5)?.i).toBe('b')
+    expect(itemAt(BOARD, 11, 11)?.i).toBe('c')
+  })
+
+  it('finds nothing in open space', () => {
+    expect(itemAt([{ i: 'a', x: 0, y: 0, w: 3, h: 3 }], 3, 0)).toBeUndefined()
+  })
+})
+
+describe('sameLayout', () => {
+  it('ignores the order of the tiles', () => {
+    expect(sameLayout(BOARD, [...BOARD].reverse())).toBe(true)
+  })
+
+  it('tells a moved, a resized and a missing tile', () => {
+    expect(sameLayout(BOARD, moveItem(BOARD, 'a', 2, 7, 'c')!)).toBe(false)
+    expect(sameLayout(BOARD, resizeItem(BOARD, 'a', 8, 6)!)).toBe(false)
+    expect(sameLayout(BOARD, BOARD.slice(1))).toBe(false)
   })
 })
 

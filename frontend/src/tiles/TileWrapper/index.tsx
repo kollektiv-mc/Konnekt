@@ -32,6 +32,8 @@ interface TilePanelProps {
   blank: boolean
   /** An open page is over the dashboard: the tile goes blank and back without a fade. */
   covered: boolean
+  /** The tile is being carried to another place: it is opaque and casts the overlay shadow. */
+  lifted: boolean
   onOpen: (id: string) => void
   onRemove: (id: string) => void
   onEditLayout: () => void
@@ -45,6 +47,11 @@ interface TilePanelProps {
  * opens the tile full size. While the layout is being edited the header is a
  * drag handle instead, and the panel gains a hairline frame, a remove button
  * and a resize mark (Layout-Edit.dc.html).
+ *
+ * The panel is two layers: its block, which is the colour and the frame, and
+ * its face over that, which is everything else. `hooks/useGridMotion` sizes
+ * the block and uncovers the face when the tile changes size, so the face is
+ * laid out once and never stretched.
  */
 export function TilePanel({
   id,
@@ -53,6 +60,7 @@ export function TilePanel({
   editing: editRequested,
   blank,
   covered,
+  lifted,
   onOpen,
   onRemove,
   onEditLayout,
@@ -87,90 +95,101 @@ export function TilePanel({
   }, [])
 
   return (
-    <div
-      ref={panel}
-      inert={blank}
-      className={`bg-surface relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden ${
-        editing ? 'ring-hairline' : ''
-      }`}
-    >
+    <div className="relative h-full min-h-0 min-w-0">
       <div
-        className={`flex h-9 shrink-0 items-center gap-2 px-3 select-none ${fade} ${
-          editing ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+        data-tile-block
+        className={`duration-panel absolute top-0 left-0 size-full transition-shadow ${
+          lifted
+            ? 'bg-surface-solid ring-hairline-raised'
+            : `bg-surface in-data-gliding:bg-surface-solid ${editing ? 'ring-hairline' : ''}`
         }`}
-        onClick={editing ? undefined : () => onOpen(id)}
-        onMouseDown={editing ? (e) => onMoveStart(id, e) : undefined}
-        onContextMenu={(e) => {
-          e.preventDefault()
-          setMenuAt({ x: e.clientX, y: e.clientY })
-        }}
+      />
+      <div
+        ref={panel}
+        data-tile-face
+        inert={blank}
+        className="relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden"
       >
-        {editing && <Icon icon={GripVertical} size="sm" className="text-text-muted" />}
-        <h2 className="m-0 shrink-0 text-base font-semibold">
-          {editing ? (
-            label
-          ) : (
-            // The header's click is the pointer's; this is the keyboard's.
-            <button
-              type="button"
-              className="cursor-pointer bg-transparent p-0 font-semibold text-inherit"
-              onClick={(e) => {
-                e.stopPropagation()
-                onOpen(id)
-              }}
+        <div
+          className={`flex h-9 shrink-0 items-center gap-2 px-3 select-none ${fade} ${
+            editing ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+          }`}
+          onClick={editing ? undefined : () => onOpen(id)}
+          onMouseDown={editing ? (e) => onMoveStart(id, e) : undefined}
+          onContextMenu={(e) => {
+            e.preventDefault()
+            setMenuAt({ x: e.clientX, y: e.clientY })
+          }}
+        >
+          {editing && <Icon icon={GripVertical} size="sm" className="text-text-muted" />}
+          <h2 className="m-0 shrink-0 text-base font-semibold">
+            {editing ? (
+              label
+            ) : (
+              // The header's click is the pointer's; this is the keyboard's.
+              <button
+                type="button"
+                className="cursor-pointer bg-transparent p-0 font-semibold text-inherit"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onOpen(id)
+                }}
+              >
+                {label}
+              </button>
+            )}
+          </h2>
+          <span ref={setSlot} className="text-text-muted ml-auto min-w-0" />
+          {editing && (
+            <IconButton
+              className="-mr-1.5"
+              onClick={() => onRemove(id)}
+              onMouseDown={(e) => e.stopPropagation()}
+              label={`Remove ${label}`}
             >
-              {label}
-            </button>
+              <Icon icon={X} size="sm" />
+            </IconButton>
           )}
-        </h2>
-        <span ref={setSlot} className="text-text-muted ml-auto min-w-0" />
-        {editing && (
-          <IconButton
-            className="-mr-1.5"
-            onClick={() => onRemove(id)}
-            onMouseDown={(e) => e.stopPropagation()}
-            label={`Remove ${label}`}
+        </div>
+        <div
+          className={`flex min-h-0 flex-1 flex-col gap-2 overflow-hidden px-3 pt-1 pb-3 ${fade}`}
+        >
+          <ErrorBoundary
+            key={attempt}
+            fallback={(error) => (
+              <TileFallback error={error} onRetry={() => setAttempt((n) => n + 1)} />
+            )}
           >
-            <Icon icon={X} size="sm" />
-          </IconButton>
+            <MetaSlot.Provider value={slot}>
+              {shape && (
+                <TileShapeContext.Provider value={shape}>{children}</TileShapeContext.Provider>
+              )}
+            </MetaSlot.Provider>
+          </ErrorBoundary>
+        </div>
+        {editing && (
+          <div
+            role="separator"
+            aria-label={`Resize ${label}`}
+            onMouseDown={(e) => onResizeStart(id, e)}
+            className="absolute right-0 bottom-0 flex size-5 cursor-se-resize items-end justify-end p-[5px]"
+          >
+            <span className="border-text-muted size-[9px] border-r-2 border-b-2" />
+          </div>
+        )}
+        {menuAt && (
+          <ContextMenu
+            at={menuAt}
+            label={label}
+            onClose={() => setMenuAt(null)}
+            items={[
+              { id: 'open', label: 'Open', onSelect: () => onOpen(id) },
+              ...(editing ? [] : [{ id: 'edit', label: 'Edit layout', onSelect: onEditLayout }]),
+              { id: 'remove', label: 'Remove', onSelect: () => onRemove(id) },
+            ]}
+          />
         )}
       </div>
-      <div className={`flex min-h-0 flex-1 flex-col gap-2 overflow-hidden px-3 pt-1 pb-3 ${fade}`}>
-        <ErrorBoundary
-          key={attempt}
-          fallback={(error) => (
-            <TileFallback error={error} onRetry={() => setAttempt((n) => n + 1)} />
-          )}
-        >
-          <MetaSlot.Provider value={slot}>
-            {shape && (
-              <TileShapeContext.Provider value={shape}>{children}</TileShapeContext.Provider>
-            )}
-          </MetaSlot.Provider>
-        </ErrorBoundary>
-      </div>
-      {editing && (
-        <div
-          role="separator"
-          aria-label={`Resize ${label}`}
-          onMouseDown={(e) => onResizeStart(id, e)}
-          className="absolute right-0 bottom-0 flex size-5 cursor-se-resize items-end justify-end p-[5px]"
-        >
-          <span className="border-text-muted size-[9px] border-r-2 border-b-2" />
-        </div>
-      )}
-      {menuAt && (
-        <ContextMenu
-          at={menuAt}
-          label={label}
-          onClose={() => setMenuAt(null)}
-          items={[
-            { id: 'open', label: 'Open', onSelect: () => onOpen(id) },
-            ...(editing ? [] : [{ id: 'edit', label: 'Edit layout', onSelect: onEditLayout }]),
-            { id: 'remove', label: 'Remove', onSelect: () => onRemove(id) },
-          ]}
-        />
-      )}
     </div>
   )
 }

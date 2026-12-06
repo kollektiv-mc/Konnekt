@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useGridMotion } from '../hooks/useGridMotion'
 import { useLayoutStore } from '../stores/useLayoutStore'
 import { useServerConfigStore } from '../stores/useServerConfigStore'
 import { useUiStore } from '../stores/useUiStore'
@@ -9,19 +10,34 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { NEW_SERVER } from './ServerManager'
 import { PageLayer } from './ui/PageLayer'
 import { PAGE_MS } from '../hooks/usePageFade'
+import { DURATION_MS } from '../styles/tokens'
 import {
   GRID_COLS,
   GRID_GAP,
   GRID_ROWS,
   cellAt,
+  itemAt,
   moveItem,
   placeItem,
   resizeItem,
+  sameLayout,
   type GridItem,
 } from '../lib/grid'
 
+/**
+ * A tile or a tool carried across the dashboard passes over tiles it is not
+ * headed for. Other tiles make room only once the pointer has rested, within
+ * `REST_PX`, for this long; letting go sooner still takes the place.
+ */
+const DWELL_MS = DURATION_MS.fast
+const REST_PX = 4
+
+/** A draft that is the layout as it was is no draft: letting go there saves nothing. */
+const draftOf = (next: GridItem[] | null, base: readonly GridItem[]) =>
+  next && !sameLayout(next, base) ? next : null
+
 type Gesture =
-  | { kind: 'move'; id: string; dx: number; dy: number }
+  | { kind: 'move'; id: string; dx: number; dy: number; grabX: number; grabY: number }
   | { kind: 'resize'; id: string }
   | { kind: 'place'; id: string }
 
@@ -39,6 +55,12 @@ type Gesture =
  * Every gesture is computed from the layout as it was when the gesture began,
  * and shown as a draft. Releasing commits the draft; a spot that cannot take
  * the tile leaves the layout as it was.
+ *
+ * The draft is drawn as it changes, and `useGridMotion` glides every tile it
+ * moves or resizes to its new place. A tile being moved is carried under the
+ * pointer over the slot it would land in. A resize is drawn at once; a move
+ * or a tool from the menu that makes other tiles give way is drawn where the
+ * pointer rests (`DWELL_MS`).
  */
 export function Dashboard() {
   const currentLayout = useLayoutStore((s) => s.currentLayout)
@@ -56,9 +78,18 @@ export function Dashboard() {
   const gridRef = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<GridItem[] | null>(null)
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
+  const [movingId, setMovingId] = useState<string | null>(null)
+  // The tile that was let go, until it has landed: it stays raised on the way.
+  const [landingId, setLandingId] = useState<string | null>(null)
   const gesture = useRef<Gesture | null>(null)
   const draftRef = useRef<GridItem[] | null>(null)
-  draftRef.current = draft
+  // The draft the pointer is resting on, until it has rested long enough to be drawn.
+  const resting = useRef<{
+    next: GridItem[]
+    x: number
+    y: number
+    timer: ReturnType<typeof setTimeout>
+  } | null>(null)
 
   useEffect(() => {
     loadPresets().catch(console.error)
@@ -156,19 +187,22 @@ export function Dashboard() {
     }
   }
 
-  const tileUnder = (x: number, y: number, except: string): string | undefined => {
-    const el = document.elementFromPoint?.(x, y)?.closest('[data-tile-id]')
-    const id = el?.getAttribute('data-tile-id') ?? undefined
-    return id && id !== except ? id : undefined
-  }
-
   const onMoveStart = useCallback((id: string, e: React.MouseEvent) => {
     if (e.button !== 0) return
     const el = (e.currentTarget as HTMLElement).closest('[data-tile-id]')
     const r = el?.getBoundingClientRect()
     if (!r) return
     e.preventDefault()
-    gesture.current = { kind: 'move', id, dx: e.clientX - r.left, dy: e.clientY - r.top }
+    const dx = e.clientX - r.left
+    const dy = e.clientY - r.top
+    gesture.current = {
+      kind: 'move',
+      id,
+      dx,
+      dy,
+      grabX: r.width ? dx / r.width : 0,
+      grabY: r.height ? dy / r.height : 0,
+    }
   }, [])
 
   const onResizeStart = useCallback((id: string, e: React.MouseEvent) => {
@@ -178,7 +212,20 @@ export function Dashboard() {
     gesture.current = { kind: 'resize', id }
   }, [])
 
+  const layout = draft ?? currentLayout
+  const placingId = draggingTileId
+  const dragTo = useGridMotion(
+    gridRef,
+    layout,
+    editing || placingId !== null || movingId !== null,
+    movingId,
+  )
+
   useEffect(() => {
+    const unrest = () => {
+      if (resting.current) clearTimeout(resting.current.timer)
+      resting.current = null
+    }
     const onMove = (e: MouseEvent) => {
       const dragged = useUiStore.getState().draggingTileId
       const g: Gesture | null = gesture.current ?? (dragged ? { kind: 'place', id: dragged } : null)
@@ -186,10 +233,44 @@ export function Dashboard() {
       const box = gridBox()
       if (!box) return
       const base = useLayoutStore.getState().currentLayout
-      setPointer({ x: e.clientX, y: e.clientY })
+      // Only a draft that differs is drawn: a pointer move inside the same
+      // cell must not render every face again.
+      const show = (next: GridItem[] | null) => {
+        const shown = draftOf(next, base)
+        if (sameLayout(shown ?? base, draftRef.current ?? base)) return
+        draftRef.current = shown
+        setDraft(shown)
+      }
+      // A draft that moves no other tile is drawn at once. One that does
+      // waits for the pointer to rest, so tiles that are only passed stay put.
+      const offer = (next: GridItem[] | null) => {
+        const calm = (next ?? []).every((l) => {
+          const was = base.find((b) => b.i === l.i)
+          return l.i === g.id || (was && sameLayout([l], [was]))
+        })
+        if (!next || calm) {
+          unrest()
+          show(next)
+          return
+        }
+        const waiting = resting.current
+        const still =
+          waiting &&
+          sameLayout(waiting.next, next) &&
+          Math.hypot(e.clientX - waiting.x, e.clientY - waiting.y) <= REST_PX
+        if (still) return
+        unrest()
+        if (sameLayout(next, draftRef.current ?? base)) return
+        const timer = setTimeout(() => {
+          resting.current = null
+          show(next)
+        }, DWELL_MS)
+        resting.current = { next, x: e.clientX, y: e.clientY, timer }
+      }
+      const cell = cellAt(box, e.clientX, e.clientY)
       if (g.kind === 'place') {
-        const cell = cellAt(box, e.clientX, e.clientY)
-        setDraft(cell ? placeItem(base, g.id, cell.x, cell.y) : null)
+        setPointer({ x: e.clientX, y: e.clientY })
+        offer(cell ? placeItem(base, g.id, cell.x, cell.y) : null)
         return
       }
       const self = base.find((l) => l.i === g.id)
@@ -197,16 +278,25 @@ export function Dashboard() {
       const colStep = box.width / GRID_COLS
       const rowStep = box.height / GRID_ROWS
       if (g.kind === 'move') {
+        dragTo({ id: g.id, clientX: e.clientX, clientY: e.clientY, grabX: g.grabX, grabY: g.grabY })
+        setMovingId(g.id)
         const x = Math.round((e.clientX - g.dx - box.left) / colStep)
         const y = Math.round((e.clientY - g.dy - box.top) / rowStep)
-        const next = moveItem(base, g.id, x, y, tileUnder(e.clientX, e.clientY, g.id))
-        if (next) setDraft(next)
+        // The tile under the pointer is read from the layout the gesture
+        // began with: on screen the tiles are already gliding out of the way.
+        const over = cell ? itemAt(base, cell.x, cell.y)?.i : undefined
+        const next = moveItem(base, g.id, x, y, over)
+        if (next) offer(next)
+        // Back over its own place with nowhere to go: the layout as it was.
+        else if (over === g.id) offer(null)
+        // Anywhere else that cannot take it, what is drawn stays.
+        else unrest()
         return
       }
       const w = Math.round((e.clientX - box.left) / colStep) - self.x
       const h = Math.round((e.clientY - box.top) / rowStep) - self.y
       const next = resizeItem(base, g.id, w, h)
-      if (next) setDraft(next)
+      if (next) show(next)
     }
     const onUp = () => {
       const ui = useUiStore.getState()
@@ -214,9 +304,18 @@ export function Dashboard() {
       if (!gesture.current && !placing) return
       gesture.current = null
       if (placing) ui.setDraggingTileId(null)
-      const next = draftRef.current
+      const waiting = resting.current
+      unrest()
+      const next = waiting
+        ? draftOf(waiting.next, useLayoutStore.getState().currentLayout)
+        : draftRef.current
+      draftRef.current = null
       setDraft(null)
       setPointer(null)
+      setMovingId((id) => {
+        if (id) setLandingId(id)
+        return null
+      })
       if (next) updateLayout(next)
     }
     window.addEventListener('mousemove', onMove)
@@ -224,8 +323,15 @@ export function Dashboard() {
     return () => {
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('mouseup', onUp)
+      unrest()
     }
-  }, [updateLayout])
+  }, [updateLayout, dragTo])
+
+  useEffect(() => {
+    if (!landingId) return
+    const timer = setTimeout(() => setLandingId(null), DURATION_MS.panel)
+    return () => clearTimeout(timer)
+  }, [landingId])
 
   const removeTile = useCallback(
     (id: string) => updateLayout(useLayoutStore.getState().currentLayout.filter((l) => l.i !== id)),
@@ -233,7 +339,6 @@ export function Dashboard() {
   )
   const editLayout = useCallback(() => useUiStore.getState().setLayoutEditing(true), [])
 
-  const layout = draft ?? currentLayout
   const tiles = useMemo(
     () =>
       layout.flatMap((cell) => {
@@ -263,8 +368,7 @@ export function Dashboard() {
     return () => clearTimeout(timer)
   }, [adding, held, maximizedId])
   const blank = adding || held
-  const placingId = draggingTileId
-  const moving = gesture.current?.kind === 'move' ? gesture.current.id : null
+  const slot = movingId ? layout.find((l) => l.i === movingId) : undefined
 
   return (
     <div className="relative h-full w-full overflow-hidden">
@@ -272,48 +376,61 @@ export function Dashboard() {
       <div
         ref={gridRef}
         inert={maximized !== undefined}
-        className="grid h-full grid-cols-12 grid-rows-12 gap-1.5 px-1.5 pb-1.5 max-sm:hidden"
+        // While a tile is carried the pointer belongs to the gesture: a row
+        // it passes over must not light up, on that tile or under it.
+        className={`grid h-full grid-cols-12 grid-rows-12 gap-1.5 px-1.5 pb-1.5 max-sm:hidden ${
+          movingId ? 'cursor-grabbing *:pointer-events-none' : ''
+        }`}
       >
+        {/* Where the tile being carried lands if it is let go now. */}
+        {slot && (
+          <div
+            key="slot"
+            data-grid-item="slot"
+            className="relative"
+            // eslint-disable-next-line no-restricted-syntax -- grid lines come from the layout
+            style={gridArea(slot)}
+          >
+            <SlotLayers />
+          </div>
+        )}
         {tiles.map(({ cell, tile }) => {
           const Face = tile.component
+          const lifted = cell.i === movingId || cell.i === landingId
           // The tool being carried in from the menu has no face yet: its slot
-          // shows where it will land.
-          if (cell.i === placingId) {
-            return (
-              <div
-                key={cell.i}
-                className="bg-hover ring-hairline flex items-center justify-center"
-                // eslint-disable-next-line no-restricted-syntax -- grid lines come from the layout
-                style={gridArea(cell)}
-              >
-                <span className="text-text-secondary">{tileLabel(tile.id, loader)}</span>
-              </div>
-            )
-          }
+          // shows where it will land. It is the same element the tile is then
+          // drawn in, so a drop made while the slot glides carries on from there.
+          const placing = cell.i === placingId
           return (
             <div
               key={cell.i}
-              data-tile-id={cell.i}
-              className={`min-h-0 min-w-0 ${moving === cell.i ? 'opacity-70' : ''}`}
+              data-tile-id={placing ? undefined : cell.i}
+              data-grid-item={cell.i}
+              className={`relative min-h-0 min-w-0 data-gliding:z-1 ${lifted ? 'z-10!' : ''}`}
               // eslint-disable-next-line no-restricted-syntax -- grid lines come from the layout
               style={gridArea(cell)}
             >
-              <TilePanel
-                id={tile.id}
-                label={tileLabel(tile.id, loader)}
-                editing={editing}
-                blank={blank}
-                covered={maximized !== undefined}
-                onOpen={openTile}
-                onRemove={removeTile}
-                onEditLayout={editLayout}
-                onMoveStart={onMoveStart}
-                onResizeStart={onResizeStart}
-              >
-                {/* Keyed by server as well, so a switch remounts the face and
-                    its hooks refetch for the new id (#234). */}
-                <Face key={`${tile.id}:${serverId}`} serverId={serverId} />
-              </TilePanel>
+              {placing ? (
+                <SlotLayers label={tileLabel(tile.id, loader)} />
+              ) : (
+                <TilePanel
+                  id={tile.id}
+                  label={tileLabel(tile.id, loader)}
+                  editing={editing}
+                  blank={blank}
+                  covered={maximized !== undefined}
+                  lifted={lifted}
+                  onOpen={openTile}
+                  onRemove={removeTile}
+                  onEditLayout={editLayout}
+                  onMoveStart={onMoveStart}
+                  onResizeStart={onResizeStart}
+                >
+                  {/* Keyed by server as well, so a switch remounts the face and
+                      its hooks refetch for the new id (#234). */}
+                  <Face key={`${tile.id}:${serverId}`} serverId={serverId} />
+                </TilePanel>
+              )}
             </div>
           )
         })}
@@ -352,6 +469,28 @@ const gridArea = (c: GridItem) => ({
   gridColumn: `${c.x + 1} / span ${c.w}`,
   gridRow: `${c.y + 1} / span ${c.h}`,
 })
+
+/**
+ * An empty place on the grid: where the tile being carried, or the tool being
+ * brought in from the menu, lands. It has a tile's two layers, so it glides
+ * and changes size the way a tile does, and it is opaque for the tiles it
+ * passes on the way.
+ */
+function SlotLayers({ label }: { label?: string }) {
+  return (
+    <>
+      <div data-tile-block className="bg-canvas absolute top-0 left-0 size-full">
+        <div className="bg-hover ring-hairline size-full" />
+      </div>
+      <div
+        data-tile-face
+        className="text-text-secondary relative flex h-full items-center justify-center"
+      >
+        {label}
+      </div>
+    </>
+  )
+}
 
 /**
  * An open tile: a page over the dashboard, edge to edge under the top bar,
