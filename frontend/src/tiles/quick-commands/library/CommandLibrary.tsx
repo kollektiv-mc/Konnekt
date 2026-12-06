@@ -56,6 +56,7 @@ export function CommandLibrary({ serverId }: { serverId: string }) {
   const unlink = useCommandsStore((s) => s.unlink)
   const acknowledge = useCommandsStore((s) => s.acknowledge)
   const setCloseGuard = useUiStore((s) => s.setCloseGuard)
+  const clearCloseGuard = useUiStore((s) => s.clearCloseGuard)
 
   const runner = useCommandRunner(serverId)
   const { lifecycle, modal, setModal } = runner
@@ -104,7 +105,7 @@ export function CommandLibrary({ serverId }: { serverId: string }) {
   const { hold } = confirm
   const { setConfirmAction } = lifecycle
   useEffect(() => {
-    setCloseGuard((proceed) => {
+    const guard = (proceed: () => void) => {
       if (open.current.dialog) {
         setModal(null)
         setConfirmAction(null)
@@ -115,9 +116,10 @@ export function CommandLibrary({ serverId }: { serverId: string }) {
       if (!open.current.dirty) return false
       hold(proceed)
       return true
-    })
-    return () => setCloseGuard(null)
-  }, [setCloseGuard, hold, setModal, setConfirmAction])
+    }
+    setCloseGuard(guard)
+    return () => clearCloseGuard(guard)
+  }, [setCloseGuard, clearCloseGuard, hold, setModal, setConfirmAction])
 
   const saveAll = async () => {
     setSaving(true)

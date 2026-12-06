@@ -67,17 +67,12 @@ export function Dashboard() {
   // ── The open tile ────────────────────────────────────────────────────────
   const [maximizedId, setMaximizedId] = useState<string | null>(null)
   const [closing, setClosing] = useState(false)
-  const pendingOpen = useRef<string | null>(null)
+  // The page a switch came from: it stays under the new one while that fades in.
+  const [leavingId, setLeavingId] = useState<string | null>(null)
   const prevCloseReq = useRef(closeRequest)
 
   const closeMaximize = useCallback(() => {
-    // A page with unsaved work may hold the close and reissue it later.
-    const guard = useUiStore.getState().closeGuard
-    if (guard && guard(() => useUiStore.getState().requestCloseMaximize())) {
-      pendingOpen.current = null
-      return
-    }
-    setClosing(true)
+    if (!heldByGuard()) setClosing(true)
   }, [])
 
   // The bar's close button and Escape step out of a page inside the page
@@ -99,20 +94,29 @@ export function Dashboard() {
   }, [maximizedId, setMaximizedTileId])
 
   // Requests from outside (the menu, a toast, a process in the top bar). The
-  // open tile again closes it; another tile waits for the close to finish.
+  // open tile again stays; another tile's page fades in over this one.
   useEffect(() => {
     if (!maximizeRequest) return
     if (maximizedId && maximizeRequest.id === maximizedId) {
-      pendingOpen.current = null
       if (closing) setClosing(false)
     } else if (maximizedId) {
-      pendingOpen.current = maximizeRequest.id
-      if (!closing) closeMaximize()
+      if (!heldByGuard()) {
+        // The page being left may have a page of its own open in the bar.
+        useUiStore.getState().setInnerPage(null)
+        setLeavingId(maximizedId)
+        openTile(maximizeRequest.id)
+      }
     } else {
       openTile(maximizeRequest.id)
     }
     clearMaximizeRequest()
-  }, [maximizeRequest, maximizedId, closing, openTile, closeMaximize, clearMaximizeRequest])
+  }, [maximizeRequest, maximizedId, closing, openTile, clearMaximizeRequest])
+
+  useEffect(() => {
+    if (!leavingId) return
+    const timer = setTimeout(() => setLeavingId(null), PAGE_MS)
+    return () => clearTimeout(timer)
+  }, [leavingId])
 
   useEffect(() => {
     if (closeRequest === prevCloseReq.current) return
@@ -126,12 +130,9 @@ export function Dashboard() {
     const timer = setTimeout(() => {
       setMaximizedId(null)
       setClosing(false)
-      const next = pendingOpen.current
-      pendingOpen.current = null
-      if (next) openTile(next)
     }, PAGE_MS)
     return () => clearTimeout(timer)
-  }, [closing, openTile])
+  }, [closing])
 
   useEffect(() => {
     if (!maximizedId) return
@@ -242,6 +243,10 @@ export function Dashboard() {
     [layout],
   )
   const maximized = maximizedId ? TILE_REGISTRY.find((t) => t.id === maximizedId) : undefined
+  const leaving =
+    leavingId && leavingId !== maximizedId
+      ? TILE_REGISTRY.find((t) => t.id === leavingId)
+      : undefined
   // Adding a server shows a blank slate under the dialog: every tile is its
   // block alone and an open page steps aside until the dialog closes.
   const adding = useUiStore((s) => s.serverManagerOpen && s.serverManagerSelection === NEW_SERVER)
@@ -324,13 +329,23 @@ export function Dashboard() {
         </div>
       )}
 
-      {maximized && (
-        <TilePage key={maximized.id} closing={closing || adding}>
-          <maximized.component key={`${maximized.id}:${serverId}`} serverId={serverId} maximized />
-        </TilePage>
+      {/* The page being left first, so the new one fades in over it. */}
+      {[leaving, maximized].map(
+        (tile) =>
+          tile && (
+            <TilePage key={tile.id} closing={tile === maximized && (closing || adding)}>
+              <tile.component key={`${tile.id}:${serverId}`} serverId={serverId} maximized />
+            </TilePage>
+          ),
       )}
     </div>
   )
+}
+
+/** Whether the open page holds a close or a switch: one with unsaved work may, and reissues the close later. */
+function heldByGuard(): boolean {
+  const guard = useUiStore.getState().closeGuard
+  return !!guard && guard(() => useUiStore.getState().requestCloseMaximize())
 }
 
 const gridArea = (c: GridItem) => ({

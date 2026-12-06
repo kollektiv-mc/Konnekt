@@ -28,9 +28,10 @@ const HEADING = 'text-text-secondary m-0 px-3 pb-1.5 text-base font-semibold'
  * Settings (docs/design/app/Menu-Drawer.dc.html).
  *
  * Always mounted and `inert` while closed, so opening is a transition rather
- * than a mount: nothing is measured or fetched on the way in. It fades in over
- * a 16px slide and no further, because a panel parked off the left edge would
- * still throw its shadow into the window.
+ * than a mount: nothing is measured or fetched on the way in. It slides in
+ * from the left edge and back out while the dimming fades. Closed, it is
+ * hidden once the slide ends, so the panel parked off the edge throws no
+ * shadow into the window.
  */
 export function MenuDrawer({ pinned = false }: { pinned?: boolean }) {
   const open = useUiStore((s) => s.drawerOpen) || pinned
@@ -55,7 +56,7 @@ export function MenuDrawer({ pinned = false }: { pinned?: boolean }) {
         <div
           aria-hidden
           onClick={() => setDrawerOpen(false)}
-          className={`bg-scrim duration-fast z-modal absolute inset-0 transition-opacity ${
+          className={`bg-scrim duration-panel ease-standard z-modal absolute inset-0 transition-opacity ${
             open ? 'opacity-100' : 'pointer-events-none opacity-0'
           }`}
         />
@@ -63,9 +64,9 @@ export function MenuDrawer({ pinned = false }: { pinned?: boolean }) {
       <nav
         aria-label="Menu"
         inert={!open}
-        className={`bg-overlay duration-fast ease-standard z-modal absolute top-0 bottom-0 left-0 flex w-[280px] flex-col gap-0.5 overflow-y-auto px-2 py-3 transition-opacity max-sm:w-full ${
+        className={`bg-overlay duration-panel ease-standard z-modal absolute top-0 bottom-0 left-0 flex w-[280px] flex-col gap-0.5 overflow-y-auto px-2 py-3 transition-[translate,visibility] max-sm:w-full ${
           pinned ? '' : 'shadow-overlay'
-        } ${open ? 'opacity-100' : 'opacity-0'}`}
+        } ${open ? 'visible translate-x-0' : 'invisible -translate-x-full'}`}
       >
         <h2 className={HEADING}>Tools</h2>
         <ToolList />

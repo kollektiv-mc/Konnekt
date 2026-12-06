@@ -127,6 +127,30 @@ describe('Dashboard', () => {
     expect(ui().maximizedTileId).toBe('stats')
   })
 
+  it('fades straight to another tile, keeping the page it leaves until then', async () => {
+    await renderDashboard()
+    act(() => ui().requestMaximize('console', null))
+    await screen.findByText('page for alpha')
+
+    act(() => ui().requestMaximize('stats', null))
+
+    expect(ui().maximizedTileId).toBe('stats')
+    expect(screen.getAllByText('page for alpha')).toHaveLength(2)
+    await waitFor(() => expect(screen.getAllByText('page for alpha')).toHaveLength(1))
+  })
+
+  it('stays on the page when its guard holds a switch', async () => {
+    await renderDashboard()
+    act(() => ui().requestMaximize('console', null))
+    await screen.findByText('page for alpha')
+    act(() => ui().setCloseGuard(() => true))
+
+    act(() => ui().requestMaximize('stats', null))
+
+    expect(ui().maximizedTileId).toBe('console')
+    expect(screen.getAllByText('page for alpha')).toHaveLength(1)
+  })
+
   it('keeps the page open while a close guard holds the close', async () => {
     await renderDashboard()
     fireEvent.click(screen.getByRole('button', { name: 'Console' }))

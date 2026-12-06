@@ -81,6 +81,7 @@ export function ConfigTile({ serverId, maximized }: TileProps) {
   // instead of re-registering on each, and it is only registered while this
   // editor is maximized, since the compact face holds nothing to lose.
   const setCloseGuard = useUiStore((s) => s.setCloseGuard)
+  const clearCloseGuard = useUiStore((s) => s.clearCloseGuard)
   const isDirtyRef = useRef(false)
   useEffect(() => {
     isDirtyRef.current = isDirty
@@ -91,15 +92,16 @@ export function ConfigTile({ serverId, maximized }: TileProps) {
   const { hold: holdConfirm } = confirm
   useEffect(() => {
     if (!maximized) return
-    setCloseGuard((proceed) => {
+    const guard = (proceed: () => void) => {
       if (!isDirtyRef.current) return false
       // Holding still returns true: the guard has answered, and the close or
       // switch runs from the dialog or not at all.
       holdConfirm(proceed)
       return true
-    })
-    return () => setCloseGuard(null)
-  }, [maximized, setCloseGuard, holdConfirm])
+    }
+    setCloseGuard(guard)
+    return () => clearCloseGuard(guard)
+  }, [maximized, setCloseGuard, clearCloseGuard, holdConfirm])
 
   // Summary view when tile is not maximized
   if (!maximized) {

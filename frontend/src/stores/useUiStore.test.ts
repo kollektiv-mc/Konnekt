@@ -47,6 +47,20 @@ describe('useUiStore closeGuard', () => {
     expect(first).not.toHaveBeenCalled()
   })
 
+  // A page being left unmounts after the next page has set its own guard.
+  it('clears a guard only while it is still the one set', () => {
+    const left = () => true
+    const next = () => true
+    useUiStore.getState().setCloseGuard(left)
+    useUiStore.getState().setCloseGuard(next)
+
+    useUiStore.getState().clearCloseGuard(left)
+    expect(useUiStore.getState().closeGuard?.(() => {})).toBe(true)
+
+    useUiStore.getState().clearCloseGuard(next)
+    expect(useUiStore.getState().closeGuard).toBeNull()
+  })
+
   // A component subscribed to the whole store keeps the snapshot it last
   // rendered. Its guard must not still reach the tile that set it (#767).
   it('lets go of a cleared guard held in an older snapshot', () => {

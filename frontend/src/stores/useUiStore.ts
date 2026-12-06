@@ -48,6 +48,9 @@ interface UiStore {
   // the command library closing its own dialog, may ignore `proceed`.
   closeGuard: CloseGuard | null
   setCloseGuard: (fn: CloseGuard | null) => void
+  // Clears `fn` if it is still the guard. A page that leaves after the next
+  // one has set its own guard must not take that one with it.
+  clearCloseGuard: (fn: CloseGuard) => void
 
   // The server manager, and the disconnect confirm.
   //
@@ -98,6 +101,12 @@ export const useUiStore = create<UiStore>((set) => ({
     if (liveGuard) liveGuard.fn = null
     liveGuard = fn ? { fn } : null
     set({ closeGuard: liveGuard ? forwardingGuard(liveGuard) : null })
+  },
+  clearCloseGuard: (fn) => {
+    if (liveGuard?.fn !== fn) return
+    liveGuard.fn = null
+    liveGuard = null
+    set({ closeGuard: null })
   },
 
   serverManagerOpen: false,
