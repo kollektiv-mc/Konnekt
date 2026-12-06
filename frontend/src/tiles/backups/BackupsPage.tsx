@@ -5,7 +5,7 @@ import { Dialog, DialogActions } from '../../components/ui/Dialog'
 import { Digits } from '../../components/ui/Digits'
 import { FadeText } from '../../components/ui/FadeText'
 import { Inspector } from '../../components/ui/Inspector'
-import { Page, Panel } from '../../components/ui/Panel'
+import { Page, Panel, PanelBar } from '../../components/ui/Panel'
 import { Segmented } from '../../components/ui/Segmented'
 import { TextInput } from '../../components/ui/TextInput'
 import { fmtBytes, fmtClock, fmtDate } from '../../lib/format'
@@ -192,17 +192,16 @@ export function BackupsPage({ serverId }: { serverId: string }) {
   return (
     <Page className="flex-col">
       <section className="bg-surface flex shrink-0 flex-wrap items-stretch">
-        <div className="flex min-w-50 flex-col justify-between gap-3 px-3 py-4">
-          <div className="flex items-center gap-3">
-            <h1 className="m-0 text-sm font-semibold">Backups</h1>
+        <div className="flex min-w-50 flex-col justify-between gap-3 pb-4">
+          <PanelBar title="Backups" className="gap-3">
             <Segmented
               options={[...KINDS]}
               value={kind}
               onChange={(k) => setKind(k)}
               label="Backup kind"
             />
-          </div>
-          <div className="flex gap-7">
+          </PanelBar>
+          <div className="flex gap-7 px-3">
             {facts.map((f) => (
               <div key={f.label} className="flex flex-col gap-0.5">
                 <span className="text-xl font-semibold">

@@ -10,7 +10,7 @@ import type { Metric } from './metrics'
 import { PerformanceSummary } from './PerformanceSummary'
 import { HistoryTable } from './HistoryTable'
 import { Digits } from '../../components/ui/Digits'
-import { Panel } from '../../components/ui/Panel'
+import { Panel, PanelBar } from '../../components/ui/Panel'
 import { Segmented } from '../../components/ui/Segmented'
 import { useServerStore } from '../../stores/useServerStore'
 
@@ -36,7 +36,7 @@ const VIEW_OPTIONS: { value: View; label: string }[] = [
 
 function MetricPanel({ metric, from, to }: { metric: Metric; from: number; to: number }) {
   return (
-    <Panel className="gap-2 p-4">
+    <Panel className="gap-2 p-3">
       <div className="flex items-baseline justify-between">
         <h2 className="m-0 text-sm font-semibold">{metric.title}</h2>
         <span className={metric.assessment.tone}>{metric.assessment.word}</span>
@@ -100,11 +100,12 @@ function PerformancePage({ history }: { history: StatsSnapshot[] }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-1.5">
-      <Panel className="shrink-0 flex-row items-center gap-3 px-5 py-[7px]">
-        <h1 className="m-0 text-sm font-semibold">Performance</h1>
-        <Segmented label="Range" options={RANGE_OPTIONS} value={range} onChange={setRange} />
-        <Segmented label="View" options={VIEW_OPTIONS} value={view} onChange={setView} />
-        <span className="ml-auto whitespace-nowrap">{notice}</span>
+      <Panel className="shrink-0">
+        <PanelBar title="Performance" className="gap-3">
+          <Segmented label="Range" options={RANGE_OPTIONS} value={range} onChange={setRange} />
+          <Segmented label="View" options={VIEW_OPTIONS} value={view} onChange={setView} />
+          <span className="ml-auto whitespace-nowrap">{notice}</span>
+        </PanelBar>
       </Panel>
 
       {view === 'table' ? (

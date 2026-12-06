@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNotificationsStore } from '../../stores/useNotificationsStore'
 import { Button } from '../../components/ui/Button'
 import { FadeText } from '../../components/ui/FadeText'
-import { Panel, Page } from '../../components/ui/Panel'
+import { Page, Panel, PanelBar } from '../../components/ui/Panel'
 import { Segmented } from '../../components/ui/Segmented'
 import { FILTER_OPTIONS, KIND_LABEL, KIND_TEXT, matchesFilter } from './kindFilter'
 import type { KindFilter } from './kindFilter'
@@ -19,16 +19,15 @@ export function NotificationsPage() {
 
   return (
     <Page>
-      <Panel className="flex-1 py-2">
-        <div className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-3">
-          <h1 className="m-0 text-sm font-semibold">Notifications</h1>
+      <Panel className="flex-1 pb-2">
+        <PanelBar title="Notifications">
           <div className="ml-2">
             <Segmented options={FILTER_OPTIONS} value={filter} onChange={setFilter} label="Kind" />
           </div>
           <Button variant="quiet" className="ml-auto" onClick={clear}>
             Clear all
           </Button>
-        </div>
+        </PanelBar>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           {items.length === 0 ? (

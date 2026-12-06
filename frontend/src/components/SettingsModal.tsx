@@ -41,7 +41,7 @@ import { ModSourcesPane } from './settings/ModSourcesPane'
 import { CHANGELOG_URL, countItems, releaseLabel, splitSections } from '../lib/changelog'
 import { useReleaseNotes } from '../hooks/useReleaseNotes'
 import { useUiStore } from '../stores/useUiStore'
-import { Page, Panel } from './ui/Panel'
+import { Page, Panel, PanelBar } from './ui/Panel'
 import { PageLayer } from './ui/PageLayer'
 import { usePageFade } from '../hooks/usePageFade'
 import { EVENTS } from '../lib/constants'
@@ -201,9 +201,9 @@ export function SettingsModal() {
         <Panel
           as="nav"
           aria-label="Settings"
-          className="w-60 shrink-0 py-2 max-sm:w-full max-sm:flex-row max-sm:overflow-x-auto max-sm:py-0"
+          className="w-60 shrink-0 pb-2 max-sm:w-full max-sm:flex-row max-sm:overflow-x-auto max-sm:py-0"
         >
-          <h1 className="m-0 px-3 pt-2 pb-3 text-sm font-semibold max-sm:hidden">Settings</h1>
+          <PanelBar title="Settings" className="max-sm:hidden" />
           {nav.map((item) => (
             <button
               key={item.id}

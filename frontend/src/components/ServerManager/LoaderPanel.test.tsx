@@ -75,6 +75,20 @@ describe('LoaderPanel', () => {
     expect(screen.queryByText('21.2.1-beta')).toBeNull()
   })
 
+  it('keeps the builds in a list that opens from the installed one', async () => {
+    render(<LoaderPanel config={cfg} />)
+    const opener = await screen.findByRole('button', { name: 'NeoForge version' })
+    expect(opener.textContent).toContain('21.1.72')
+    // Behind the latest build, so the closed control carries the Update chip.
+    expect(opener.textContent).toContain('Update')
+    expect(screen.getByText('21.1.209').closest('[inert]')).not.toBeNull()
+
+    fireEvent.click(opener)
+
+    expect(opener.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('21.1.209').closest('[inert]')).toBeNull()
+  })
+
   it('reveals betas on request', async () => {
     render(<LoaderPanel config={cfg} />)
     await waitFor(() => expect(screen.getByText('21.1.209')).toBeTruthy())

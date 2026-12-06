@@ -3,7 +3,7 @@ import { RunnerDialogs, RunnerStatus } from '../../../components/commands/Comman
 import { useCommandRunner } from '../../../components/commands/useCommandRunner'
 import { Button } from '../../../components/ui/Button'
 import { Inspector } from '../../../components/ui/Inspector'
-import { Page, Panel } from '../../../components/ui/Panel'
+import { Page, Panel, PanelBar } from '../../../components/ui/Panel'
 import { TextInput } from '../../../components/ui/TextInput'
 import { UnsavedChangesDialog } from '../../../components/UnsavedChangesDialog'
 import { useDirtyGuard } from '../../../hooks/useDirtyGuard'
@@ -148,16 +148,15 @@ export function CommandLibrary({ serverId }: { serverId: string }) {
 
   return (
     <Page>
-      <Panel className="flex-1 overflow-hidden py-2">
-        <div className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-3">
-          <h1 className="m-0 text-sm font-semibold">Commands</h1>
+      <Panel className="flex-1 overflow-hidden pb-2">
+        <PanelBar title="Commands">
           <span className="text-text-muted mr-2">{items.length}</span>
           <TextInput
             label="Search commands"
             placeholder="Search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-[284px] shrink"
+            className="w-[284px] shrink py-1.5!"
           />
           <div className="ml-auto flex shrink-0 gap-2">
             <Button onClick={() => setKommandsOpen(true)}>From Kommands</Button>
@@ -165,7 +164,7 @@ export function CommandLibrary({ serverId }: { serverId: string }) {
               Add command
             </Button>
           </div>
-        </div>
+        </PanelBar>
 
         {error && (
           <div role="alert" className="text-danger px-3 pb-2">

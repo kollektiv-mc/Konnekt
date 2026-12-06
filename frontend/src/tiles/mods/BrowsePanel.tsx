@@ -12,7 +12,7 @@ import { ContentDetailPanel } from './ContentDetailPanel'
 import { Pagination } from './Pagination'
 import { Button } from '../../components/ui/Button'
 import { Inspector } from '../../components/ui/Inspector'
-import { Panel } from '../../components/ui/Panel'
+import { Panel, PanelBar } from '../../components/ui/Panel'
 import { Segmented } from '../../components/ui/Segmented'
 import { TextInput } from '../../components/ui/TextInput'
 import { OptionMenu } from './OptionMenu'
@@ -145,16 +145,15 @@ export function BrowsePanel({
 
   return (
     <>
-      <Panel className="flex-1 py-2">
-        <div className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-3">
-          <h1 className="m-0 mr-2 text-sm font-semibold">Find {kind}</h1>
+      <Panel className="flex-1 pb-2">
+        <PanelBar title={`Find ${kind}`}>
           <Segmented options={SOURCES} value={source} onChange={changeSource} label="Source" />
           <TextInput
             label={`Search ${sourceLabel}`}
             placeholder="Search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="max-w-80 min-w-24 flex-1"
+            className="max-w-80 min-w-24 flex-1 py-1.5!"
           />
           <OptionMenu
             label={`Sort: ${SORT_OPTIONS.find((o) => o.value === sortBy)?.label}`}
@@ -183,7 +182,7 @@ export function BrowsePanel({
           <Button className="ml-auto" onClick={onBack}>
             Back to {kind}
           </Button>
-        </div>
+        </PanelBar>
 
         {error && (
           <p role="alert" className="text-danger m-0 shrink-0 px-3 pb-2">

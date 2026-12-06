@@ -639,11 +639,12 @@ function App() {
         <main className="h-full overflow-hidden">
           <Dashboard />
         </main>
-        {/* A phone never draws the grid: with no tile open the menu is the page. */}
-        <MenuDrawer pinned={isPhone && !pageOpen} />
-
         {SettingsModal && <SettingsModal />}
         <ServerManager />
+        {/* After the pages, so the menu opens over Settings as it does over a
+            tile. A phone never draws the grid: with no tile open the menu is
+            the page. */}
+        <MenuDrawer pinned={isPhone && !pageOpen} />
       </div>
 
       <EulaModal serverId={eulaFor} onClose={() => setEulaFor(null)} />

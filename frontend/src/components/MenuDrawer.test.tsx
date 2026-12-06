@@ -70,6 +70,15 @@ describe('MenuDrawer', () => {
     expect(ui().drawerOpen).toBe(false)
   })
 
+  it('keeps its Escape from the page under it', () => {
+    const page = vi.fn()
+    window.addEventListener('keydown', page)
+    render(<MenuDrawer />)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    window.removeEventListener('keydown', page)
+    expect(page).not.toHaveBeenCalled()
+  })
+
   describe('tools', () => {
     it('opens a tool maximized and closes the drawer', () => {
       render(<MenuDrawer />)
@@ -135,6 +144,13 @@ describe('MenuDrawer', () => {
       fireEvent.click(row('Mine'))
       expect(layouts().activePresetName).toBe('Mine')
       expect(layouts().currentLayout.map((l) => l.i)).toEqual(['stats'])
+    })
+
+    it('shows a layout over Settings by closing Settings', () => {
+      useUiStore.setState({ settingsOpen: true })
+      render(<MenuDrawer />)
+      fireEvent.click(row('Mine'))
+      expect(ui().settingsOpen).toBe(false)
     })
 
     it('enters layout editing from Edit and closes the drawer', () => {

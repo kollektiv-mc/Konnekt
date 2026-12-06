@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { usePageFade } from '../../hooks/usePageFade'
 
-const WIDTHS = { sm: 'w-[400px]', md: 'w-[560px]' } as const
+const WIDTHS = { sm: 'w-[400px]', md: 'w-[560px]', lg: 'w-[880px]' } as const
 
 interface DialogProps {
   open: boolean

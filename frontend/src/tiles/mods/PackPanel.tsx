@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { BrowseDirectory } from '../../../wailsjs/go/main/App'
 import { Button } from '../../components/ui/Button'
 import { FadeText } from '../../components/ui/FadeText'
-import { Panel } from '../../components/ui/Panel'
+import { Panel, PanelBar } from '../../components/ui/Panel'
 import { Segmented } from '../../components/ui/Segmented'
 import { Tag } from '../../components/ui/Tag'
 import { TextInput } from '../../components/ui/TextInput'
@@ -36,7 +36,7 @@ const CHANGES = new Set(['blocked', 'add', 'update', 'remove', 'disable'])
 /** The pack page: one panel, headed with its way back. */
 export function PackPanel({ sync, onBack }: { sync: Sync; onBack: () => void }) {
   return (
-    <Panel className="flex-1 py-2">
+    <Panel className="flex-1 pb-2">
       <PackBody sync={sync} onBack={onBack} />
     </Panel>
   )
@@ -104,41 +104,43 @@ function SourceForm({
   }
 
   return (
-    <div className="flex flex-col gap-3 px-3 pt-2">
-      <h1 className="m-0 text-sm font-semibold">Pack source</h1>
-      <div className="self-start">
-        <Segmented
-          options={[
-            { value: 'url', label: 'URL' },
-            { value: 'folder', label: 'Folder' },
-          ]}
-          value={location}
-          onChange={setLocation}
-          label="Pack location"
-        />
+    <>
+      <PanelBar title="Pack source" />
+      <div className="flex flex-col gap-3 px-3">
+        <div className="self-start">
+          <Segmented
+            options={[
+              { value: 'url', label: 'URL' },
+              { value: 'folder', label: 'Folder' },
+            ]}
+            value={location}
+            onChange={setLocation}
+            label="Pack location"
+          />
+        </div>
+        <div className="flex gap-1.5">
+          <TextInput
+            label={location === 'url' ? 'Address of pack.toml' : 'Folder holding pack.toml'}
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder={location === 'url' ? 'https://…/pack.toml' : '/path/to/pack'}
+            className="flex-1"
+          />
+          {location === 'folder' && !isRemoteBrowser() && <Button onClick={browse}>Browse</Button>}
+        </div>
+        {error && (
+          <p role="alert" className="text-danger m-0">
+            {error}
+          </p>
+        )}
+        <div className="flex gap-1.5">
+          <Button variant="accent" onClick={submit} disabled={busy || !address.trim()}>
+            Save
+          </Button>
+          {onCancel && <Button onClick={onCancel}>Cancel</Button>}
+        </div>
       </div>
-      <div className="flex gap-1.5">
-        <TextInput
-          label={location === 'url' ? 'Address of pack.toml' : 'Folder holding pack.toml'}
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
-          placeholder={location === 'url' ? 'https://…/pack.toml' : '/path/to/pack'}
-          className="flex-1"
-        />
-        {location === 'folder' && !isRemoteBrowser() && <Button onClick={browse}>Browse</Button>}
-      </div>
-      {error && (
-        <p role="alert" className="text-danger m-0">
-          {error}
-        </p>
-      )}
-      <div className="flex gap-1.5">
-        <Button variant="accent" onClick={submit} disabled={busy || !address.trim()}>
-          Save
-        </Button>
-        {onCancel && <Button onClick={onCancel}>Cancel</Button>}
-      </div>
-    </div>
+    </>
   )
 }
 
@@ -183,8 +185,7 @@ function PackView({
 
   return (
     <>
-      <div className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-1">
-        <h1 className="m-0 mr-2 text-sm font-semibold">Pack</h1>
+      <PanelBar title="Pack">
         <span className="text-text-secondary min-w-0 flex-1">
           <FadeText copy={source.address}>{source.address}</FadeText>
         </span>
@@ -195,8 +196,8 @@ function PackView({
         <Button className="ml-2" onClick={onBack}>
           Back to mods
         </Button>
-      </div>
-      <div className="flex shrink-0 items-center gap-2 px-3 pt-1 pb-3">
+      </PanelBar>
+      <div className="flex shrink-0 items-center gap-2 px-3 pb-3">
         <span className="text-text-muted min-w-0 flex-1 truncate">
           {plan ? `${plan.packName} ${plan.packVersion}` : lastApplied(sync.history)}
         </span>

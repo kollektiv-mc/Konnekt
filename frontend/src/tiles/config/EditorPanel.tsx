@@ -160,8 +160,9 @@ export function EditorPanel({
   }
 
   return (
-    <Panel className="lazy-panel-in flex-1 px-6 py-2">
-      <div className="flex shrink-0 items-center gap-4.5 pt-2 pb-3">
+    <Panel className="lazy-panel-in flex-1 px-6 pb-2">
+      {/* As tall as puts the file name 24px from the top, the pane's inset from the left. */}
+      <div className="flex h-[66px] shrink-0 items-center gap-4.5">
         <h2 className="m-0 min-w-0 text-sm font-semibold">
           <FadeText>{file.relPath}</FadeText>
         </h2>

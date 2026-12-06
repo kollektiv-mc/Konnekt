@@ -3,7 +3,7 @@ import type { ConfigFile } from '../../types'
 import { FadeText } from '../../components/ui/FadeText'
 import { Icon } from '../../components/ui/Icon'
 import { IconButton } from '../../components/ui/IconButton'
-import { Panel } from '../../components/ui/Panel'
+import { Panel, PanelBar } from '../../components/ui/Panel'
 import { TextInput } from '../../components/ui/TextInput'
 import { ChevronDown, ChevronRight, RotateCw } from '../../lib/icons'
 
@@ -137,14 +137,13 @@ export function FileList({
   else if (filtered.length === 0) status = { text: 'No matches' }
 
   return (
-    <Panel as="nav" aria-label="Config files" className="w-full py-2">
-      <div className="flex shrink-0 items-center justify-between pr-3">
-        <h1 className="m-0 px-3 pt-2 pb-1 text-sm font-semibold">Config</h1>
+    <Panel as="nav" aria-label="Config files" className="w-full pb-2">
+      <PanelBar title="Config" className="justify-between">
         <IconButton onClick={onRefresh} label="Reload file list">
           <Icon icon={RotateCw} size="sm" />
         </IconButton>
-      </div>
-      <div className="shrink-0 px-3 pt-2">
+      </PanelBar>
+      <div className="shrink-0 px-3">
         <TextInput
           label="Search files"
           placeholder="Search"

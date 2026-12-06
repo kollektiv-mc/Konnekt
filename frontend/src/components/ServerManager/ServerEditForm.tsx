@@ -87,7 +87,7 @@ interface Props {
   onDisconnect?: () => void
   /** The label of the main button; adding says so. */
   submitLabel: string
-  /** What the manager shows about an existing server, between the fields and the buttons. */
+  /** What the manager shows about an existing server, in a column right of the fields. */
   children?: ReactNode
 }
 
@@ -279,8 +279,8 @@ export function ServerEditForm({
         ? 'Enter a working directory.'
         : storeError
 
-  return (
-    <div className="flex flex-col gap-4">
+  const fields = (
+    <>
       <FormField label="Name">
         <TextInput
           label="Name"
@@ -360,7 +360,7 @@ export function ServerEditForm({
       {advice && (
         <p
           role="status"
-          className={`${advice.level === 'strong' ? 'text-danger' : 'text-warning'} m-0 text-xs`}
+          className={`${advice.level === 'strong' ? 'text-danger' : 'text-warning'} m-0 -mt-2 text-xs`}
         >
           {advice.message}
         </p>
@@ -404,8 +404,22 @@ export function ServerEditForm({
           </FormField>
         )}
       </div>
+    </>
+  )
 
-      {children}
+  return (
+    <div className="flex flex-col gap-4">
+      {children ? (
+        // An existing server: what is typed on the left, what the install says
+        // on the right. The height holds the left column with Advanced open and
+        // the version list open on the right, so neither resizes the dialog.
+        <div className="flex h-[500px] gap-6">
+          <div className="flex min-w-0 flex-1 flex-col gap-4">{fields}</div>
+          <aside className="bg-surface flex w-80 shrink-0 flex-col gap-4 p-4">{children}</aside>
+        </div>
+      ) : (
+        fields
+      )}
 
       {problem && (
         <p role="alert" className="text-danger m-0">

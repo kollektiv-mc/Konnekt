@@ -38,11 +38,15 @@ export function MenuDrawer({ pinned = false }: { pinned?: boolean }) {
 
   useEffect(() => {
     if (!open || pinned) return
+    // Captured and stopped, so one Escape closes the menu and leaves the page
+    // under it open.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDrawerOpen(false)
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      setDrawerOpen(false)
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [open, pinned, setDrawerOpen])
 
   return (
@@ -124,13 +128,14 @@ function LayoutList() {
 
   const show = (name: string) => {
     useLayoutStore.getState().loadPreset(name)
-    useUiStore.getState().requestCloseMaximize()
+    const ui = useUiStore.getState()
+    ui.requestCloseMaximize()
+    ui.closeSettings()
+    ui.closeServerManager()
   }
   const edit = (name: string) => {
     show(name)
     const ui = useUiStore.getState()
-    ui.closeSettings()
-    ui.closeServerManager()
     ui.setLayoutEditing(true)
     ui.setDrawerOpen(false)
   }

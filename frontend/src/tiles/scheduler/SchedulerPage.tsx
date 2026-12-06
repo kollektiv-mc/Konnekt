@@ -7,7 +7,7 @@ import { FadeText } from '../../components/ui/FadeText'
 import { FormField } from '../../components/ui/FormField'
 import { Icon } from '../../components/ui/Icon'
 import { IconButton } from '../../components/ui/IconButton'
-import { Page, Panel } from '../../components/ui/Panel'
+import { Page, Panel, PanelBar } from '../../components/ui/Panel'
 import { TextInput } from '../../components/ui/TextInput'
 import { Toggle } from '../../components/ui/Toggle'
 import { useDialogFocus } from '../../hooks/useDialogFocus'
@@ -268,8 +268,8 @@ export function SchedulerPage({
 
   return (
     <Page>
-      <Panel as="nav" aria-label="Schedules" className="w-60 shrink-0 py-2">
-        <h1 className="m-0 px-3 pt-2 pb-3 text-sm font-semibold">Scheduler</h1>
+      <Panel as="nav" aria-label="Schedules" className="w-60 shrink-0 pb-2">
+        <PanelBar title="Scheduler" />
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-3">
           {graphs.length === 0 && (
             <p className={`m-0 px-3 py-2 ${error ? 'text-danger' : 'text-text-muted'}`}>

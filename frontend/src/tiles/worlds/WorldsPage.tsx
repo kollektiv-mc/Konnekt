@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { FadeText } from '../../components/ui/FadeText'
 import { Inspector } from '../../components/ui/Inspector'
-import { Page, Panel } from '../../components/ui/Panel'
+import { Page, Panel, PanelBar } from '../../components/ui/Panel'
 import { fmtBytes, relativeMs } from '../../lib/format'
 import type { useWorlds, WorldSystem } from './useWorlds'
 import type { useWorldBackups } from './useWorldBackups'
@@ -30,11 +30,10 @@ export function WorldsPage({ worlds: state, backups }: Props) {
 
   return (
     <Page>
-      <Panel className="flex-1 py-2">
-        <div className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-3">
-          <h1 className="m-0 text-sm font-semibold">Worlds</h1>
+      <Panel className="flex-1 pb-2">
+        <PanelBar title="Worlds">
           {worlds.length > 0 && <span className="text-text-muted">{fmtBytes(total)}</span>}
-        </div>
+        </PanelBar>
 
         <div className={`text-text-muted grid shrink-0 items-center gap-3 px-3 py-1 ${COLUMNS}`}>
           <span>Name</span>

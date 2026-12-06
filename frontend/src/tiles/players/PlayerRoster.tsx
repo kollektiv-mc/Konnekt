@@ -3,7 +3,7 @@ import type { Player } from '../../types'
 import { useServerStore } from '../../stores/useServerStore'
 import { FadeText } from '../../components/ui/FadeText'
 import { Inspector } from '../../components/ui/Inspector'
-import { Page, Panel } from '../../components/ui/Panel'
+import { Page, Panel, PanelBar } from '../../components/ui/Panel'
 import { Segmented } from '../../components/ui/Segmented'
 import { TextInput } from '../../components/ui/TextInput'
 import { relativeMs } from '../../lib/format'
@@ -89,9 +89,8 @@ export function PlayerRoster({ players, reachable, serverId, onMutated }: Props)
 
   return (
     <Page>
-      <Panel className="flex-1 py-2">
-        <div className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-3">
-          <h1 className="m-0 text-sm font-semibold">Players</h1>
+      <Panel className="flex-1 pb-2">
+        <PanelBar title="Players">
           <span className="text-text-muted mr-2">
             {players.filter((p) => p.online).length} of {maxPlayers} online
           </span>
@@ -101,9 +100,9 @@ export function PlayerRoster({ players, reachable, serverId, onMutated }: Props)
             placeholder="Search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="ml-auto w-66"
+            className="ml-auto w-66 py-1.5!"
           />
-        </div>
+        </PanelBar>
 
         <div className={`text-text-muted grid shrink-0 items-center gap-3 px-3 py-1 ${COLUMNS}`}>
           <span />

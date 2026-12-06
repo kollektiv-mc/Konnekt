@@ -73,7 +73,12 @@ export function ServerManager() {
   const onEscape = () => {
     // An open dropdown takes the key to close its list, and its own handler
     // runs after this one.
-    if (document.querySelector('[role=combobox][aria-expanded=true]')) return
+    if (
+      document.querySelector(
+        '[role=combobox][aria-expanded=true], [aria-haspopup][aria-expanded=true]',
+      )
+    )
+      return
     if (installOpen) hideInstall()
     else if (loaderDialogOpen) hideLoaderDialog()
     else if (pendingDisconnect) setPendingDisconnect(null)
@@ -88,6 +93,7 @@ export function ServerManager() {
       onClose={onEscape}
       title={editing ? editing.name : 'Add server'}
       layer="z-modal"
+      size={editing ? 'lg' : 'md'}
     >
       <ServerEditForm
         // Remount on selection change so the form re-seeds cleanly.
