@@ -6,6 +6,7 @@ import { TILE_REGISTRY } from '../tiles/registry'
 import { tileLabel } from '../tiles/labels'
 import { TileFallback, TilePanel } from '../tiles/TileWrapper'
 import { ErrorBoundary } from './ErrorBoundary'
+import { NEW_SERVER } from './ServerManager'
 import { PageLayer } from './ui/PageLayer'
 import { PAGE_MS } from '../hooks/usePageFade'
 import {
@@ -241,6 +242,22 @@ export function Dashboard() {
     [layout],
   )
   const maximized = maximizedId ? TILE_REGISTRY.find((t) => t.id === maximizedId) : undefined
+  // Adding a server shows a blank slate under the dialog: every tile is its
+  // block alone and an open page steps aside until the dialog closes.
+  const adding = useUiStore((s) => s.serverManagerOpen && s.serverManagerSelection === NEW_SERVER)
+  // With a page open the tiles stay blank until the page has faded back over
+  // them, or the dashboard would show through it on the way.
+  const [held, setHeld] = useState(false)
+  useEffect(() => {
+    if (adding) {
+      setHeld(maximizedId !== null)
+      return
+    }
+    if (!held) return
+    const timer = setTimeout(() => setHeld(false), PAGE_MS)
+    return () => clearTimeout(timer)
+  }, [adding, held, maximizedId])
+  const blank = adding || held
   const placingId = draggingTileId
   const moving = gesture.current?.kind === 'move' ? gesture.current.id : null
 
@@ -280,6 +297,8 @@ export function Dashboard() {
                 id={tile.id}
                 label={tileLabel(tile.id, loader)}
                 editing={editing}
+                blank={blank}
+                covered={maximized !== undefined}
                 onOpen={openTile}
                 onRemove={removeTile}
                 onEditLayout={editLayout}
@@ -306,7 +325,7 @@ export function Dashboard() {
       )}
 
       {maximized && (
-        <TilePage key={maximized.id} closing={closing}>
+        <TilePage key={maximized.id} closing={closing || adding}>
           <maximized.component key={`${maximized.id}:${serverId}`} serverId={serverId} maximized />
         </TilePage>
       )}

@@ -55,9 +55,12 @@ export function FillList<T>({
   const rowClass = `flex min-w-0 items-center ${over ? 'flex-1' : 'shrink-0'}`
 
   return (
+    // 8px wider than its rows' text on both sides: a row's hover or selected
+    // band reaches that far (`-mx-2 px-2`), and the clip must not cut it off
+    // at the text's edge.
     <div
       ref={ref}
-      className={`flex min-h-0 flex-1 flex-col overflow-hidden ${className}`}
+      className={`-mx-2 flex min-h-0 flex-1 flex-col overflow-hidden px-2 ${className}`}
       // eslint-disable-next-line no-restricted-syntax -- the gap is the caller's number, which the row count is computed from
       style={{ gap }}
     >

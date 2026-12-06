@@ -54,6 +54,8 @@ describe('Dashboard', () => {
       closeRequest: 0,
       closeGuard: null,
       draggingTileId: null,
+      serverManagerOpen: false,
+      serverManagerSelection: '',
     })
   })
 
@@ -63,6 +65,33 @@ describe('Dashboard', () => {
     expect((stats as HTMLElement).style.gridColumn).toBe('5 / span 4')
     expect((stats as HTMLElement).style.gridRow).toBe('1 / span 4')
     expect(screen.getAllByText('face for alpha')).toHaveLength(2)
+  })
+
+  it('blanks the tiles while a server is being added, not while one is edited', async () => {
+    await renderDashboard()
+    const tile = () => screen.getByRole('heading', { name: 'Console' }).closest('[inert]')
+
+    act(() => ui().openServerManager('new'))
+    expect(tile()).not.toBeNull()
+
+    act(() => ui().openServerManager('alpha'))
+    expect(tile()).toBeNull()
+  })
+
+  it('keeps the tiles blank under a page until the page is back over them', async () => {
+    await renderDashboard()
+    fireEvent.click(screen.getByRole('button', { name: 'Console' }))
+    await screen.findByText('page for alpha')
+    // The heading's header sits directly in the tile's panel.
+    const panel = () =>
+      screen.getByRole('heading', { name: 'Overview' }).parentElement!.parentElement!
+
+    act(() => ui().openServerManager('new'))
+    expect(panel().hasAttribute('inert')).toBe(true)
+
+    act(() => ui().closeServerManager())
+    expect(panel().hasAttribute('inert')).toBe(true)
+    await waitFor(() => expect(panel().hasAttribute('inert')).toBe(false))
   })
 
   it('opens a tile as a page from its header and closes it on Escape', async () => {

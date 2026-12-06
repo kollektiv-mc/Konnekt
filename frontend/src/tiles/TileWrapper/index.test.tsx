@@ -6,7 +6,7 @@ import { useTileShape } from './useTileShape'
 // Vitest runs with `globals: false`, so RTL cannot register its own auto-cleanup.
 afterEach(cleanup)
 
-function setup(editing = false, children: React.ReactNode = <p>face</p>) {
+function setup(editing = false, children: React.ReactNode = <p>face</p>, blank = false) {
   const handlers = {
     onOpen: vi.fn(),
     onRemove: vi.fn(),
@@ -15,7 +15,14 @@ function setup(editing = false, children: React.ReactNode = <p>face</p>) {
     onResizeStart: vi.fn(),
   }
   render(
-    <TilePanel id="console" label="Console" editing={editing} {...handlers}>
+    <TilePanel
+      id="console"
+      label="Console"
+      editing={editing}
+      blank={blank}
+      covered={false}
+      {...handlers}
+    >
       {children}
     </TilePanel>,
   )
@@ -45,6 +52,16 @@ describe('TilePanel', () => {
     setup()
     expect(screen.queryByRole('button', { name: 'Remove Console' })).toBeNull()
     expect(screen.queryByRole('separator', { name: 'Resize Console' })).toBeNull()
+  })
+
+  it('is its block alone while a server is being added', () => {
+    setup(true, <p>face</p>, true)
+    const heading = screen.getByRole('heading', { name: 'Console' })
+    expect(heading.closest('[inert]')).not.toBeNull()
+    expect(heading.parentElement!.className).toContain('opacity-0')
+    expect(screen.getByText('face').parentElement!.className).toContain('opacity-0')
+    // Layout editing's marks would draw on the blank block.
+    expect(screen.queryByRole('button', { name: 'Remove Console' })).toBeNull()
   })
 
   describe('while editing', () => {

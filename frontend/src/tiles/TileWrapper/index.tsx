@@ -28,6 +28,10 @@ interface TilePanelProps {
   children: ReactNode
   /** Layout editing: the grip, the remove button and the resize mark show. */
   editing: boolean
+  /** Adding a server: the tile is its block alone, with no title and no face. */
+  blank: boolean
+  /** An open page is over the dashboard: the tile goes blank and back without a fade. */
+  covered: boolean
   onOpen: (id: string) => void
   onRemove: (id: string) => void
   onEditLayout: () => void
@@ -46,13 +50,22 @@ export function TilePanel({
   id,
   label,
   children,
-  editing,
+  editing: editRequested,
+  blank,
+  covered,
   onOpen,
   onRemove,
   onEditLayout,
   onMoveStart,
   onResizeStart,
 }: TilePanelProps) {
+  const editing = editRequested && !blank
+  // Faded rather than unmounted, so the faces keep their data and come back
+  // as they were when the dialog closes. Under a page there is no fade: the
+  // page fading out over tiles that fade too would show them half way.
+  const fade = `${covered ? '' : 'duration-fast transition-opacity'} ${
+    blank ? 'opacity-0' : 'opacity-100'
+  }`
   const [attempt, setAttempt] = useState(0)
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -76,12 +89,13 @@ export function TilePanel({
   return (
     <div
       ref={panel}
+      inert={blank}
       className={`bg-surface relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden ${
         editing ? 'ring-hairline' : ''
       }`}
     >
       <div
-        className={`flex h-9 shrink-0 items-center gap-2 px-3 select-none ${
+        className={`flex h-9 shrink-0 items-center gap-2 px-3 select-none ${fade} ${
           editing ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
         }`}
         onClick={editing ? undefined : () => onOpen(id)}
@@ -121,7 +135,7 @@ export function TilePanel({
           </IconButton>
         )}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden px-3 pt-1 pb-3">
+      <div className={`flex min-h-0 flex-1 flex-col gap-2 overflow-hidden px-3 pt-1 pb-3 ${fade}`}>
         <ErrorBoundary
           key={attempt}
           fallback={(error) => (
