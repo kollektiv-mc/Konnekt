@@ -44,11 +44,14 @@ export function AttentionPanel({
       {/* Out to the panel's edge, so the scrollbar takes nothing from the rows. */}
       <div className="-mr-4 flex min-h-0 flex-col gap-3 overflow-y-auto pr-4">
         {items.map((it) => (
-          <div key={it.fileName} className="bg-elevated flex shrink-0 items-center gap-3 p-3">
+          <div
+            key={it.fileName}
+            className="bg-elevated relative flex shrink-0 items-center gap-3 p-3"
+          >
             <button
               type="button"
               onClick={() => onSelect(it.fileName)}
-              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 bg-transparent p-0 text-left"
+              className="row-button flex min-w-0 flex-1 cursor-pointer items-center gap-3 bg-transparent p-0 text-left"
             >
               <ModIcon url={it.iconUrl} size={32} />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -63,7 +66,7 @@ export function AttentionPanel({
             {it.action && (
               <Button
                 size="sm"
-                className="bg-active-surface!"
+                className="bg-active-surface! relative"
                 onClick={it.action.run}
                 disabled={busy}
                 aria-label={`${it.action.label} ${it.name}`}

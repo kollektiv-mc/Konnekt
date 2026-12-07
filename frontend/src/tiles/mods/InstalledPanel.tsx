@@ -315,7 +315,7 @@ export function InstalledPanel(props: Props) {
                   type="button"
                   onClick={() => setSelectedFile(mod.fileName)}
                   aria-pressed={isSelected}
-                  className={`grid min-w-0 flex-1 cursor-pointer items-center gap-3 bg-transparent p-0 text-left ${COLUMNS} ${
+                  className={`row-button grid min-w-0 flex-1 cursor-pointer items-center gap-3 bg-transparent p-0 text-left ${COLUMNS} ${
                     mod.enabled ? '' : 'text-text-muted'
                   }`}
                 >
@@ -332,7 +332,7 @@ export function InstalledPanel(props: Props) {
                   </span>
                   <span className="text-text-muted text-right">{fmtBytes(mod.sizeBytes)}</span>
                 </button>
-                <div className="flex w-10 justify-end">
+                <div className="relative flex w-10 justify-end">
                   <Toggle
                     label={mod.displayName}
                     checked={mod.enabled}

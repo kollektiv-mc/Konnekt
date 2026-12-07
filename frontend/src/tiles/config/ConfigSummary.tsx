@@ -159,7 +159,7 @@ function PropCell({
   const valueClass = `min-w-0 text-left transition-opacity ${saving ? 'opacity-40' : ''}`
 
   return (
-    <li className="flex h-10 min-w-0 flex-col justify-center">
+    <li className="relative flex h-10 min-w-0 flex-col justify-center">
       <span className="text-text-muted min-w-0 text-xs">
         <FadeText>{label}</FadeText>
       </span>
@@ -186,7 +186,7 @@ function PropCell({
         <button
           type="button"
           onClick={onClick}
-          className={`${valueClass} cursor-pointer bg-transparent p-0`}
+          className={`${valueClass} row-button cursor-pointer bg-transparent p-0`}
         >
           {value}
         </button>

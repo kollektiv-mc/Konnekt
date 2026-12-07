@@ -123,7 +123,7 @@ export function ContentCard({
         error={depError}
       />
       <div
-        className={`hover:bg-hover flex shrink-0 items-center gap-3 px-3 py-2 ${
+        className={`hover:bg-hover relative flex shrink-0 items-center gap-3 px-3 py-2 ${
           selected ? 'bg-hover' : ''
         }`}
       >
@@ -131,7 +131,7 @@ export function ContentCard({
           type="button"
           onClick={onClick}
           aria-pressed={selected}
-          className={`grid min-w-0 flex-1 cursor-pointer items-center gap-3 bg-transparent p-0 text-left ${COLUMNS}`}
+          className={`row-button grid min-w-0 flex-1 cursor-pointer items-center gap-3 bg-transparent p-0 text-left ${COLUMNS}`}
         >
           <ModIcon url={project.iconUrl} size={compact ? 24 : 32} />
           <span className="flex min-w-0 flex-col">
@@ -158,7 +158,7 @@ export function ContentCard({
             </>
           )}
         </button>
-        <div className="flex w-24 justify-end">
+        <div className="relative flex w-24 justify-end">
           <Button
             variant="quiet"
             size="sm"

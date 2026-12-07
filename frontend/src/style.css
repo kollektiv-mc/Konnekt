@@ -301,6 +301,21 @@ input[type='number']::-webkit-outer-spin-button {
   mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
 }
 
+/* A row's main button, made to answer a click anywhere in its row: the
+   ::before covers the nearest positioned ancestor (give the row `relative`),
+   and the button's own children sit above it so a FadeText still scrolls on
+   hover. Another control in the row needs `relative` to stay on top. */
+@utility row-button {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  & > * {
+    position: relative;
+  }
+}
+
 /* A panel that arrives through a Suspense boundary — the scheduler's graph
    editor and the config editor, both of which live in their own lazy chunk
    (see tiles/scheduler/index.tsx and tiles/config/index.tsx). The whole
