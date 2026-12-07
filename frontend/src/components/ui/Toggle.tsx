@@ -30,3 +30,16 @@ export function Toggle({ checked, onChange, disabled, label }: ToggleProps) {
     </button>
   )
 }
+
+/**
+ * The word beside a switch. Both words share one cell and the hidden one keeps
+ * its width, so flipping the switch never moves what sits beside it.
+ */
+export function SwitchState({ on }: { on: boolean }) {
+  return (
+    <span className="grid">
+      <span className={`col-start-1 row-start-1 ${on ? '' : 'invisible'}`}>On</span>
+      <span className={`col-start-1 row-start-1 ${on ? 'invisible' : ''}`}>Off</span>
+    </span>
+  )
+}

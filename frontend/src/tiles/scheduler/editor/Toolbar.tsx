@@ -7,7 +7,7 @@ import { Icon } from '../../../components/ui/Icon'
 import { Panel } from '../../../components/ui/Panel'
 import { Popover } from '../../../components/ui/Popover'
 import { TextInput } from '../../../components/ui/TextInput'
-import { Toggle } from '../../../components/ui/Toggle'
+import { SwitchState, Toggle } from '../../../components/ui/Toggle'
 import { ChevronDown, Ellipsis, TriangleAlert } from '../../../lib/icons'
 import { usePresence } from '../../../hooks/usePresence'
 import type { models } from '../../../../wailsjs/go/models'
@@ -434,7 +434,7 @@ export function Toolbar({
           {graphId && (
             <label className="text-text-secondary mr-1 flex items-center gap-2">
               <Toggle checked={graphEnabled} onChange={onToggleEnabled} label="Enabled" />
-              {graphEnabled ? 'On' : 'Off'}
+              <SwitchState on={graphEnabled} />
             </label>
           )}
           <Button className="self-center" onClick={onSave} disabled={saving}>

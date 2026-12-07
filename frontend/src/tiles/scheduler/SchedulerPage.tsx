@@ -9,7 +9,7 @@ import { Icon } from '../../components/ui/Icon'
 import { IconButton } from '../../components/ui/IconButton'
 import { Page, Panel, PanelBar } from '../../components/ui/Panel'
 import { TextInput } from '../../components/ui/TextInput'
-import { Toggle } from '../../components/ui/Toggle'
+import { SwitchState, Toggle } from '../../components/ui/Toggle'
 import { useDialogFocus } from '../../hooks/useDialogFocus'
 import { Ellipsis } from '../../lib/icons'
 import { scheduleRunToastKey } from '../../lib/constants'
@@ -339,7 +339,7 @@ export function SchedulerPage({
                     checked={selected.enabled}
                     onChange={(on) => void toggle(selected, on)}
                   />
-                  {selected.enabled ? 'On' : 'Off'}
+                  <SwitchState on={selected.enabled} />
                 </label>
                 <Button onClick={() => setEditing(true)}>Open graph</Button>
                 <Button variant="accent" disabled={running} onClick={() => void run(selected)}>

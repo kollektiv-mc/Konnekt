@@ -194,10 +194,10 @@ describe('the toolbar bar', () => {
   it('reads On or Off beside the switch', () => {
     setup({ graphEnabled: true })
     expect(enabled().getAttribute('aria-checked')).toBe('true')
-    expect(screen.getByText('On')).toBeTruthy()
+    expect(screen.getByText('On').className).not.toContain('invisible')
     cleanup()
     setup({ graphEnabled: false })
-    expect(screen.getByText('Off')).toBeTruthy()
+    expect(screen.getByText('Off').className).not.toContain('invisible')
   })
 
   it('puts Edit, Add and View in that order', () => {
