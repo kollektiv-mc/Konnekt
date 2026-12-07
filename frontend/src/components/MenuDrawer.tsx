@@ -10,17 +10,17 @@ import { TILE_REGISTRY } from '../tiles/registry'
 import { tileLabel } from '../tiles/labels'
 import { dropIndexAt } from '../lib/crateOrder'
 import { isRemoteBrowser } from '../lib/ipc'
-import { Check } from '../lib/icons'
+import { Check, Pencil, Plus } from '../lib/icons'
 import { DURATION_MS } from '../styles/tokens'
-import { Button } from './ui/Button'
 import { Icon } from './ui/Icon'
+import { IconButton } from './ui/IconButton'
 
 const DRAG_THRESHOLD = 5
 const ALL_IDS: ReadonlySet<string> = new Set(TILE_REGISTRY.map((t) => t.id))
 
 const ROW =
   'relative flex min-h-9 w-full shrink-0 items-center gap-2 px-3 py-2 text-left text-text-primary duration-fast transition-colors'
-const HEADING = 'text-text-secondary m-0 px-3 pb-1.5 text-base font-semibold'
+const HEADING = 'text-text-secondary m-0 px-3 text-base font-semibold'
 
 /**
  * The menu: a drawer over the tiles, opened from the button left of
@@ -68,9 +68,8 @@ export function MenuDrawer({ pinned = false }: { pinned?: boolean }) {
           pinned ? '' : 'shadow-overlay'
         } ${open ? 'visible translate-x-0' : 'invisible -translate-x-full'}`}
       >
-        <h2 className={HEADING}>Tools</h2>
+        <h2 className={`${HEADING} pb-1.5`}>Tools</h2>
         <ToolList />
-        <h2 className={`${HEADING} mt-auto pt-4`}>Layouts</h2>
         <LayoutList />
         <div className="h-3.5 shrink-0" />
         <div className="border-t-hairline border-border-subtle flex shrink-0 flex-col gap-0.5 pt-3">
@@ -153,6 +152,14 @@ function LayoutList() {
 
   return (
     <>
+      {/* The buttons' icons end where a row's tick does: a 24px box around a
+          14px icon, pulled 5px into the row's 12px inset. */}
+      <div className="mt-auto flex shrink-0 items-center justify-between pt-4 pr-3 pb-1.5">
+        <h2 className={HEADING}>Layouts</h2>
+        <IconButton label="New layout" onClick={add} className="-my-1 -mr-1.25">
+          <Icon icon={Plus} size="sm" />
+        </IconButton>
+      </div>
       {presets.map((p) => {
         const on = p.name === active
         return (
@@ -166,14 +173,13 @@ function LayoutList() {
               {p.name}
             </button>
             {/* Edit takes the tick's place while the row is hovered. */}
-            <Button
-              size="sm"
+            <IconButton
+              label={`Edit ${p.name}${isBuiltInLayout(p.name) ? '' : ', a layout of yours'}`}
               onClick={() => edit(p.name)}
-              aria-label={`Edit ${p.name}${isBuiltInLayout(p.name) ? '' : ', a layout of yours'}`}
-              className="bg-active-surface -my-0.5 hidden group-focus-within:block group-hover:block"
+              className="-my-0.5 -mr-1.25 hidden group-focus-within:flex group-hover:flex"
             >
-              Edit
-            </Button>
+              <Icon icon={Pencil} size="sm" />
+            </IconButton>
             {on && (
               <Icon
                 icon={Check}
@@ -185,13 +191,6 @@ function LayoutList() {
           </div>
         )
       })}
-      <button
-        type="button"
-        onClick={add}
-        className={`${ROW} text-text-muted hover:bg-hover hover:text-text-primary cursor-pointer bg-transparent`}
-      >
-        New layout
-      </button>
       {error && (
         <div role="alert" className="text-danger px-3 py-1">
           {error}
