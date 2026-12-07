@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Konnekt docs: Lock the server when it is nearly full</title>
+    <meta
+      name="description"
+      content="Lock the server when it is nearly full: Turn the whitelist on when fewer than 3 slots are free, and off again once the rush is over."
+    />
+    <link rel="canonical" href="https://konnekt.pages.dev/docs/rush-hour-lock.html" />
+
+    <meta property="og:site_name" content="Konnekt" />
+    <meta property="og:title" content="Konnekt docs: Lock the server when it is nearly full" />
+    <meta
+      property="og:description"
+      content="Lock the server when it is nearly full: Turn the whitelist on when fewer than 3 slots are free, and off again once the rush is over."
+    />
+    <meta property="og:url" content="https://konnekt.pages.dev/docs/rush-hour-lock.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://konnekt.pages.dev/assets/img/social-card.png" />
+    <meta property="og:image:width" content="1715" />
+    <meta property="og:image:height" content="1123" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Konnekt docs: Lock the server when it is nearly full" />
+    <meta
+      name="twitter:description"
+      content="Lock the server when it is nearly full: Turn the whitelist on when fewer than 3 slots are free, and off again once the rush is over."
+    />
+    <meta name="twitter:image" content="https://konnekt.pages.dev/assets/img/social-card.png" />
+
+    <meta name="theme-color" content="#05060a" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/assets/img/favicon.png" />
+    <link rel="apple-touch-icon" href="/assets/img/app-icon.png" />
+    <link
+      rel="preload"
+      href="/assets/fonts/Geist-Variable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/tokens.css" />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/docs.css" />
+    <script>
+      document.documentElement.className = document.documentElement.className.replace('no-js', '')
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="page">
+      <div class="group">
+        <!-- Canonical nav. Byte-identical on every page, hrefs included; site.js
+           marks the current page and scrolls same-page anchors. -->
+        <nav class="nav block block-raised" id="nav" aria-label="Main">
+          <a class="nav-brand" href="/index.html"
+            ><picture
+              ><source media="(min-resolution: 2dppx)" srcset="/assets/img/mark.svg" />
+              <img
+                class="mark"
+                src="/assets/img/mark-24.svg"
+                width="24"
+                height="24"
+                alt="" /></picture
+            >Konnekt</a
+          >
+          <button
+            class="nav-menu"
+            type="button"
+            aria-expanded="false"
+            aria-controls="nav-links"
+            aria-label="Menu"
+          >
+            <span></span><span></span>
+          </button>
+          <ul class="nav-links" id="nav-links">
+            <li><a href="/index.html#features">Features</a></li>
+            <li><a href="/index.html#scheduler">Scheduler</a></li>
+            <li><a href="/docs.html">Docs</a></li>
+            <li><a href="/roadmap.html">Roadmap</a></li>
+            <li><a href="/changelog.html">Changelog</a></li>
+          </ul>
+          <a
+            class="nav-side"
+            href="https://github.com/kollektiv-mc/Konnekt"
+            target="_blank"
+            rel="noopener"
+            >GitHub</a
+          >
+          <a class="btn btn-primary" href="/download.html"
+            ><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path
+                d="M7 1v9M3 6.5 7 10.5 11 6.5M1.5 13h11"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+              /></svg
+            >Download</a
+          >
+        </nav>
+        <main id="main" class="group">
+          <!-- Written by scripts/gen-docs.mjs from docs/website/rush-hour-lock.md. Edit that file. -->
+          <header class="doc-head block">
+            <div class="doc-head-main">
+              <div class="doc-trail">
+                <span class="kind" data-kind="guide">Guide</span>
+                <nav aria-label="Breadcrumb">
+                  <ol class="doc-crumbs">
+                    <li><a href="/docs.html">Docs</a></li>
+                    <li><a href="/docs.html#tutorials">Tutorials</a></li>
+                    <li><span aria-current="page">Lock the server when it is nearly full</span></li>
+                  </ol>
+                </nav>
+              </div>
+              <h1>Lock the server when it is nearly full</h1>
+              <p class="doc-lead">
+                Turn the whitelist on when fewer than 3 slots are free, and off again once the rush
+                is over.
+              </p>
+            </div>
+            <dl class="doc-facts">
+              <div class="doc-fact">
+                <dt class="label">Duration</dt>
+                <dd>~10 min</dd>
+              </div>
+              <div class="doc-fact">
+                <dt class="label">Requirements</dt>
+                <dd>A running server · A Discord webhook · An open Konnekt</dd>
+              </div>
+              <div class="doc-fact">
+                <dt class="label">Topics</dt>
+                <dd>Scheduler · Players · Server properties</dd>
+              </div>
+            </dl>
+          </header>
+          <div class="doc-layout">
+            <nav class="doc-toc" aria-label="On this page">
+              <ol>
+                <li>
+                  <a href="#before-you-start"
+                    ><span class="num">00</span><span>Before you start</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#what-you-build"
+                    ><span class="num">01</span><span>What you build</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#add-the-trigger"
+                    ><span class="num">02</span><span>Add the trigger</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#free-slots"
+                    ><span class="num">03</span><span>Count the free slots</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#already-locked"
+                    ><span class="num">04</span><span>Skip it when already locked</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#lock"><span class="num">05</span><span>Lock and announce it</span></a>
+                </li>
+                <li>
+                  <a href="#unlock"
+                    ><span class="num">06</span><span>Build the unlock graph</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#switch-them-on"
+                    ><span class="num">07</span><span>Switch them on</span></a
+                  >
+                </li>
+                <li>
+                  <a href="#when-it-refuses"
+                    ><span class="num">08</span><span>When it refuses</span></a
+                  >
+                </li>
+              </ol>
+            </nav>
+            <div class="doc-flow">
+              <section
+                class="doc-section block"
+                id="before-you-start"
+                aria-labelledby="before-you-start-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">00</span>
+                    <h2 id="before-you-start-title">Before you start</h2>
+                  </div>
+                </div>
+                <div class="doc-body">
+                  <ul class="doc-checks">
+                    <li class="doc-check">
+                      <span class="doc-check-text"
+                        ><span>Regular players on the whitelist</span
+                        ><span class="doc-check-desc"
+                          >Add each one with <code>whitelist add &lt;name&gt;</code> in the
+                          console.<br />
+                          They can still join while the server is locked.</span
+                        ></span
+                      >
+                    </li>
+                    <li class="doc-check">
+                      <span class="doc-check-text"
+                        ><span><code>enforce-whitelist</code> left at <code>false</code></span
+                        ><span class="doc-check-desc"
+                          >With <code>true</code>, turning the whitelist on kicks every player
+                          online who is not on it.</span
+                        ></span
+                      >
+                    </li>
+                    <li class="doc-check">
+                      <span class="doc-check-text"
+                        ><span>A Discord webhook URL</span
+                        ><span class="doc-check-desc"
+                          >In the Discord server's settings, under <b>Integrations</b>, create a
+                          webhook for the channel and copy its URL.</span
+                        ></span
+                      >
+                    </li>
+                    <li class="doc-check">
+                      <span class="doc-check-text"
+                        ><span>Konnekt left open</span
+                        ><span class="doc-check-desc"
+                          >Graphs run only while Konnekt is open.</span
+                        ></span
+                      >
+                    </li>
+                    <li class="doc-check">
+                      <span class="doc-check-text"
+                        ><span>The scheduler editor</span
+                        ><span class="doc-check-desc"
+                          >Maximize the Scheduler tile to open it.</span
+                        ></span
+                      >
+                    </li>
+                  </ul>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
+                id="what-you-build"
+                aria-labelledby="what-you-build-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">01</span>
+                    <h2 id="what-you-build-title">What you build</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <p class="doc-prose">
+                      Two graphs.<br />
+                      The first locks the server when a join leaves fewer than 3 free slots.<br />
+                      The second unlocks it when a leave makes more than 5 free.
+                    </p>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Player Joined, then on onComplete, Condition @{ @players.max - @players.count } &lt; 3, then on onTrue, Condition @server.whitelist == false, then on onTrue, Write Attribute server.whitelist = true, then on onComplete, Command say The server is nearly full. Only whitelisted players can join now., then on onComplete, HTTP Request POST to Discord."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Player</span><span class="fig-value">Joined</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">@{ @players.max - @players.count } < 3</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onTrue</span></span>
+                      <div class="fig-node">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">@server.whitelist == false</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onTrue</span></span>
+                      <div class="fig-node">
+                        <span class="fig-kind">Write Attribute</span
+                        ><span class="fig-value">server.whitelist = true</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node">
+                        <span class="fig-kind">Command</span
+                        ><span class="fig-value"
+                          >say The server is nearly full. Only whitelisted players can join
+                          now.</span
+                        >
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node">
+                        <span class="fig-kind">HTTP Request</span
+                        ><span class="fig-value">POST to Discord</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
+                id="add-the-trigger"
+                aria-labelledby="add-the-trigger-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">02</span>
+                    <h2 id="add-the-trigger-title">Add the trigger</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>Open the editor and select <b>Open blocks</b>.</li>
+                      <li>
+                        Under <b>trigger</b>, click
+                        <a href="/docs/blocks/trigger-player.html">Player</a>.
+                      </li>
+                      <li>Leave <b>Type</b> at <b>Joined</b>.</li>
+                      <li>Set <b>Cooldown (seconds)</b> to <code>0</code>.</li>
+                    </ol>
+                    <div class="doc-note" data-tone="warn">
+                      <span class="label">Heads up</span>
+                      <p>
+                        The cooldown counts for every player together.<br />
+                        With the default <code>300</code>, joins in the 5 minutes after one are not
+                        checked.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure class="fig fig-flow" role="img" aria-label="Graph: Player Joined.">
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Player</span><span class="fig-value">Joined</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section class="doc-section block" id="free-slots" aria-labelledby="free-slots-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">03</span>
+                    <h2 id="free-slots-title">Count the free slots</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>Add <a href="/docs/blocks/control-condition.html">Condition</a>.</li>
+                      <li>Set <b>A</b> to <code>@{ @players.max - @players.count }</code>.</li>
+                      <li>
+                        Set <b>Operator</b> to <code>&lt;</code> and <b>B</b> to <code>3</code>.
+                      </li>
+                      <li>
+                        Drag from <b>onComplete</b> on <b>Player</b> to <b>trigger</b> on
+                        <b>Condition</b>.
+                      </li>
+                    </ol>
+                    <div class="doc-note" data-tone="note">
+                      <span class="label">Note</span>
+                      <p>
+                        <code>@players.max</code> and <code>@players.count</code> read the server's
+                        slots and the players online when the block runs.<br />
+                        <code>@{ }</code> works out the sum, so <b>A</b> is the number of free
+                        slots.<br />
+                        The other values a field can read are on
+                        <a href="/docs/graphs.html#values-in-fields">How a graph runs</a>.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Player Joined, then on onComplete, Condition @{ @players.max - @players.count } &lt; 3."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Player</span><span class="fig-value">Joined</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">@{ @players.max - @players.count } < 3</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
+                id="already-locked"
+                aria-labelledby="already-locked-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">04</span>
+                    <h2 id="already-locked-title">Skip it when already locked</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>Add a second <b>Condition</b>.</li>
+                      <li>Set <b>A</b> to <code>@server.whitelist</code>.</li>
+                      <li>
+                        Leave <b>Operator</b> at <code>==</code> and set <b>B</b> to
+                        <code>false</code>.
+                      </li>
+                      <li>
+                        Drag from <b>onTrue</b> on the first <b>Condition</b> to <b>trigger</b> on
+                        the second.
+                      </li>
+                    </ol>
+                    <div class="doc-note" data-tone="note">
+                      <span class="label">Note</span>
+                      <p>
+                        Without this check, every join while the server is full would post to
+                        Discord again.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Condition @{ @players.max - @players.count } &lt; 3, then on onTrue, Condition @server.whitelist == false."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">@{ @players.max - @players.count } < 3</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onTrue</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">@server.whitelist == false</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section class="doc-section block" id="lock" aria-labelledby="lock-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">05</span>
+                    <h2 id="lock-title">Lock and announce it</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>
+                        Add <a href="/docs/blocks/data-writeAttribute.html">Write Attribute</a>.
+                      </li>
+                      <li>
+                        Set <b>Attribute</b> to <code>server.whitelist</code> and <b>Value</b> to
+                        <code>true</code>.
+                      </li>
+                      <li>
+                        Add <a href="/docs/blocks/action-command.html">Command</a> and set
+                        <b>Command</b> to
+                        <code
+                          >say The server is nearly full. Only whitelisted players can join
+                          now.</code
+                        >
+                      </li>
+                      <li>
+                        Add <a href="/docs/blocks/action-httpRequest.html">HTTP Request</a> and
+                        paste the webhook URL into <b>URL</b>.
+                      </li>
+                      <li>
+                        Set <b>Request body</b> to
+                        <code
+                          >{&quot;content&quot;: &quot;The server is nearly full and only takes
+                          whitelisted players for now.&quot;}</code
+                        >.
+                      </li>
+                      <li>
+                        Drag from <b>onTrue</b> on the second <b>Condition</b> to <b>trigger</b> on
+                        <b>Write Attribute</b>.
+                      </li>
+                      <li>
+                        Drag from <b>onComplete</b> on <b>Write Attribute</b> to <b>trigger</b> on
+                        <b>Command</b>.
+                      </li>
+                      <li>
+                        Drag from <b>onComplete</b> on <b>Command</b> to <b>trigger</b> on
+                        <b>HTTP Request</b>.
+                      </li>
+                    </ol>
+                    <div class="doc-note" data-tone="note">
+                      <span class="label">Note</span>
+                      <p>
+                        <b>Write Attribute</b> saves the whitelist in
+                        <code>server.properties</code> and sends <code>whitelist on</code> to the
+                        server, so it locks at once.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Condition @server.whitelist == false, then on onTrue, Write Attribute server.whitelist = true, then on onComplete, Command say The server is nearly full. Only whitelisted players can join now., then on onComplete, HTTP Request POST to Discord."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">@server.whitelist == false</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onTrue</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Write Attribute</span
+                        ><span class="fig-value">server.whitelist = true</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Command</span
+                        ><span class="fig-value"
+                          >say The server is nearly full. Only whitelisted players can join
+                          now.</span
+                        >
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">HTTP Request</span
+                        ><span class="fig-value">POST to Discord</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section class="doc-section block" id="unlock" aria-labelledby="unlock-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">06</span>
+                    <h2 id="unlock-title">Build the unlock graph</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ol class="doc-steps">
+                      <li>Select <b>Graph actions</b>, then <b>Save</b>.</li>
+                      <li>Select <b>Graph actions</b>, then <b>Duplicate graph</b>.</li>
+                      <li>
+                        Select <b>Graph actions</b>, then <b>Rename</b>, and name it
+                        <code>Unlock</code>.
+                      </li>
+                      <li>Set <b>Type</b> on <b>Player</b> to <b>Left</b>.</li>
+                      <li>Change the blocks as in the table.</li>
+                    </ol>
+                    <div class="doc-table-wrap">
+                      <table class="doc-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Block</th>
+                            <th scope="col">Field</th>
+                            <th scope="col">Value</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>First <b>Condition</b></td>
+                            <td><b>Operator</b></td>
+                            <td><code>&gt;</code></td>
+                          </tr>
+                          <tr>
+                            <td>First <b>Condition</b></td>
+                            <td><b>B</b></td>
+                            <td><code>5</code></td>
+                          </tr>
+                          <tr>
+                            <td>Second <b>Condition</b></td>
+                            <td><b>B</b></td>
+                            <td><code>true</code></td>
+                          </tr>
+                          <tr>
+                            <td><b>Write Attribute</b></td>
+                            <td><b>Value</b></td>
+                            <td><code>false</code></td>
+                          </tr>
+                          <tr>
+                            <td><b>Command</b></td>
+                            <td><b>Command</b></td>
+                            <td><code>say The server is open to everyone again.</code></td>
+                          </tr>
+                          <tr>
+                            <td><b>HTTP Request</b></td>
+                            <td><b>Request body</b></td>
+                            <td>
+                              <code
+                                >{&quot;content&quot;: &quot;The server is open to everyone
+                                again.&quot;}</code
+                              >
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <div class="doc-note" data-tone="note">
+                      <span class="label">Note</span>
+                      <p>
+                        The gap between 3 and 5 keeps one player joining and leaving from switching
+                        the whitelist on and off.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Player Left, then on onComplete, Condition @{ @players.max - @players.count } &gt; 5, then on onTrue, Condition @server.whitelist == true, then on onTrue, Write Attribute server.whitelist = false, then on onComplete, Command say The server is open to everyone again., then on onComplete, HTTP Request POST to Discord."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Player</span><span class="fig-value">Left</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">@{ @players.max - @players.count } > 5</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onTrue</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">@server.whitelist == true</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onTrue</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Write Attribute</span
+                        ><span class="fig-value">server.whitelist = false</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Command</span
+                        ><span class="fig-value">say The server is open to everyone again.</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">HTTP Request</span
+                        ><span class="fig-value">POST to Discord</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
+                id="switch-them-on"
+                aria-labelledby="switch-them-on-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">07</span>
+                    <h2 id="switch-them-on-title">Switch them on</h2>
+                  </div>
+                </div>
+                <div class="doc-body">
+                  <ol class="doc-steps">
+                    <li>Select <b>Graph actions</b>, then <b>Save</b>.</li>
+                    <li>Select <b>[off]</b> so it reads <b>[on]</b>.</li>
+                    <li>Open the first graph in the <b>Graph picker</b>.</li>
+                    <li>Select <b>[off]</b> so it reads <b>[on]</b>.</li>
+                  </ol>
+                  <div class="doc-note" data-tone="note">
+                    <span class="label">Note</span>
+                    <p>
+                      <b>Duplicate graph</b> makes the copy switched off, so each graph needs its
+                      own switch.
+                    </p>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="doc-section block"
+                id="when-it-refuses"
+                aria-labelledby="when-it-refuses-title"
+              >
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">08</span>
+                    <h2 id="when-it-refuses-title">When it refuses</h2>
+                  </div>
+                </div>
+                <div class="doc-body">
+                  <div class="doc-table-wrap">
+                    <table class="doc-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">What you see</th>
+                          <th scope="col">Do</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>The server never locks</td>
+                          <td>
+                            Check that <b>Cooldown (seconds)</b> on <b>Player</b> is <code>0</code>.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>The server stays locked</td>
+                          <td>
+                            Run <code>whitelist off</code> in the console, then check the unlock
+                            graph is on.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>server.whitelist takes true, false, 1 or 0</td>
+                          <td>Set <b>Value</b> to <code>true</code> or <code>false</code>.</td>
+                        </tr>
+                        <tr>
+                          <td>HTTP 401 or HTTP 404</td>
+                          <td>The webhook was deleted. Create a new one and paste its URL.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+          <nav class="doc-related block" aria-label="Related">
+            <div class="shelf-label"><span class="label">Related</span></div>
+            <a class="related-link" href="/docs/blocks/trigger-player.html"
+              ><span class="kind" data-kind="reference">Reference</span>Player</a
+            ><a class="related-link" href="/docs/blocks/data-writeAttribute.html"
+              ><span class="kind" data-kind="reference">Reference</span>Write Attribute</a
+            ><a class="related-link" href="/docs/blocks/control-condition.html"
+              ><span class="kind" data-kind="reference">Reference</span>Condition</a
+            ><a class="related-link" href="/docs/graphs.html"
+              ><span class="kind" data-kind="concept">Concept</span>How a graph runs</a
+            >
+          </nav>
+        </main>
+      </div>
+
+      <!-- Canonical footer. Byte-identical on every page. -->
+      <footer class="site-foot">
+        <span>Konnekt &middot; <a href="https://kommands.pages.dev/">Kommands</a></span>
+        <span>Not affiliated with Mojang or Microsoft</span>
+      </footer>
+    </div>
+
+    <script src="/release.js"></script>
+    <script src="/site.js"></script>
+  </body>
+</html>

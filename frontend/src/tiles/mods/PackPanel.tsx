@@ -16,6 +16,7 @@ import type {
   PackSourceInput,
   usePackSync,
 } from './usePackSync'
+import { AlphaBadge } from './AlphaBadge'
 
 // The mods tile's pack section (#454, #456): which pack the server follows,
 // what syncing it would do, and the syncs that can be rolled back.
@@ -34,6 +35,14 @@ const ACTION_TONE: Record<string, 'muted' | 'accent' | 'warning' | 'danger'> = {
 const CHANGES = new Set(['blocked', 'add', 'update', 'remove', 'disable'])
 
 /** The pack page: one panel, headed with its way back. */
+function PackTitle({ children }: { children: string }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      {children} <AlphaBadge />
+    </span>
+  )
+}
+
 export function PackPanel({ sync, onBack }: { sync: Sync; onBack: () => void }) {
   return (
     <Panel className="flex-1 pb-2">
@@ -105,7 +114,7 @@ function SourceForm({
 
   return (
     <>
-      <PanelBar title="Pack source" />
+      <PanelBar title={<PackTitle>Pack source</PackTitle>} />
       <div className="flex flex-col gap-3 px-3">
         <div className="self-start">
           <Segmented
@@ -185,7 +194,7 @@ function PackView({
 
   return (
     <>
-      <PanelBar title="Pack">
+      <PanelBar title={<PackTitle>Pack</PackTitle>}>
         <span className="text-text-secondary min-w-0 flex-1">
           <FadeText copy={source.address}>{source.address}</FadeText>
         </span>

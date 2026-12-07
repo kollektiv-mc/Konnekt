@@ -41,6 +41,7 @@ import { Toolbar } from './Toolbar'
 import { centerNodes, takeMeasured } from './centerOnMeasure'
 import { warningLine, warningRows, warningsByNode } from './graphWarnings'
 import { RUN_RUNNING, runOutcome, type RunStatus } from './runStatus'
+import { alphaBlockToast } from './alphaBlocks'
 import { useNotificationsStore } from '../../../stores/useNotificationsStore'
 import type { ToastInput } from '../../../stores/useNotificationsStore'
 import { useSettingsStore } from '../../../stores/useSettingsStore'
@@ -726,6 +727,8 @@ function GraphEditorInner({
         },
       ])
       setSelectedNodeId(id)
+      const alpha = alphaBlockToast(def)
+      if (alpha) showToast(alpha)
     },
     [nodes.length, setNodes, recordPre],
   )

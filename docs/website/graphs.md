@@ -60,6 +60,31 @@ Condition: A == 0
 Create Backup: Full server
 ```
 
+## Values in fields {#values-in-fields}
+
+- A text field can hold values that fill in when its block runs.
+- An `@` name that is neither an attribute nor a custom attribute stays as typed.
+  Target selectors such as `@a` and `@e[type=item]` reach the server unchanged.
+
+| Write | Gets |
+| --- | --- |
+| `@tps`, `@players.count` or any attribute | Its value, read when the block runs. |
+| A custom attribute's name after `@` | The value **Write Attribute** gave it earlier in the run. |
+| `@{ @players.max - 2 }` | The result of a sum with `+`, `-`, `*`, `/` and `%`. |
+| `{{trigger.playerName}}` | An output of the trigger that started the run. |
+
+| Trigger | Outputs |
+| --- | --- |
+| **Player** | `playerName`, `playerIP` |
+| **Backup** | `filename` |
+| **TPS Below Threshold** | `tps` |
+
+```flow
+Player: Joined
+[onComplete]
+Command: give {{trigger.playerName}} bread 16
+```
+
 ## Failures and limits
 
 - A block that fails leaves by **onFailed**, and the blocks wired there run.

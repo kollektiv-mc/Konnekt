@@ -13,6 +13,7 @@ import { errMsg } from '../../lib/ipc'
 import { fmtBytes } from '../../lib/format'
 import { LifecycleConfirmDialog } from '../../components/commands/CommandDialogs'
 import { useLifecycle } from '../../components/commands/useLifecycle'
+import { AlphaBadge } from './AlphaBadge'
 import { AttentionPanel } from './AttentionPanel'
 import type { AttentionItem } from './AttentionPanel'
 import { ClientOnlyBadge } from './ClientOnlyBadge'
@@ -260,7 +261,13 @@ export function InstalledPanel(props: Props) {
                 <Icon icon={RotateCw} />
               </span>
             </IconButton>
-            {props.onPack && <Button onClick={props.onPack}>Pack</Button>}
+            {props.onPack && (
+              <Button className="inline-flex items-center gap-1.5 *:-my-0.5" onClick={props.onPack}>
+                {/* The tag is 4px taller than a line of text: it overhangs the
+                    padding, so this button stays as tall as its neighbours. */}
+                Pack <AlphaBadge />
+              </Button>
+            )}
             {props.onAddFiles && <Button onClick={props.onAddFiles}>Add files</Button>}
             <Button variant="accent" onClick={props.onFind}>
               Find {kind}
