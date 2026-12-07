@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ListFontFamilies } from '../../../wailsjs/go/main/App'
 import { Combobox } from '../ui/Combobox'
 import { readOr } from '../../lib/ipc'
+import { SettingRow } from '../ui/SettingRow'
 import { FONT_ROLES, normalizeFonts, type FontChoice, type FontRole } from '../../lib/fonts'
 
 const ROLE_LABELS: Record<FontRole, string> = {
@@ -121,9 +122,8 @@ export function FontSettings({ fonts, onChange }: Props) {
   }
 
   return (
-    <div className="border-border-subtle border-b-hairline py-3">
-      <span className="text-text-primary mb-3 block text-sm">Fonts</span>
-      <div className="flex flex-col gap-2">
+    <SettingRow label="Fonts">
+      <div className="flex w-full max-w-md flex-col gap-2">
         {FONT_ROLES.map((role) => (
           <div
             key={role}
@@ -131,7 +131,7 @@ export function FontSettings({ fonts, onChange }: Props) {
             onPointerDownCapture={() => setActive(role)}
             onFocusCapture={() => setActive(role)}
           >
-            <span className="text-text-secondary w-20 shrink-0 text-xs">{ROLE_LABELS[role]}</span>
+            <span className="text-text-muted w-20 shrink-0">{ROLE_LABELS[role]}</span>
             <div className="min-w-0 flex-1">
               <Combobox
                 freeText
@@ -146,10 +146,10 @@ export function FontSettings({ fonts, onChange }: Props) {
         ))}
       </div>
       {listed && families.length === 0 && (
-        <p className="text-text-muted mt-2 text-xs">
+        <p className="text-text-muted m-0 text-xs">
           No installed fonts could be listed. Type the name of one.
         </p>
       )}
-    </div>
+    </SettingRow>
   )
 }

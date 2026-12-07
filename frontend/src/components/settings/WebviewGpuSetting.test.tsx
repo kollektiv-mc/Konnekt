@@ -14,7 +14,7 @@ const platform = (p: string) =>
     .mockResolvedValue({ buildType: 'production', platform: p, arch: 'amd64' })
 const settle = () => act(async () => {})
 const pressed = () =>
-  screen.getAllByRole('button').find((b) => b.className.includes('bg-accent'))?.textContent
+  screen.getAllByRole('tab').find((b) => b.getAttribute('aria-selected') === 'true')?.textContent
 
 describe('WebviewGpuSetting', () => {
   beforeEach(() => vi.clearAllMocks())
@@ -35,7 +35,7 @@ describe('WebviewGpuSetting', () => {
     await settle()
     expect(pressed()).toBe('On demand')
     expect(screen.queryByText(/next launch/)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Off' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Off' }))
     expect(onChange).toHaveBeenCalledWith('never')
     expect(screen.getByText('Applies on the next launch.')).toBeTruthy()
   })

@@ -139,7 +139,7 @@ export function useBackups(serverId: string): BackupsState {
     // Backup().CreateBackup). This mount fetch covers the remount case a poll
     // used to — compact ↔ maximized transitions create a new hook instance.
     // Silent=true on event refreshes so they never flash a loading state, which
-    // would unmount the carousel.
+    // would blank the list.
     refresh()
 
     let c1: (() => void) | undefined
@@ -172,7 +172,7 @@ export function useBackups(serverId: string): BackupsState {
       c2?.()
       c3?.()
     }
-  }, [serverId])
+  }, [serverId, refresh])
 
   return {
     backups,

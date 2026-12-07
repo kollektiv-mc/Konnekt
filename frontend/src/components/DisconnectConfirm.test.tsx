@@ -69,14 +69,16 @@ describe('DisconnectConfirm', () => {
       </>,
     )
 
-    const manager = screen.getByText('Servers').closest('.fixed')
-    const confirm = screen.getByText('Disconnect server?').closest('.fixed')
+    const manager = screen.getByRole('dialog', { name: 'alpha', hidden: true }).closest('.fixed')
+    const confirm = screen
+      .getByRole('dialog', { name: 'Disconnect server?', hidden: true })
+      .closest('.fixed')
     expect(declaredZ(confirm)).toBeGreaterThan(declaredZ(manager))
   })
 
   it('renders nothing with no disconnect pending', () => {
     useUiStore.setState({ pendingDisconnect: null })
     render(<DisconnectConfirm />)
-    expect(screen.queryByText('Disconnect server?')).toBeNull()
+    expect(screen.queryByRole('dialog', { hidden: true })).toBeNull()
   })
 })

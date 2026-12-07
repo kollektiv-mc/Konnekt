@@ -3,7 +3,7 @@ import { ChevronRight } from '../../../lib/icons'
 import { Flyout } from '../../../components/ui/Flyout'
 import type { FlyoutAnchor } from '../../../lib/flyoutPlacement'
 import { Icon } from '../../../components/ui/Icon'
-import { usePresence, useRetained } from '../../../hooks/usePresence'
+import { TextInput } from '../../../components/ui/TextInput'
 import { NO_GRAPH_KEYS } from './blockMeta'
 import { MenuDivider, MenuRow } from './MenuRow'
 import type { EditRow } from './editMenuRows'
@@ -15,8 +15,11 @@ interface OpenFlyout {
   focus: boolean
 }
 
-// The panel's surface is the popover's, so a fly-out reads as more of the same menu.
-const FLYOUT_PANEL = `border-border-subtle bg-overlay border-hairline max-w-64 min-w-44 overflow-hidden rounded-lg ${NO_GRAPH_KEYS}`
+// The panel's surface is the menu's, so a fly-out reads as more of the same menu.
+const FLYOUT_PANEL = `bg-overlay shadow-overlay w-[228px] overflow-hidden p-1 ${NO_GRAPH_KEYS}`
+
+// The menu's inner padding: a fly-out lines its first row up with the row that opened it.
+const PAD = 4
 
 /**
  * Renders `editMenuRows` as popover rows. The two expanding rows (by type, by
@@ -26,7 +29,7 @@ const FLYOUT_PANEL = `border-border-subtle bg-overlay border-hairline max-w-64 m
  * outside the tile's overflow has neither problem.
  *
  * `active` is whether the popover is open, so that closing it takes the fly-out
- * with it, and both play their exits together.
+ * with it.
  */
 export function EditMenuRows({
   rows,
@@ -44,8 +47,6 @@ export function EditMenuRows({
 
   const list = useRef<HTMLDivElement>(null)
   const rowEls = useRef(new Map<string, HTMLDivElement>())
-  const shown = useRetained(open)
-  const presence = usePresence(open !== null, 'menu')
 
   const openAt = (id: string, focus: boolean) => {
     setOpen((prev) => {
@@ -53,7 +54,7 @@ export function EditMenuRows({
       const row = rowEls.current.get(id)?.getBoundingClientRect()
       const column = list.current?.getBoundingClientRect()
       if (!row || !column) return prev
-      return { id, focus, anchor: { left: column.left, right: column.right, top: row.top } }
+      return { id, focus, anchor: { left: column.left, right: column.right, top: row.top - PAD } }
     })
   }
 
@@ -62,10 +63,10 @@ export function EditMenuRows({
     if (returnFocusTo) rowEls.current.get(returnFocusTo)?.querySelector('button')?.focus()
   }
 
-  const row = shown ? rows.find((r) => r.id === shown.id) : undefined
+  const row = open ? rows.find((r) => r.id === open.id) : undefined
 
   return (
-    <div ref={list}>
+    <div ref={list} className="p-1">
       {rows.map((r) => {
         if (r.kind === 'divider') return <MenuDivider key={r.id} />
         const expanding = r.kind === 'group' || r.kind === 'search'
@@ -88,7 +89,6 @@ export function EditMenuRows({
                 label={r.label}
                 shortcut={r.shortcut}
                 disabled={r.disabled}
-                danger={r.danger}
                 onClick={() => {
                   r.onSelect()
                   onDone()
@@ -100,7 +100,7 @@ export function EditMenuRows({
                 disabled={r.disabled}
                 hasPopup
                 expanded={open?.id === r.id}
-                trailing={<Icon icon={ChevronRight} size="xs" />}
+                trailing={r.kind === 'group' ? <Icon icon={ChevronRight} size="xs" /> : undefined}
                 onClick={() => openAt(r.id, true)}
                 onKeyDown={(e) => {
                   if (e.key === 'ArrowRight') {
@@ -114,24 +114,22 @@ export function EditMenuRows({
         )
       })}
 
-      {presence.mounted && shown && row && (row.kind === 'group' || row.kind === 'search') && (
+      {open && row && (row.kind === 'group' || row.kind === 'search') && (
         <Flyout
-          key={shown.id}
-          anchor={shown.anchor}
+          key={open.id}
+          anchor={open.anchor}
           label={row.label}
-          className={`${FLYOUT_PANEL} ${presence.panelClass}`}
-          leaving={presence.leaving}
-          focusOnOpen={shown.focus}
-          onAnimationEnd={presence.onAnimationEnd}
+          className={FLYOUT_PANEL}
+          focusOnOpen={open.focus}
           onKeyDown={(e) => {
             // Escape closes the maximized tile from a window listener; here it
             // only folds the fly-out back into its row.
             if (e.key === 'Escape') {
               e.stopPropagation()
-              closeFlyout(shown.id)
+              closeFlyout(open.id)
             } else if (e.key === 'ArrowLeft' && !(e.target instanceof HTMLInputElement)) {
               e.preventDefault()
-              closeFlyout(shown.id)
+              closeFlyout(open.id)
             }
           }}
         >
@@ -173,10 +171,9 @@ function SearchField({
 }) {
   const [query, setQuery] = useState('')
   return (
-    <div className={`px-3 py-1.5 ${NO_GRAPH_KEYS}`}>
-      <input
-        type="text"
-        aria-label={label}
+    <div className={`p-1 ${NO_GRAPH_KEYS}`}>
+      <TextInput
+        label={label}
         value={query}
         placeholder={placeholder}
         onChange={(e) => setQuery(e.target.value)}
@@ -184,7 +181,7 @@ function SearchField({
           // Enter on a blank query does nothing, and Escape is the fly-out's.
           if (e.key === 'Enter' && query.trim() !== '') onSubmit(query)
         }}
-        className="bg-canvas border-border-subtle text-text-primary border-hairline text-1xs focus:border-accent w-full rounded px-1.5 py-0.5 font-mono outline-none"
+        className="w-full"
       />
     </div>
   )

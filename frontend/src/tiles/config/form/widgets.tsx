@@ -1,66 +1,83 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useCallback } from 'react'
+import type { ReactNode } from 'react'
 import type { ConfigField } from './inferType'
 import { MC_COLORS } from '../motd'
+import { optionLabel } from './optionLabel'
+import { useDraft } from './useDraft'
 import { MotdPreviewLine } from '../MotdLine'
+import { Button } from '../../../components/ui/Button'
+import { Combobox } from '../../../components/ui/Combobox'
+import { FadeText } from '../../../components/ui/FadeText'
+import { Icon } from '../../../components/ui/Icon'
+import { FIELD_CLASS, TextInput } from '../../../components/ui/TextInput'
+import { Toggle } from '../../../components/ui/Toggle'
+import { Tooltip } from '../../../components/ui/Tooltip'
+import { Sparkles, X } from '../../../lib/icons'
 
-// Shared chrome for text-style inputs (TextInput, TextArea, Select's trigger,
-// ChipList's chips) — file-local since nothing outside form/ consumes it.
-const FIELD_INPUT_CLASS = 'bg-hover-surface text-text-primary border border-border-subtle'
+interface WidgetProps<T> {
+  field: ConfigField
+  onChange: (v: T) => void
+  /** The value differs from the file as it was opened. */
+  changed?: boolean
+}
 
-/* ── Shared row wrapper ───────────────────────────────────── */
-function FieldRow({ field, children }: { field: ConfigField; children: React.ReactNode }) {
+/** The 2px warning edge the board puts on a field that differs from the saved file. */
+function Marked({
+  changed,
+  className = '',
+  children,
+}: {
+  changed?: boolean
+  className?: string
+  children: ReactNode
+}) {
   return (
-    <div className="border-border-subtle flex flex-col gap-1 border-b py-3">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-text-primary min-w-0 flex-1 text-sm font-medium">{field.label}</span>
-        <div className="flex-shrink-0">{children}</div>
-      </div>
-      {field.description && (
-        <p className="text-text-faint pr-1 text-xs leading-relaxed">{field.description}</p>
-      )}
+    <div className={`relative ${className}`}>
+      {children}
+      {changed && <span aria-hidden className="bg-warning absolute inset-y-0 left-0 w-0.5" />}
     </div>
   )
 }
 
-/* ── Toggle ───────────────────────────────────────────────── */
-export function Toggle({
+/** Label on the left, control on the right: one 48px row of the form. */
+function FieldRow({
   field,
-  onChange,
+  top,
+  children,
 }: {
   field: ConfigField
-  onChange: (v: boolean) => void
+  top?: boolean
+  children: ReactNode
 }) {
+  return (
+    <div
+      className={`grid min-h-12 grid-cols-[minmax(0,200px)_minmax(0,1fr)] gap-4 ${
+        top ? 'items-start py-2' : 'items-center'
+      }`}
+    >
+      <Tooltip text={field.description}>
+        <span className={`text-text-secondary min-w-0 ${top ? 'py-2' : ''}`}>
+          <FadeText>{field.label}</FadeText>
+        </span>
+      </Tooltip>
+      {children}
+    </div>
+  )
+}
+
+export function ToggleField({ field, onChange, changed }: WidgetProps<boolean>) {
   const on = field.value === true || field.value === 'true'
   return (
     <FieldRow field={field}>
-      <button
-        onClick={() => onChange(!on)}
-        role="switch"
-        aria-checked={on}
-        className={`relative h-5 w-10 flex-shrink-0 rounded-full transition-colors duration-200 focus:outline-none ${
-          on ? 'bg-accent' : 'bg-hover-surface'
-        }`}
-      >
-        {/* Pin dot to left-0.5 (2px) so translateX is relative to that anchor */}
-        <span
-          className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full transition-transform duration-200 ${
-            on ? 'translate-x-5 bg-black' : 'bg-text-muted translate-x-0'
-          }`}
-        />
-      </button>
+      <Marked changed={changed} className="w-fit">
+        <Toggle checked={on} onChange={onChange} label={field.label} />
+      </Marked>
     </FieldRow>
   )
 }
 
-/* ── NumberInput ──────────────────────────────────────────── */
-export function NumberInput({
-  field,
-  onChange,
-}: {
-  field: ConfigField
-  onChange: (v: number) => void
-}) {
-  const [draft, setDraft] = useState(String(field.value ?? ''))
+export function NumberField({ field, onChange, changed }: WidgetProps<number>) {
+  const [draft, setDraft] = useDraft(String(field.value ?? ''))
 
   function commit(raw: string) {
     // Number('') is 0, and a type="number" input reports '' for anything it
@@ -80,159 +97,77 @@ export function NumberInput({
     }
   }
 
-  function step(delta: number) {
-    const base = Number(draft)
-    const next = (Number.isNaN(base) ? 0 : base) + delta
-    commit(String(next))
-  }
-
-  const spinnerBtnClass = 'text-text-muted bg-transparent leading-none'
-
   return (
     <FieldRow field={field}>
-      <div className="border-border-subtle bg-hover-surface flex items-center overflow-hidden rounded border">
-        <input
+      <Marked changed={changed} className="w-55 max-w-full">
+        <TextInput
           type="number"
+          label={field.label}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={(e) => commit(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && commit((e.target as HTMLInputElement).value)}
-          className="text-text-primary w-20 bg-transparent px-2 py-1 text-right font-mono text-sm outline-none"
-          // eslint-disable-next-line no-restricted-syntax -- suppresses native number spinners; no Tailwind utility targets -moz-appearance/-webkit-appearance
-          style={{ MozAppearance: 'textfield', WebkitAppearance: 'none' }}
+          onKeyDown={(e) => e.key === 'Enter' && commit(e.currentTarget.value)}
+          className="w-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
-        <div className="border-border-subtle ml-1 flex flex-shrink-0 flex-col border-l">
-          <button
-            onClick={() => step(1)}
-            className={`hover:text-accent text-2xs px-1.5 py-0.5 transition-colors ${spinnerBtnClass}`}
-            tabIndex={-1}
-          >
-            ▲
-          </button>
-          <button
-            onClick={() => step(-1)}
-            className={`border-border-subtle hover:text-accent text-2xs border-t px-1.5 py-0.5 transition-colors ${spinnerBtnClass}`}
-            tabIndex={-1}
-          >
-            ▼
-          </button>
-        </div>
-      </div>
+      </Marked>
     </FieldRow>
   )
 }
 
-/* ── TextInput ────────────────────────────────────────────── */
-export function TextInput({
-  field,
-  onChange,
-}: {
-  field: ConfigField
-  onChange: (v: string) => void
-}) {
+export function TextField({ field, onChange, changed }: WidgetProps<string>) {
+  const [draft, setDraft] = useDraft(String(field.value ?? ''))
   return (
     <FieldRow field={field}>
-      <input
-        type="text"
-        defaultValue={String(field.value ?? '')}
-        onBlur={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && onChange((e.target as HTMLInputElement).value)}
-        className={`w-48 rounded px-2 py-1 font-mono text-sm outline-none ${FIELD_INPUT_CLASS}`}
-      />
+      <Marked changed={changed} className="w-55 max-w-full">
+        <TextInput
+          label={field.label}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && onChange(e.currentTarget.value)}
+          className="w-full"
+        />
+      </Marked>
     </FieldRow>
   )
 }
 
-/* ── TextArea ─────────────────────────────────────────────── */
-export function TextArea({
-  field,
-  onChange,
-}: {
-  field: ConfigField
-  onChange: (v: string) => void
-}) {
+export function TextAreaField({ field, onChange, changed }: WidgetProps<string>) {
+  const [draft, setDraft] = useDraft(String(field.value ?? ''))
   return (
-    <div className="border-border-subtle flex flex-col gap-2 border-b py-3">
-      <span className="text-text-primary text-sm font-medium">{field.label}</span>
-      {field.description && <p className="text-text-faint text-xs">{field.description}</p>}
-      <textarea
-        defaultValue={String(field.value ?? '')}
-        onBlur={(e) => onChange(e.target.value)}
-        rows={3}
-        className={`w-full resize-y rounded px-2 py-1.5 font-mono text-sm outline-none ${FIELD_INPUT_CLASS}`}
-      />
-    </div>
+    <FieldRow field={field} top>
+      <Marked changed={changed}>
+        <textarea
+          aria-label={field.label}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={(e) => onChange(e.target.value)}
+          rows={3}
+          spellCheck={false}
+          className={`${FIELD_CLASS} w-full resize-y`}
+        />
+      </Marked>
+    </FieldRow>
   )
 }
 
-/* ── Select ───────────────────────────────────────────────── */
-export function Select({ field, onChange }: { field: ConfigField; onChange: (v: string) => void }) {
-  const [open, setOpen] = useState(false)
-  const current = String(field.value ?? '')
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [])
-
+export function SelectField({ field, onChange, changed }: WidgetProps<string>) {
+  const options = (field.options ?? []).map((o) => ({ value: o, label: optionLabel(o) }))
   return (
     <FieldRow field={field}>
-      <div ref={ref} className="relative min-w-32">
-        {/* Trigger */}
-        <button
-          onClick={() => setOpen((o) => !o)}
-          className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1 font-mono text-sm ${FIELD_INPUT_CLASS}`}
-        >
-          <span>{current}</span>
-          <span className="text-2xs opacity-50">{open ? '▲' : '▼'}</span>
-        </button>
-
-        {/* Dropdown panel. Opaque on purpose: it covers the form behind it, so
-            bg-elevated is wrong here at alpha 0.82 in both skins. z-popover so
-            it paints over the rows that follow it (lib/layers.ts). */}
-        {open && (
-          <div className="border-border-subtle bg-overlay z-popover absolute top-[calc(100%+4px)] right-0 min-w-full overflow-hidden rounded border">
-            {field.options?.map((opt) => (
-              <button
-                key={opt}
-                onClick={() => {
-                  onChange(opt)
-                  setOpen(false)
-                }}
-                className={`w-full px-3 py-1.5 text-left font-mono text-sm transition-colors ${
-                  opt === current ? 'bg-accent text-black' : 'text-text-primary bg-transparent'
-                }`}
-                onMouseEnter={(e) => {
-                  if (opt !== current)
-                    (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.06)'
-                }}
-                onMouseLeave={(e) => {
-                  if (opt !== current)
-                    (e.currentTarget as HTMLElement).style.background = 'transparent'
-                }}
-              >
-                {opt}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <Marked changed={changed} className="w-55 max-w-full">
+        <Combobox
+          value={String(field.value ?? '')}
+          onChange={onChange}
+          options={options}
+          ariaLabel={field.label}
+        />
+      </Marked>
     </FieldRow>
   )
 }
 
-/* ── ChipList ─────────────────────────────────────────────── */
-export function ChipList({
-  field,
-  onChange,
-}: {
-  field: ConfigField
-  onChange: (v: string[]) => void
-}) {
+export function ChipListField({ field, onChange, changed }: WidgetProps<string[]>) {
   const items = Array.isArray(field.value) ? (field.value as string[]) : []
   const [draft, setDraft] = useState('')
 
@@ -244,44 +179,44 @@ export function ChipList({
   }
 
   return (
-    <div className="border-border-subtle flex flex-col gap-2 border-b py-3">
-      <span className="text-text-primary text-sm font-medium">{field.label}</span>
-      {field.description && <p className="text-text-faint text-xs">{field.description}</p>}
-      <div className="flex flex-wrap gap-1.5">
+    <FieldRow field={field} top>
+      <Marked changed={changed} className="flex flex-wrap items-center gap-1.5">
         {items.map((item, idx) => (
           <span
             key={idx}
-            className={`flex items-center gap-1 rounded px-2 py-0.5 font-mono text-xs ${FIELD_INPUT_CLASS}`}
+            className="bg-hover text-text-primary flex items-center gap-1.5 py-1 pr-1.5 pl-2.5"
           >
             {String(item)}
             <button
+              type="button"
+              aria-label={`Remove ${String(item)}`}
               onClick={() => onChange(items.filter((_, i) => i !== idx))}
-              className="text-text-muted opacity-50 transition-opacity hover:opacity-100"
+              className="text-text-muted hover:text-text-primary cursor-pointer bg-transparent"
             >
-              ×
+              <Icon icon={X} size="xs" />
             </button>
           </span>
         ))}
-        <input
+        <TextInput
+          label={`Add to ${field.label}`}
           value={draft}
+          placeholder="Add"
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && add()}
-          placeholder="Add…"
-          className="bg-hover-surface text-text-primary border-border-subtle min-w-16 rounded border border-dashed px-2 py-0.5 font-mono text-xs outline-none"
+          className="w-32 py-1!"
         />
-      </div>
-    </div>
+      </Marked>
+    </FieldRow>
   )
 }
 
-/* ── MOTD Builder ─────────────────────────────────────────── */
+/* ── MOTD builder ─────────────────────────────────────────── */
 
 const FORMAT_BUTTONS: Array<{ code: string; label: string; name: string; className?: string }> = [
   { code: '§l', label: 'B', name: 'Bold', className: 'font-bold' },
   { code: '§o', label: 'I', name: 'Italic', className: 'italic' },
   { code: '§n', label: 'U', name: 'Underline', className: 'underline' },
   { code: '§m', label: 'S', name: 'Strikethrough', className: 'line-through' },
-  { code: '§k', label: '✦', name: 'Obfuscated' },
 ]
 
 function splitMotd(raw: string): [string, string] {
@@ -290,31 +225,25 @@ function splitMotd(raw: string): [string, string] {
   return [raw.slice(0, idx), raw.slice(idx + 2)]
 }
 
-export function MotdWidget({
-  field,
-  onChange,
-}: {
-  field: ConfigField
-  onChange: (v: string) => void
-}) {
+export function MotdField({ field, onChange, changed }: WidgetProps<string>) {
   const rawValue = String(field.value ?? '')
   const [expanded, setExpanded] = useState(false)
 
-  const [l1, setL1] = useState(() => splitMotd(rawValue)[0])
-  const [l2, setL2] = useState(() => splitMotd(rawValue)[1])
+  const [lines, setLines] = useState(() => splitMotd(rawValue))
+  const [seen, setSeen] = useState(rawValue)
+  // Follow the file when the value changes under the builder (Discard, a reload).
+  if (seen !== rawValue) {
+    setSeen(rawValue)
+    setLines(splitMotd(rawValue))
+  }
+  const [l1, l2] = lines
   const l1Ref = useRef<HTMLInputElement>(null)
   const l2Ref = useRef<HTMLInputElement>(null)
   const focusedLine = useRef<1 | 2>(1)
 
-  // Sync when field.value changes externally (revert / file reload)
-  useEffect(() => {
-    const [a, b] = splitMotd(String(field.value ?? ''))
-    setL1(a)
-    setL2(b)
-  }, [field.value])
-
   const emit = useCallback(
     (a: string, b: string) => {
+      setLines([a, b])
       onChange(b ? a + '\\n' + b : a)
     },
     [onChange],
@@ -322,15 +251,11 @@ export function MotdWidget({
 
   function insertCode(code: string) {
     const isL1 = focusedLine.current === 1
-    const ref = isL1 ? l1Ref : l2Ref
+    const input = (isL1 ? l1Ref : l2Ref).current
     const val = isL1 ? l1 : l2
-    const set = isL1 ? setL1 : setL2
-
-    const input = ref.current
     const start = input?.selectionStart ?? val.length
     const end = input?.selectionEnd ?? start
     const next = val.slice(0, start) + code + val.slice(end)
-    set(next)
     emit(isL1 ? next : l1, isL1 ? l2 : next)
 
     if (input) {
@@ -342,134 +267,81 @@ export function MotdWidget({
     }
   }
 
-  const inputClass = 'flex-1 px-2 py-1 text-sm font-mono rounded outline-none'
+  const lineInputs = [
+    { label: 'Line 1', val: l1, ref: l1Ref, line: 1 as const, placeholder: 'A Minecraft Server' },
+    { label: 'Line 2', val: l2, ref: l2Ref, line: 2 as const, placeholder: 'Optional' },
+  ]
 
   return (
-    <div className="border-border-subtle border-b">
-      {/* Always-visible collapsed row */}
-      <div className="flex items-center gap-3 py-3">
-        <span className="text-text-primary flex-shrink-0 text-sm font-medium">{field.label}</span>
-        <div
-          className="bg-hover-surface min-w-0 flex-1 cursor-pointer truncate rounded px-2 py-1 font-mono text-sm"
-          onClick={() => setExpanded(true)}
-        >
-          <MotdPreviewLine raw={l1} placeholder="A Minecraft Server" />
-        </div>
+    <div className="flex flex-col gap-2 py-2">
+      <span className="text-text-secondary">{field.label}</span>
+      <Marked changed={changed} className="flex items-stretch gap-1.5">
         <button
-          onClick={() => setExpanded((o) => !o)}
-          className="border-border-subtle text-text-muted text-2xs flex-shrink-0 rounded border px-2 py-1 font-mono transition-colors"
+          type="button"
+          aria-label={`${field.label}, edit`}
+          onClick={() => setExpanded(true)}
+          className="bg-canvas min-w-0 flex-1 cursor-text px-3 py-2 text-left"
         >
-          {expanded ? '▲ Done' : '▼ Edit'}
+          <FadeText>
+            <MotdPreviewLine raw={l1} placeholder="A Minecraft Server" />
+          </FadeText>
+          {expanded && (
+            <FadeText>
+              <MotdPreviewLine raw={l2} placeholder=" " />
+            </FadeText>
+          )}
         </button>
-      </div>
+        <Button onClick={() => setExpanded((o) => !o)}>{expanded ? 'Done' : 'Edit'}</Button>
+      </Marked>
 
-      {field.description && !expanded && (
-        <p className="text-text-faint pb-2 text-xs">{field.description}</p>
-      )}
-
-      {/* Expanded editor */}
       {expanded && (
-        <div className="flex flex-col gap-3 pb-4">
-          {/* Preview */}
-          <div className="bg-surface border-border-subtle flex flex-col gap-0.5 rounded border px-3 py-2 font-mono text-sm">
-            <div>
-              <MotdPreviewLine raw={l1} placeholder="Line 1…" />
-            </div>
-            <div>
-              <MotdPreviewLine raw={l2} placeholder={l2 ? undefined : ' '} />
-            </div>
-          </div>
-
-          {/* Color palette */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-text-faint text-2xs font-semibold tracking-widest uppercase">
-              Color
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {MC_COLORS.map(({ code, hex, label }) => (
-                <button
-                  key={code}
-                  aria-label={label}
-                  onClick={() => insertCode(`§${code}`)}
-                  className="h-5 w-5 flex-shrink-0 rounded-full transition-transform hover:scale-110 focus:outline-none"
-                  // eslint-disable-next-line no-restricted-syntax -- per-swatch color from the MC_COLORS data table; can't be static Tailwind classes
-                  style={{
-                    background: hex,
-                    boxShadow:
-                      hex === '#000000' ? 'inset 0 0 0 1px rgba(255,255,255,0.2)' : undefined,
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* Style buttons */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-text-faint text-2xs font-semibold tracking-widest uppercase">
-              Style
-            </span>
-            <div className="flex items-center gap-1.5">
-              {FORMAT_BUTTONS.map(({ code, label, name, className }) => (
-                <button
-                  key={code}
-                  aria-label={name}
-                  onClick={() => insertCode(code)}
-                  className={`border-border-subtle text-text-muted hover:text-accent h-7 w-8 rounded border bg-transparent font-mono text-xs transition-colors focus:outline-none ${className ?? ''}`}
-                >
-                  {label}
-                </button>
-              ))}
-              <div className="bg-border-subtle mx-0.5 h-5 w-px" />
+        <div className="flex flex-col gap-3 pt-1">
+          <div className="flex flex-wrap gap-1.5">
+            {MC_COLORS.map(({ code, hex, label }) => (
               <button
-                onClick={() => insertCode('§r')}
-                className="border-border-subtle text-text-faint hover:text-accent h-7 rounded border bg-transparent px-2 font-mono text-xs transition-colors focus:outline-none"
-              >
-                ↺ Reset
-              </button>
-            </div>
+                key={code}
+                type="button"
+                aria-label={label}
+                onClick={() => insertCode(`§${code}`)}
+                className={`size-6 shrink-0 cursor-pointer hover:opacity-80 ${
+                  hex === '#000000' ? 'ring-hairline' : ''
+                }`}
+                // eslint-disable-next-line no-restricted-syntax -- per-swatch color from the MC_COLORS data table; can't be static Tailwind classes
+                style={{ background: hex }}
+              />
+            ))}
           </div>
-
-          {/* Line inputs */}
+          <div className="flex items-center gap-1.5">
+            {FORMAT_BUTTONS.map(({ code, label, name, className }) => (
+              <Button
+                key={code}
+                aria-label={name}
+                onClick={() => insertCode(code)}
+                className={`w-8 px-0! ${className ?? ''}`}
+              >
+                {label}
+              </Button>
+            ))}
+            <Button aria-label="Obfuscated" onClick={() => insertCode('§k')} className="w-8 px-0!">
+              <Icon icon={Sparkles} size="xs" className="mx-auto" />
+            </Button>
+            <Button onClick={() => insertCode('§r')}>Reset</Button>
+          </div>
           <div className="flex flex-col gap-2">
-            {(
-              [
-                {
-                  label: 'Line 1',
-                  val: l1,
-                  ref: l1Ref,
-                  set: setL1,
-                  line: 1 as const,
-                  placeholder: 'A Minecraft Server',
-                },
-                {
-                  label: 'Line 2',
-                  val: l2,
-                  ref: l2Ref,
-                  set: setL2,
-                  line: 2 as const,
-                  placeholder: 'Optional second line…',
-                },
-              ] as const
-            ).map(({ label, val, ref, set, line, placeholder }) => (
-              <div key={label} className="flex items-center gap-2">
-                <span className="text-text-faint w-12 flex-shrink-0 text-right font-mono text-xs">
-                  {label}
-                </span>
-                <input
-                  ref={ref}
-                  type="text"
-                  value={val}
-                  placeholder={placeholder}
-                  onChange={(e) => {
-                    set(e.target.value)
-                    emit(line === 1 ? e.target.value : l1, line === 2 ? e.target.value : l2)
-                  }}
-                  onFocus={() => {
-                    focusedLine.current = line
-                  }}
-                  className={`${inputClass} ${FIELD_INPUT_CLASS}`}
-                />
-              </div>
+            {lineInputs.map(({ label, val, ref, line, placeholder }) => (
+              <TextInput
+                key={label}
+                ref={ref}
+                label={label}
+                value={val}
+                placeholder={placeholder}
+                onChange={(e) =>
+                  emit(line === 1 ? e.target.value : l1, line === 2 ? e.target.value : l2)
+                }
+                onFocus={() => {
+                  focusedLine.current = line
+                }}
+              />
             ))}
           </div>
         </div>

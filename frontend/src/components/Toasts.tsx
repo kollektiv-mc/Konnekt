@@ -1,18 +1,43 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Ref } from 'react'
 import { useNotificationsStore } from '../stores/useNotificationsStore'
 import type { Toast, ToastTone } from '../stores/useNotificationsStore'
+import { Button } from './ui/Button'
 import { Icon } from './ui/Icon'
 import { IconButton } from './ui/IconButton'
 import { Tooltip } from './ui/Tooltip'
-import { CopyButton } from './settings/CopyButton'
-import { QUIET_BUTTON } from './settings/controls'
 import { CircleArrowUp, CircleX, Info, TriangleAlert, X, type LucideIcon } from '../lib/icons'
 
-const TONE: Record<ToastTone, { icon: LucideIcon; text: string; edge: string }> = {
-  info: { icon: Info, text: 'text-accent', edge: 'border-l-accent' },
-  warn: { icon: TriangleAlert, text: 'text-warning', edge: 'border-l-warning' },
-  error: { icon: CircleX, text: 'text-danger', edge: 'border-l-danger' },
+const TONE: Record<ToastTone, { icon: LucideIcon; text: string }> = {
+  info: { icon: Info, text: 'text-text-secondary' },
+  warn: { icon: TriangleAlert, text: 'text-warning' },
+  error: { icon: CircleX, text: 'text-danger' },
+}
+
+// Not settings/CopyButton: that one is dressed for the Settings panes, and a
+// bubble needs the quiet Button.
+function CopyAction({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      // The text is on screen beside the button, to copy by hand.
+      return
+    }
+    setCopied(true)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setCopied(false), 1500)
+  }
+
+  return (
+    <Button variant="quiet" size="sm" onClick={() => void copy()}>
+      {copied ? 'Copied' : 'Copy'}
+    </Button>
+  )
 }
 
 function ToastCard({
@@ -42,34 +67,40 @@ function ToastCard({
         // Only the card's own exit: an animation inside it bubbles here too.
         if (leaving && e.target === e.currentTarget) onLeft()
       }}
-      className={`bg-overlay border-border-subtle border-hairline border-l-thick rounded-lg px-3 py-2 ${tone.edge} ${leaving ? 'toast-out pointer-events-none' : 'toast-in pointer-events-auto'}`}
+      className={`bg-overlay shadow-overlay flex flex-col gap-2 p-3 ${leaving ? 'toast-out pointer-events-none' : 'toast-in pointer-events-auto'}`}
     >
       <div className="flex items-center gap-2">
         <Icon icon={icon} size="sm" className={tone.text} />
         <Tooltip text={toast.title}>
-          <span className="text-text-primary min-w-0 flex-1 truncate text-xs">{toast.title}</span>
+          <span className="text-text-primary min-w-0 flex-1 truncate font-semibold">
+            {toast.title}
+          </span>
         </Tooltip>
         {toast.count > 1 && (
-          <span className="text-text-faint text-2xs shrink-0 font-mono">{toast.count} times</span>
+          <span className="text-text-muted shrink-0 text-xs">{toast.count} times</span>
         )}
-        <span className="text-text-faint text-2xs shrink-0 font-mono">{toast.timestamp}</span>
+        <span className="text-text-muted shrink-0 text-xs">{toast.timestamp}</span>
         <IconButton label="Dismiss" onClick={onDismiss}>
           <Icon icon={X} size="sm" />
         </IconButton>
       </div>
       {/* The whole message, which is the point of the bubble: it wraps here,
           where there is room for it, and scrolls past a few lines. */}
-      <p className="text-text-secondary text-2xs mt-1 max-h-40 overflow-y-auto font-mono break-words whitespace-pre-wrap select-text">
+      <p className="text-text-secondary m-0 max-h-40 overflow-y-auto break-words whitespace-pre-wrap select-text">
         {toast.text}
       </p>
-      <div className="mt-1.5 flex justify-end">
-        <CopyButton text={toast.text} />
+      <div className="flex justify-end">
+        <CopyAction text={toast.text} />
       </div>
     </div>
   )
 }
 
 type Shown = { toast: Toast; leaving: boolean }
+
+// The column's padding (`p-16`): room for the cards' shadow, which an
+// overflow-clipped column would cut off in a straight line.
+const COLUMN_PADDING = 64
 
 // The glide map's key for the "Dismiss all" row; bubble ids start at 1.
 const DISMISS_ALL_ROW = 0
@@ -163,7 +194,7 @@ export function Toasts() {
       if (animate && shrank > 0.5 && typeof col.animate === 'function') {
         settle.current?.cancel()
         settle.current = col.animate(
-          [{ paddingTop: `${padding + shrank}px` }, { paddingTop: '0px' }],
+          [{ paddingTop: `${padding + shrank}px` }, { paddingTop: `${COLUMN_PADDING}px` }],
           { ...panelMotion(), composite: 'replace' },
         )
       }
@@ -201,12 +232,9 @@ export function Toasts() {
     <section
       ref={column}
       aria-label="Notifications"
-      // Flush with the window's right edge, padded off it, and clipped across:
-      // a card sliding in from past that edge would otherwise overflow the
-      // column sideways, and the horizontal scrollbar that brings lifted the
-      // card for the length of the slide, so it dropped a pixel or two on
-      // landing.
-      className="z-toast pointer-events-none fixed right-0 bottom-3 box-content flex max-h-[calc(100vh_-_4rem)] w-96 max-w-[calc(100vw_-_1.5rem)] flex-col gap-2 overflow-x-hidden overflow-y-auto pr-3"
+      // Cards sit 6px off the window's corner; the column's own padding, which
+      // reaches past the window, is where their shadows are drawn.
+      className="z-toast pointer-events-none fixed -right-[58px] -bottom-[58px] box-content flex max-h-[calc(100vh_-_3rem)] w-96 max-w-[calc(100vw_-_0.75rem)] flex-col gap-1.5 overflow-y-auto p-16"
     >
       {/* Mounted with the stack and faded in once there are two bubbles, so it
           eases in and out rather than popping, and glides with the cards: it
@@ -217,13 +245,15 @@ export function Toasts() {
         ref={cardRef(DISMISS_ALL_ROW)}
         inert={!showDismissAll}
         aria-hidden={!showDismissAll || undefined}
-        className={`duration-panel ease-standard flex justify-end transition-[opacity,translate] motion-reduce:transition-none ${
-          showDismissAll ? 'pointer-events-auto opacity-100' : 'translate-y-2 opacity-0'
+        className={`duration-fast flex justify-end transition-opacity ease-out motion-reduce:transition-none ${
+          showDismissAll ? 'pointer-events-auto opacity-100' : 'opacity-0'
         }`}
       >
-        <button type="button" onClick={dismissAll} className={`${QUIET_BUTTON} bg-overlay`}>
-          Dismiss all
-        </button>
+        <div className="bg-overlay shadow-overlay">
+          <Button variant="quiet" size="sm" onClick={dismissAll}>
+            Dismiss all
+          </Button>
+        </div>
       </div>
       {shown.map(({ toast, leaving }) => (
         <ToastCard

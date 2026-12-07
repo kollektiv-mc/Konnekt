@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { BrowseDirectory } from '../../../wailsjs/go/main/App'
+import { Button } from '../../components/ui/Button'
+import { FadeText } from '../../components/ui/FadeText'
+import { Panel, PanelBar } from '../../components/ui/Panel'
 import { Segmented } from '../../components/ui/Segmented'
 import { Tag } from '../../components/ui/Tag'
+import { TextInput } from '../../components/ui/TextInput'
 import { fmtDate } from '../../lib/format'
 import { isRemoteBrowser } from '../../lib/ipc'
 import type {
@@ -12,22 +16,16 @@ import type {
   PackSourceInput,
   usePackSync,
 } from './usePackSync'
+import { AlphaBadge } from './AlphaBadge'
 
 // The mods tile's pack section (#454, #456): which pack the server follows,
 // what syncing it would do, and the syncs that can be rolled back.
 
 type Sync = ReturnType<typeof usePackSync>
 
-const BUTTON =
-  'text-text-secondary border-border-subtle border-hairline hover:bg-hover shrink-0 rounded bg-transparent px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-50'
-const PRIMARY =
-  'bg-accent text-canvas shrink-0 rounded px-3 py-1 text-xs font-semibold transition-opacity hover:opacity-85 disabled:opacity-50'
-const INPUT =
-  'text-text-primary caret-accent border-border-subtle border-hairline focus:border-accent min-w-0 flex-1 rounded bg-transparent px-2 py-1 font-mono text-xs outline-none'
-
 const ACTION_TONE: Record<string, 'muted' | 'accent' | 'warning' | 'danger'> = {
-  add: 'accent',
-  update: 'accent',
+  add: 'muted',
+  update: 'muted',
   remove: 'warning',
   disable: 'warning',
   blocked: 'danger',
@@ -36,11 +34,28 @@ const ACTION_TONE: Record<string, 'muted' | 'accent' | 'warning' | 'danger'> = {
 /** Rows that change a file come first, then the ones that leave it be. */
 const CHANGES = new Set(['blocked', 'add', 'update', 'remove', 'disable'])
 
-export function PackPanel({ sync }: { sync: Sync }) {
+/** The pack page: one panel, headed with its way back. */
+function PackTitle({ children }: { children: string }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      {children} <AlphaBadge />
+    </span>
+  )
+}
+
+export function PackPanel({ sync, onBack }: { sync: Sync; onBack: () => void }) {
+  return (
+    <Panel className="flex-1 pb-2">
+      <PackBody sync={sync} onBack={onBack} />
+    </Panel>
+  )
+}
+
+function PackBody({ sync, onBack }: { sync: Sync; onBack: () => void }) {
   const [editing, setEditing] = useState(false)
 
   if (sync.loading) {
-    return <p className="text-text-muted p-3 text-xs">Loading…</p>
+    return <p className="text-text-muted m-0 p-3">Loading…</p>
   }
   if (!sync.source || editing) {
     return (
@@ -48,7 +63,7 @@ export function PackPanel({ sync }: { sync: Sync }) {
         initial={sync.source}
         busy={sync.busy === 'save'}
         error={sync.error}
-        onCancel={sync.source ? () => setEditing(false) : undefined}
+        onCancel={sync.source ? () => setEditing(false) : onBack}
         onSave={async (input) => {
           await sync.saveSource(input)
           setEditing(false)
@@ -56,7 +71,9 @@ export function PackPanel({ sync }: { sync: Sync }) {
       />
     )
   }
-  return <PackView sync={sync} source={sync.source} onEdit={() => setEditing(true)} />
+  return (
+    <PackView sync={sync} source={sync.source} onEdit={() => setEditing(true)} onBack={onBack} />
+  )
 }
 
 function SourceForm({
@@ -96,49 +113,43 @@ function SourceForm({
   }
 
   return (
-    <div className="flex flex-col gap-3 p-3">
-      <span className="text-text-secondary text-xs font-semibold">Pack source</span>
-      <div className="self-start">
-        <Segmented
-          compact
-          options={[
-            { value: 'url', label: 'URL' },
-            { value: 'folder', label: 'Folder' },
-          ]}
-          value={location}
-          onChange={setLocation}
-        />
-      </div>
-      <div className="flex gap-2">
-        <input
-          aria-label={location === 'url' ? 'Address of pack.toml' : 'Folder holding pack.toml'}
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
-          placeholder={location === 'url' ? 'https://…/pack.toml' : '/path/to/pack'}
-          className={INPUT}
-        />
-        {location === 'folder' && !isRemoteBrowser() && (
-          <button onClick={browse} className={BUTTON}>
-            Browse
-          </button>
+    <>
+      <PanelBar title={<PackTitle>Pack source</PackTitle>} />
+      <div className="flex flex-col gap-3 px-3">
+        <div className="self-start">
+          <Segmented
+            options={[
+              { value: 'url', label: 'URL' },
+              { value: 'folder', label: 'Folder' },
+            ]}
+            value={location}
+            onChange={setLocation}
+            label="Pack location"
+          />
+        </div>
+        <div className="flex gap-1.5">
+          <TextInput
+            label={location === 'url' ? 'Address of pack.toml' : 'Folder holding pack.toml'}
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder={location === 'url' ? 'https://…/pack.toml' : '/path/to/pack'}
+            className="flex-1"
+          />
+          {location === 'folder' && !isRemoteBrowser() && <Button onClick={browse}>Browse</Button>}
+        </div>
+        {error && (
+          <p role="alert" className="text-danger m-0">
+            {error}
+          </p>
         )}
+        <div className="flex gap-1.5">
+          <Button variant="accent" onClick={submit} disabled={busy || !address.trim()}>
+            Save
+          </Button>
+          {onCancel && <Button onClick={onCancel}>Cancel</Button>}
+        </div>
       </div>
-      {error && (
-        <p role="alert" className="text-danger text-xs">
-          {error}
-        </p>
-      )}
-      <div className="flex justify-end gap-2">
-        {onCancel && (
-          <button onClick={onCancel} className={BUTTON}>
-            Cancel
-          </button>
-        )}
-        <button onClick={submit} disabled={busy || !address.trim()} className={PRIMARY}>
-          Save
-        </button>
-      </div>
-    </div>
+    </>
   )
 }
 
@@ -146,10 +157,12 @@ function PackView({
   sync,
   source,
   onEdit,
+  onBack,
 }: {
   sync: Sync
   source: PackSource
   onEdit: () => void
+  onBack: () => void
 }) {
   const plan = sync.plan
   const canRollBack = sync.history.some((r) => !r.rolledBack)
@@ -180,39 +193,37 @@ function PackView({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="border-border-subtle border-b-hairline flex shrink-0 items-center gap-2 px-3 py-2">
-        <span className="text-text-muted min-w-0 flex-1 truncate font-mono text-xs">
-          {source.address}
+    <>
+      <PanelBar title={<PackTitle>Pack</PackTitle>}>
+        <span className="text-text-secondary min-w-0 flex-1">
+          <FadeText copy={source.address}>{source.address}</FadeText>
         </span>
-        <button onClick={onEdit} className={BUTTON}>
-          Change
-        </button>
-        <button onClick={() => act(sync.clearSource)} disabled={!!sync.busy} className={BUTTON}>
+        <Button onClick={onEdit}>Change</Button>
+        <Button onClick={() => act(sync.clearSource)} disabled={!!sync.busy}>
           Unbind
-        </button>
-      </div>
-      <div className="border-border-subtle border-b-hairline flex shrink-0 items-center gap-2 px-3 py-2">
-        <span className="text-text-secondary min-w-0 flex-1 truncate text-xs">
+        </Button>
+        <Button className="ml-2" onClick={onBack}>
+          Back to mods
+        </Button>
+      </PanelBar>
+      <div className="flex shrink-0 items-center gap-2 px-3 pb-3">
+        <span className="text-text-muted min-w-0 flex-1 truncate">
           {plan ? `${plan.packName} ${plan.packVersion}` : lastApplied(sync.history)}
         </span>
         {canRollBack && (
-          <button onClick={() => act(sync.rollback)} disabled={!!sync.busy} className={BUTTON}>
+          <Button onClick={() => act(sync.rollback)} disabled={!!sync.busy}>
             {sync.busy === 'rollback' ? 'Rolling back…' : 'Roll back'}
-          </button>
+          </Button>
         )}
-        <button onClick={() => act(sync.check)} disabled={!!sync.busy} className={BUTTON}>
+        <Button onClick={() => act(sync.check)} disabled={!!sync.busy}>
           {sync.busy === 'plan' ? 'Checking…' : 'Check'}
-        </button>
-        <button onClick={() => act(sync.apply)} disabled={!canApply} className={PRIMARY}>
+        </Button>
+        <Button variant="accent" onClick={() => act(sync.apply)} disabled={!canApply}>
           {sync.busy === 'apply' ? 'Applying…' : 'Apply'}
-        </button>
+        </Button>
       </div>
       {sync.error && (
-        <p
-          role="alert"
-          className="text-danger border-border-subtle border-b-hairline shrink-0 px-3 py-1.5 text-xs"
-        >
+        <p role="alert" className="text-danger m-0 shrink-0 px-3 pb-2">
           {sync.error}
         </p>
       )}
@@ -228,7 +239,7 @@ function PackView({
           <History records={sync.history} />
         )}
       </div>
-    </div>
+    </>
   )
 }
 
@@ -282,51 +293,50 @@ function PlanView({
   }
 
   return (
-    <div className="flex flex-col gap-2 p-3">
-      <p className="text-text-muted text-xs">
+    <div className="flex flex-col gap-2">
+      <p className="text-text-muted m-0 px-3">
         {plan.upToDate
           ? 'Up to date.'
           : `${plan.added} to add, ${plan.updated} to update, ${plan.removed} to remove, ${plan.disabled} to disable.`}{' '}
         {plan.kept + plan.adopted} kept, {plan.skipped} skipped.
       </p>
       {plan.blockers.map((b) => (
-        <p key={b} role="alert" className="text-danger text-xs">
+        <p key={b} role="alert" className="text-danger m-0 px-3">
           {b}
         </p>
       ))}
       {plan.warnings.map((w) => (
-        <p key={w} className="text-warning text-xs">
+        <p key={w} className="text-warning m-0 px-3">
           {w}
         </p>
       ))}
-      <ul className="flex flex-col">
+      <ul className="m-0 flex list-none flex-col p-0">
         {rows.map((row) => {
           const label = row.key ? toggleLabel(row) : null
           return (
             <li
               key={row.action + row.fileName}
-              className="border-border-subtle border-b-hairline group flex items-center gap-2 py-1.5"
+              className="hover:bg-hover group flex items-center gap-3 px-3 py-2"
             >
-              <Tag
-                tone={ACTION_TONE[row.action] ?? 'muted'}
-                className="w-16 shrink-0 justify-center"
-              >
+              <Tag tone={ACTION_TONE[row.action] ?? 'muted'} className="w-16 justify-center">
                 {row.action}
               </Tag>
               <div className="min-w-0 flex-1">
-                <p className="text-text-primary truncate font-mono text-xs">
-                  {row.from ? `${row.from} → ${row.fileName}` : row.fileName}
-                </p>
-                <p className="text-text-muted truncate text-xs">{row.note || row.reason}</p>
+                <FadeText>{row.from ? `${row.from} → ${row.fileName}` : row.fileName}</FadeText>
+                <span className="text-text-muted">
+                  <FadeText>{row.note || row.reason}</FadeText>
+                </span>
               </div>
               {label && (
-                <button
+                <Button
+                  variant="quiet"
+                  size="sm"
                   onClick={() => toggle(row)}
                   disabled={disabled}
-                  className={`${BUTTON} opacity-0 group-hover:opacity-100 focus:opacity-100`}
+                  className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
                 >
                   {label}
-                </button>
+                </Button>
               )}
             </li>
           )
@@ -338,25 +348,20 @@ function PlanView({
 
 function History({ records }: { records: ModSyncRecord[] }) {
   if (records.length === 0) {
-    return (
-      <p className="text-text-muted p-3 text-xs">Check the pack to see what a sync would do.</p>
-    )
+    return <p className="text-text-muted m-0 px-3">Check the pack to see what a sync would do.</p>
   }
   return (
-    <ul className="flex flex-col p-3">
+    <ul className="m-0 flex list-none flex-col p-0">
       {records.map((r) => (
-        <li
-          key={r.id}
-          className="border-border-subtle border-b-hairline flex items-center gap-2 py-1.5 text-xs"
-        >
-          <span className="text-text-primary min-w-0 flex-1 truncate">
+        <li key={r.id} className="hover:bg-hover flex items-center gap-3 px-3 py-2">
+          <span className="min-w-0 flex-1 truncate">
             {r.packName} {r.packVersion}
           </span>
           <span className="text-text-muted shrink-0">
             +{r.added} ~{r.updated} -{r.removed}
           </span>
           <span className="text-text-muted shrink-0">{fmtDate(r.appliedAt)}</span>
-          {r.rolledBack && <Tag>rolled back</Tag>}
+          {r.rolledBack && <Tag>Rolled back</Tag>}
         </li>
       ))}
     </ul>

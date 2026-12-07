@@ -44,7 +44,7 @@ describe('applyTomlEdit', () => {
     const out = applyTomlEdit(DH_SHAPED, ['server', 'serverId'], -42)
     expect(out).toContain('\tserverId = -42')
     const server = parseTomlFields(out).find((f) => f.label === 'Server')
-    expect(server?.children?.find((f) => f.label === 'Server Id')?.value).toBe(-42)
+    expect(server?.children?.find((f) => f.label === 'Server id')?.value).toBe(-42)
   })
 
   it('does not match a key that only starts with the same name', () => {

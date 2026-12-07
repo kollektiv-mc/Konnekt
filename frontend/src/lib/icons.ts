@@ -68,6 +68,7 @@ export {
   // buttons' up-down arrow, and the JVM mode toggle's back arrow.
   ArrowLeft,
   ArrowUpDown,
+  ExternalLink,
   // The in-app notification bubbles: one glyph per tone, and the update one.
   CircleArrowUp,
   Info,
@@ -77,7 +78,13 @@ export {
   PackageOpen,
   // The Config tile's canvas face: read server.properties from disk again.
   RotateCw,
+  // The Config tile's MOTD builder: the obfuscated-text style button.
+  Sparkles,
   // The scheduler canvas's zoom and fit-view buttons, which replace xyflow's
   // defaults so they carry no native tooltip (`CanvasControls`).
   Fullscreen,
+  Menu,
+  // The console page's toggle for its commands panel.
+  PanelRightClose,
+  PanelRightOpen,
 } from 'lucide-react'

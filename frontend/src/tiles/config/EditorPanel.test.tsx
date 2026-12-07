@@ -23,6 +23,7 @@ function renderPanel(content: string) {
     <EditorPanel
       file={jsonFile}
       content={content}
+      original={content}
       onChange={() => {}}
       isDirty={false}
       loading={false}
@@ -41,7 +42,7 @@ function renderPanel(content: string) {
 describe('the config editor form view size cap', () => {
   it('offers the form view for a small JSON object', () => {
     renderPanel('{"a": 1}')
-    expect(screen.getByRole('button', { name: 'form' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Form' })).toBeTruthy()
     expect(screen.queryByTestId('raw-editor')).toBeNull()
   })
 
@@ -49,7 +50,7 @@ describe('the config editor form view size cap', () => {
     const big = JSON.stringify({ blob: 'x'.repeat(FORM_MAX_CHARS) })
     renderPanel(big)
     expect(screen.getByText('Raw only')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'form' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'Form' })).toBeNull()
     expect(screen.getByTestId('raw-editor')).toBeTruthy()
   })
 })
@@ -61,6 +62,7 @@ describe('the config editor view choice while typing', () => {
     <EditorPanel
       file={file}
       content={content}
+      original={content}
       onChange={() => {}}
       isDirty={false}
       loading={false}
@@ -79,12 +81,12 @@ describe('the config editor view choice while typing', () => {
     expect(screen.queryByTestId('raw-editor')).toBeNull()
     rerender(panel(sized(FORM_MAX_CHARS + 20)))
     expect(screen.queryByTestId('raw-editor')).toBeNull()
-    expect(screen.getByRole('button', { name: 'form' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Form' })).toBeTruthy()
   })
 
   it('keeps a raw choice when the text becomes parseable again', () => {
     const { rerender } = render(panel('{"a": 1}'))
-    fireEvent.click(screen.getByRole('button', { name: 'raw' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'File' }))
     rerender(panel('{"a": 1,'))
     expect(screen.getByText('Raw only')).toBeTruthy()
     rerender(panel('{"a": 12}'))
@@ -93,7 +95,7 @@ describe('the config editor view choice while typing', () => {
 
   it('resets to form when another file is opened', () => {
     const { rerender } = render(panel('{"a": 1}'))
-    fireEvent.click(screen.getByRole('button', { name: 'raw' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'File' }))
     expect(screen.getByTestId('raw-editor')).toBeTruthy()
     rerender(panel('{"b": 2}', other))
     expect(screen.queryByTestId('raw-editor')).toBeNull()
@@ -104,5 +106,39 @@ describe('the config editor view choice while typing', () => {
     rerender(panel(sized(FORM_MAX_CHARS + 20), other))
     expect(screen.getByText('Raw only')).toBeTruthy()
     expect(screen.getByTestId('raw-editor')).toBeTruthy()
+  })
+})
+
+describe('the config editor top row', () => {
+  const props = {
+    file: jsonFile,
+    content: '{"a": 2}',
+    original: '{"a": 1}',
+    onChange: () => {},
+    loading: false,
+    saving: false,
+    saveError: null,
+    onSave: () => {},
+    onRevert: () => {},
+    onRestart: () => {},
+  }
+
+  it('counts the unsaved changes and offers Discard', () => {
+    render(<EditorPanel {...props} isDirty isRunning={false} />)
+    expect(screen.getByText('1 unsaved change')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Discard' })).toBeTruthy()
+  })
+
+  it('offers Restart only while running with unsaved changes', () => {
+    const { rerender } = render(<EditorPanel {...props} isDirty isRunning />)
+    expect(screen.getByRole('button', { name: 'Restart' })).toBeTruthy()
+    expect(screen.getByText('Applies after restart')).toBeTruthy()
+    rerender(<EditorPanel {...props} isDirty={false} isRunning />)
+    expect(screen.queryByRole('button', { name: 'Restart' })).toBeNull()
+  })
+
+  it('disables Save for a clean file', () => {
+    render(<EditorPanel {...props} isDirty={false} isRunning={false} />)
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })

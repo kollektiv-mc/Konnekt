@@ -1,17 +1,17 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import type { LayoutItem } from 'react-grid-layout'
 import * as App from '../../wailsjs/go/main/App'
-import { useLayoutStore } from './useLayoutStore'
+import { isBuiltInLayout, useLayoutStore } from './useLayoutStore'
 import { DEFAULT_LAYOUT_PRESETS } from '../lib/constants'
+import { parseLayout, serializeLayout, type GridItem } from '../lib/grid'
 
 vi.mock('../../wailsjs/go/main/App')
 
-function layoutStr(id: string): string {
-  return JSON.stringify([{ i: id, x: 0, y: 0, w: 1, h: 1 }])
-}
+const item = (i: string, x = 0, y = 0, w = 4, h = 4): GridItem => ({ i, x, y, w, h })
+const stored = (...items: GridItem[]) => serializeLayout(items)
+const state = () => useLayoutStore.getState()
 
-// jsdom has no window.go, so `hasWailsBridge()` is false by default — the
-// `frontend-dev` preview case. Attach a stub for the real-rejection path.
+// jsdom has no window.go, so `hasWailsBridge()` is false by default. Attach a
+// stub for the real-rejection path.
 const attachBridge = () => Object.assign(window, { go: {} })
 
 describe('useLayoutStore', () => {
@@ -21,6 +21,7 @@ describe('useLayoutStore', () => {
     vi.mocked(App.GetActiveLayout).mockResolvedValue('')
     vi.mocked(App.GetLayoutPresets).mockResolvedValue([])
     vi.mocked(App.SaveActiveLayout).mockResolvedValue(undefined)
+    vi.mocked(App.SaveActiveTiles).mockResolvedValue(undefined)
     vi.mocked(App.SaveLayoutPreset).mockResolvedValue(undefined)
     vi.mocked(App.DeleteLayoutPreset).mockResolvedValue(undefined)
     useLayoutStore.setState({
@@ -32,267 +33,229 @@ describe('useLayoutStore', () => {
   })
 
   describe('loadPresets', () => {
-    it('uses remote presets when present', async () => {
-      const remote = [{ name: 'Mine', layout: layoutStr('console') }]
-      vi.mocked(App.GetLayoutPresets).mockResolvedValue(remote)
-      await useLayoutStore.getState().loadPresets()
-      const { presets, activePresetName } = useLayoutStore.getState()
-      expect(presets).toEqual(remote)
-      expect(activePresetName).toBe('Mine')
+    it('seeds the built-in layouts when none are stored', async () => {
+      await state().loadPresets()
+      expect(state().presets).toEqual(DEFAULT_LAYOUT_PRESETS)
+      expect(App.SaveLayoutPreset).toHaveBeenCalledTimes(DEFAULT_LAYOUT_PRESETS.length)
+      expect(state().activePresetName).toBe('Default')
+      expect(state().currentLayout.length).toBeGreaterThan(0)
+    })
+
+    it('keeps stored layouts and leaves them unwritten', async () => {
+      const mine = { name: 'Mine', layout: stored(item('console')) }
+      vi.mocked(App.GetLayoutPresets).mockResolvedValue([mine])
+      await state().loadPresets()
+      expect(state().presets).toEqual([mine])
+      expect(state().activePresetName).toBe('Mine')
       expect(App.SaveLayoutPreset).not.toHaveBeenCalled()
     })
 
-    it('seeds the default presets when the remote list is empty', async () => {
-      vi.mocked(App.GetLayoutPresets).mockResolvedValue([])
-      await useLayoutStore.getState().loadPresets()
-      expect(useLayoutStore.getState().presets).toEqual(DEFAULT_LAYOUT_PRESETS)
-      expect(App.SaveLayoutPreset).toHaveBeenCalledTimes(DEFAULT_LAYOUT_PRESETS.length)
-      for (const p of DEFAULT_LAYOUT_PRESETS) {
-        expect(App.SaveLayoutPreset).toHaveBeenCalledWith(p.name, p.layout)
-      }
+    it('opens on the saved live layout and names its preset', async () => {
+      const a = { name: 'A', layout: stored(item('console')) }
+      const b = { name: 'B', layout: stored(item('worlds')) }
+      vi.mocked(App.GetLayoutPresets).mockResolvedValue([a, b])
+      vi.mocked(App.GetActiveLayout).mockResolvedValue(b.layout)
+      await state().loadPresets()
+      expect(state().currentLayout).toEqual([item('worlds')])
+      expect(state().activePresetName).toBe('B')
     })
 
-    it('overrides the starting layout with a saved active layout', async () => {
-      const remote = [{ name: 'Mine', layout: layoutStr('console') }]
-      vi.mocked(App.GetLayoutPresets).mockResolvedValue(remote)
-      vi.mocked(App.GetActiveLayout).mockResolvedValue(layoutStr('worlds'))
-      await useLayoutStore.getState().loadPresets()
-      expect(useLayoutStore.getState().currentLayout).toEqual([
-        { i: 'worlds', x: 0, y: 0, w: 1, h: 1 },
+    it('drops tiles the app no longer registers', async () => {
+      const live = stored(item('console'), item('gone', 4, 0))
+      vi.mocked(App.GetLayoutPresets).mockResolvedValue([{ name: 'A', layout: live }])
+      vi.mocked(App.GetActiveLayout).mockResolvedValue(live)
+      await state().loadPresets()
+      expect(state().currentLayout.map((l) => l.i)).toEqual(['console'])
+    })
+
+    it('replaces a legacy built-in with the shipped one and writes it back', async () => {
+      const legacy = JSON.stringify([{ i: 'console', x: 0, y: 0, w: 2, h: 4 }])
+      vi.mocked(App.GetLayoutPresets).mockResolvedValue([{ name: 'Default', layout: legacy }])
+      await state().loadPresets()
+      expect(state().presets[0].layout).toBe(DEFAULT_LAYOUT_PRESETS[0].layout)
+      expect(App.SaveLayoutPreset).toHaveBeenCalledWith('Default', DEFAULT_LAYOUT_PRESETS[0].layout)
+    })
+
+    it('converts a legacy layout of the user to the twelve column form', async () => {
+      const legacy = JSON.stringify([
+        { i: 'console', x: 0, y: 0, w: 3, h: 4 },
+        { i: 'worlds', x: 3, y: 0, w: 3, h: 4 },
       ])
-    })
-
-    it('falls back to the first preset layout when no active layout was saved', async () => {
-      const remote = [{ name: 'Mine', layout: layoutStr('console') }]
-      vi.mocked(App.GetLayoutPresets).mockResolvedValue(remote)
-      vi.mocked(App.GetActiveLayout).mockResolvedValue('')
-      await useLayoutStore.getState().loadPresets()
-      expect(useLayoutStore.getState().currentLayout).toEqual([
-        { i: 'console', x: 0, y: 0, w: 1, h: 1 },
+      vi.mocked(App.GetLayoutPresets).mockResolvedValue([{ name: 'Mine', layout: legacy }])
+      await state().loadPresets()
+      const converted = state().presets[0].layout
+      expect(parseLayout(converted)).toEqual([
+        { i: 'console', x: 0, y: 0, w: 6, h: 12 },
+        { i: 'worlds', x: 6, y: 0, w: 6, h: 12 },
       ])
+      expect(App.SaveLayoutPreset).toHaveBeenCalledWith('Mine', converted)
     })
 
-    it('degrades cleanly when GetLayoutPresets and GetActiveLayout both reject', async () => {
+    it('gives an unreadable layout the default arrangement', async () => {
+      vi.mocked(App.GetLayoutPresets).mockResolvedValue([{ name: 'Mine', layout: 'not json' }])
+      await state().loadPresets()
+      expect(parseLayout(state().presets[0].layout)).toEqual(
+        parseLayout(DEFAULT_LAYOUT_PRESETS[0].layout),
+      )
+    })
+
+    it('degrades to the built-ins when every binding rejects', async () => {
       vi.mocked(App.GetLayoutPresets).mockRejectedValue(new Error('no bridge'))
       vi.mocked(App.GetActiveLayout).mockRejectedValue(new Error('no bridge'))
-      await useLayoutStore.getState().loadPresets()
-      expect(useLayoutStore.getState().presets).toEqual(DEFAULT_LAYOUT_PRESETS)
-      expect(useLayoutStore.getState().activePresetName).toBe('Default')
-    })
-
-    it('compacts a gapped saved layout so it matches the (also-compacting) render', async () => {
-      // 'b' sits 3 empty rows below 'a' — Dashboard renders with vertical
-      // compaction, so the persisted layout must match that on load rather
-      // than only after the user's first drag.
-      const gapped = JSON.stringify([
-        { i: 'a', x: 0, y: 0, w: 2, h: 2 },
-        { i: 'b', x: 0, y: 5, w: 2, h: 2 },
-      ])
-      vi.mocked(App.GetActiveLayout).mockResolvedValue(gapped)
-      await useLayoutStore.getState().loadPresets()
-      expect(useLayoutStore.getState().currentLayout).toEqual([
-        { i: 'a', x: 0, y: 0, w: 2, h: 2 },
-        { i: 'b', x: 0, y: 2, w: 2, h: 2 },
-      ])
-    })
-
-    it('passes through entries with a non-finite y unchanged rather than compacting them', async () => {
-      // 'stale' has no y at all (JSON can't round-trip NaN/Infinity as
-      // numbers — a missing field is the realistic stand-in for corrupt data).
-      const withStale = JSON.stringify([
-        { i: 'a', x: 0, y: 5, w: 2, h: 2 },
-        { i: 'stale', x: 0, w: 2, h: 2 },
-      ])
-      vi.mocked(App.GetActiveLayout).mockResolvedValue(withStale)
-      await useLayoutStore.getState().loadPresets()
-      const { currentLayout } = useLayoutStore.getState()
-      expect(currentLayout.find((l) => l.i === 'a')).toEqual({ i: 'a', x: 0, y: 0, w: 2, h: 2 })
-      expect(currentLayout.find((l) => l.i === 'stale')).toEqual({ i: 'stale', x: 0, w: 2, h: 2 })
-    })
-  })
-
-  describe('savePreset', () => {
-    it('inserts a new preset when the name does not already exist', async () => {
-      useLayoutStore.setState({
-        presets: [{ name: 'A', layout: layoutStr('a') }],
-        currentLayout: [{ i: 'b', x: 0, y: 0, w: 1, h: 1 } as LayoutItem],
-      })
-      await useLayoutStore.getState().savePreset('B')
-      const { presets, activePresetName } = useLayoutStore.getState()
-      expect(presets.map((p) => p.name)).toEqual(['A', 'B'])
-      expect(activePresetName).toBe('B')
-      expect(App.SaveLayoutPreset).toHaveBeenCalledWith('B', layoutStr('b'))
-    })
-
-    it('updates an existing preset in place when the name matches', async () => {
-      useLayoutStore.setState({
-        presets: [
-          { name: 'A', layout: layoutStr('a') },
-          { name: 'B', layout: layoutStr('b') },
-        ],
-        currentLayout: [{ i: 'z', x: 0, y: 0, w: 1, h: 1 } as LayoutItem],
-      })
-      await useLayoutStore.getState().savePreset('A')
-      const { presets } = useLayoutStore.getState()
-      expect(presets).toEqual([
-        { name: 'A', layout: layoutStr('z') },
-        { name: 'B', layout: layoutStr('b') },
-      ])
-    })
-
-    it('does not list the preset and records the error when the backend rejects', async () => {
-      attachBridge()
-      useLayoutStore.setState({
-        presets: [{ name: 'A', layout: layoutStr('a') }],
-        activePresetName: 'A',
-        currentLayout: [{ i: 'b', x: 0, y: 0, w: 1, h: 1 } as LayoutItem],
-      })
-      vi.mocked(App.SaveLayoutPreset).mockRejectedValue(new Error('disk full'))
-      await expect(useLayoutStore.getState().savePreset('B')).rejects.toThrow('disk full')
-      const { presets, activePresetName, error } = useLayoutStore.getState()
-      expect(presets.map((p) => p.name)).toEqual(['A'])
-      expect(activePresetName).toBe('A')
-      expect(error).toBe('disk full')
-    })
-
-    it('still lists the preset when there is no Wails bridge to save to', async () => {
-      useLayoutStore.setState({
-        presets: [],
-        currentLayout: [{ i: 'b', x: 0, y: 0, w: 1, h: 1 } as LayoutItem],
-      })
-      vi.mocked(App.SaveLayoutPreset).mockRejectedValue(new Error('no wails bridge'))
-      await useLayoutStore.getState().savePreset('B')
-      expect(useLayoutStore.getState().presets.map((p) => p.name)).toEqual(['B'])
-      expect(useLayoutStore.getState().error).toBeNull()
+      vi.mocked(App.SaveLayoutPreset).mockRejectedValue(new Error('no bridge'))
+      await state().loadPresets()
+      expect(state().presets).toEqual(DEFAULT_LAYOUT_PRESETS)
+      expect(state().activePresetName).toBe('Default')
     })
   })
 
   describe('loadPreset', () => {
-    it('is a no-op for an unknown preset name', () => {
+    it('shows the preset and persists both the layout and the tile ids', () => {
       useLayoutStore.setState({
-        presets: [{ name: 'A', layout: layoutStr('a') }],
-        activePresetName: 'A',
-        currentLayout: [],
+        presets: [{ name: 'A', layout: stored(item('console'), item('stats', 4, 0)) }],
       })
-      expect(useLayoutStore.getState().loadPreset('Missing')).toEqual([])
-      expect(useLayoutStore.getState().activePresetName).toBe('A')
+      state().loadPreset('A')
+      expect(state().activePresetName).toBe('A')
+      expect(state().currentLayout.map((l) => l.i)).toEqual(['console', 'stats'])
+      expect(App.SaveActiveLayout).toHaveBeenCalledWith(
+        stored(item('console'), item('stats', 4, 0)),
+      )
+      expect(App.SaveActiveTiles).toHaveBeenCalledWith(['console', 'stats'])
+    })
+
+    it('does nothing for an unknown name', () => {
+      useLayoutStore.setState({ activePresetName: 'A' })
+      state().loadPreset('Missing')
+      expect(state().activePresetName).toBe('A')
       expect(App.SaveActiveLayout).not.toHaveBeenCalled()
     })
+  })
 
-    it('parses the preset layout, sets it active, and persists it', () => {
+  describe('savePreset', () => {
+    it('stores the dashboard as it stands under a new name', async () => {
       useLayoutStore.setState({
-        presets: [{ name: 'A', layout: layoutStr('a') }],
-        activePresetName: 'Default',
-        currentLayout: [],
+        presets: [{ name: 'A', layout: stored(item('a')) }],
+        currentLayout: [item('console')],
       })
-      useLayoutStore.getState().loadPreset('A')
-      expect(useLayoutStore.getState().activePresetName).toBe('A')
-      expect(useLayoutStore.getState().currentLayout).toEqual([{ i: 'a', x: 0, y: 0, w: 1, h: 1 }])
-      expect(App.SaveActiveLayout).toHaveBeenCalledWith(layoutStr('a'))
+      await state().savePreset('B')
+      expect(state().presets.map((p) => p.name)).toEqual(['A', 'B'])
+      expect(state().activePresetName).toBe('B')
+      expect(App.SaveLayoutPreset).toHaveBeenCalledWith('B', stored(item('console')))
     })
 
-    it('returns the registered tiles the preset places', () => {
+    it('updates a preset of the same name in place', async () => {
       useLayoutStore.setState({
         presets: [
-          {
-            name: 'A',
-            layout: JSON.stringify([
-              { i: 'console', x: 0, y: 0, w: 2, h: 4 },
-              { i: 'gone', x: 2, y: 0, w: 2, h: 4 },
-              { i: 'stats', x: 4, y: 0, w: 2, h: 4 },
-            ]),
-          },
+          { name: 'A', layout: stored(item('a')) },
+          { name: 'B', layout: stored(item('b')) },
         ],
-        currentLayout: [],
+        currentLayout: [item('console')],
       })
-      expect(useLayoutStore.getState().loadPreset('A')).toEqual(['console', 'stats'])
+      await state().savePreset('A')
+      expect(state().presets).toEqual([
+        { name: 'A', layout: stored(item('console')) },
+        { name: 'B', layout: stored(item('b')) },
+      ])
+    })
+
+    it('lists nothing and records the error when the backend rejects', async () => {
+      attachBridge()
+      useLayoutStore.setState({ presets: [], currentLayout: [item('console')] })
+      vi.mocked(App.SaveLayoutPreset).mockRejectedValue(new Error('disk full'))
+      await expect(state().savePreset('B')).rejects.toThrow('disk full')
+      expect(state().presets).toEqual([])
+      expect(state().error).toBe('disk full')
+    })
+
+    it('still lists the preset when there is no bridge to save to', async () => {
+      vi.mocked(App.SaveLayoutPreset).mockRejectedValue(new Error('no bridge'))
+      await state().savePreset('B')
+      expect(state().presets.map((p) => p.name)).toEqual(['B'])
+      expect(state().error).toBeNull()
+    })
+  })
+
+  describe('resetPreset', () => {
+    it('puts a built-in back to how it shipped, and saves it', async () => {
+      useLayoutStore.setState({
+        presets: [{ name: 'Default', layout: stored(item('console')) }],
+        currentLayout: [item('console')],
+      })
+      state().resetPreset('Default')
+      await vi.waitFor(() =>
+        expect(state().presets[0].layout).toBe(DEFAULT_LAYOUT_PRESETS[0].layout),
+      )
+      expect(state().currentLayout).toEqual(parseLayout(DEFAULT_LAYOUT_PRESETS[0].layout))
+      expect(App.SaveLayoutPreset).toHaveBeenCalledWith('Default', DEFAULT_LAYOUT_PRESETS[0].layout)
+    })
+
+    it('puts a custom layout back to how it was saved', () => {
+      useLayoutStore.setState({
+        presets: [{ name: 'Mine', layout: stored(item('console')) }],
+        currentLayout: [item('console'), item('stats', 4, 0)],
+      })
+      state().resetPreset('Mine')
+      expect(state().currentLayout).toEqual([item('console')])
+      expect(App.SaveLayoutPreset).not.toHaveBeenCalled()
     })
   })
 
   describe('deletePreset', () => {
-    it('removes the preset by name and persists the deletion', async () => {
-      useLayoutStore.setState({
-        presets: [
-          { name: 'A', layout: layoutStr('a') },
-          { name: 'B', layout: layoutStr('b') },
-        ],
-        activePresetName: 'B',
-      })
-      await useLayoutStore.getState().deletePreset('A')
-      expect(useLayoutStore.getState().presets.map((p) => p.name)).toEqual(['B'])
+    const two = [
+      { name: 'A', layout: stored(item('console')) },
+      { name: 'B', layout: stored(item('stats')) },
+    ]
+
+    it('removes the preset and leaves another active one alone', async () => {
+      useLayoutStore.setState({ presets: two, activePresetName: 'B' })
+      await state().deletePreset('A')
+      expect(state().presets.map((p) => p.name)).toEqual(['B'])
       expect(App.DeleteLayoutPreset).toHaveBeenCalledWith('A')
-      // deleting a non-active preset leaves activePresetName untouched
-      expect(useLayoutStore.getState().activePresetName).toBe('B')
+      expect(state().activePresetName).toBe('B')
     })
 
-    it('reassigns activePresetName to the first remaining preset when the active one is deleted', async () => {
-      useLayoutStore.setState({
-        presets: [
-          { name: 'A', layout: layoutStr('a') },
-          { name: 'B', layout: layoutStr('b') },
-        ],
-        activePresetName: 'A',
-      })
-      await useLayoutStore.getState().deletePreset('A')
-      expect(useLayoutStore.getState().activePresetName).toBe('B')
+    it('shows the first remaining preset when the active one goes', async () => {
+      useLayoutStore.setState({ presets: two, activePresetName: 'A' })
+      await state().deletePreset('A')
+      expect(state().activePresetName).toBe('B')
+      expect(state().currentLayout).toEqual([item('stats')])
     })
 
-    it('reassigns activePresetName to empty when the last preset is deleted', async () => {
-      useLayoutStore.setState({
-        presets: [{ name: 'A', layout: layoutStr('a') }],
-        activePresetName: 'A',
-      })
-      await useLayoutStore.getState().deletePreset('A')
-      expect(useLayoutStore.getState().activePresetName).toBe('')
-    })
-
-    it('keeps the preset listed and records the error when the backend rejects', async () => {
+    it('keeps the preset and records the error when the backend rejects', async () => {
       attachBridge()
-      useLayoutStore.setState({
-        presets: [
-          { name: 'A', layout: layoutStr('a') },
-          { name: 'B', layout: layoutStr('b') },
-        ],
-        activePresetName: 'A',
-      })
+      useLayoutStore.setState({ presets: two, activePresetName: 'A' })
       vi.mocked(App.DeleteLayoutPreset).mockRejectedValue(new Error('file in use'))
-      await expect(useLayoutStore.getState().deletePreset('A')).rejects.toThrow('file in use')
-      expect(useLayoutStore.getState().presets.map((p) => p.name)).toEqual(['A', 'B'])
-      expect(useLayoutStore.getState().activePresetName).toBe('A')
-      expect(useLayoutStore.getState().error).toBe('file in use')
+      await expect(state().deletePreset('A')).rejects.toThrow('file in use')
+      expect(state().presets).toHaveLength(2)
+      expect(state().error).toBe('file in use')
     })
   })
 
   describe('updateLayout', () => {
-    it('sets currentLayout and persists it', () => {
-      const layout = [{ i: 'x', x: 0, y: 0, w: 1, h: 1 } as LayoutItem]
-      useLayoutStore.getState().updateLayout(layout)
-      expect(useLayoutStore.getState().currentLayout).toEqual(layout)
-      expect(App.SaveActiveLayout).toHaveBeenCalledWith(JSON.stringify(layout))
+    it('sets the layout and persists it with the tile ids', () => {
+      const layout = [item('console'), item('stats', 4, 0)]
+      state().updateLayout(layout)
+      expect(state().currentLayout).toEqual(layout)
+      expect(App.SaveActiveLayout).toHaveBeenCalledWith(serializeLayout(layout))
+      expect(App.SaveActiveTiles).toHaveBeenCalledWith(['console', 'stats'])
     })
 
-    it('still updates currentLayout without throwing when the binding throws synchronously', () => {
-      // The generated Wails binding dereferences window.go eagerly, so it
-      // throws synchronously (not a rejected promise) when window.go is
-      // undefined, e.g. outside the packaged app.
-      vi.mocked(App.SaveActiveLayout).mockImplementation(() => {
-        throw new TypeError("Cannot read properties of undefined (reading 'main')")
-      })
-      const layout = [{ i: 'y', x: 0, y: 0, w: 1, h: 1 } as LayoutItem]
-      expect(() => useLayoutStore.getState().updateLayout(layout)).not.toThrow()
-      expect(useLayoutStore.getState().currentLayout).toEqual(layout)
+    it('stores only the five grid fields of an item', () => {
+      state().updateLayout([{ ...item('console'), moved: true } as GridItem])
+      expect(state().currentLayout).toEqual([item('console')])
     })
 
-    // Records rather than reverts: the layout on screen is what the user just
-    // arranged by hand, and react-grid-layout drives this from a drag callback
-    // that cannot await, so there is nothing to roll back into.
-    it('keeps the arranged layout and records the error when the backend rejects', async () => {
+    it('keeps the arranged layout and records the error on a rejection', async () => {
       attachBridge()
       vi.mocked(App.SaveActiveLayout).mockRejectedValue(new Error('disk full'))
-      const layout = [{ i: 'z', x: 0, y: 0, w: 1, h: 1 } as LayoutItem]
-      useLayoutStore.getState().updateLayout(layout)
-      expect(useLayoutStore.getState().currentLayout).toEqual(layout)
-      await vi.waitFor(() => expect(useLayoutStore.getState().error).toBe('disk full'))
+      state().updateLayout([item('console')])
+      expect(state().currentLayout).toEqual([item('console')])
+      await vi.waitFor(() => expect(state().error).toBe('disk full'))
     })
+  })
+
+  it('knows which layouts are built in', () => {
+    expect(isBuiltInLayout('Default')).toBe(true)
+    expect(isBuiltInLayout('Mine')).toBe(false)
   })
 })

@@ -74,7 +74,7 @@ let latestLoad = 0
  * to share one slot, and picking a second version while an update ran wrote
  * over the running job four ways at once: it wiped the log, it broke the
  * install:log route (which gates on `phase === 'running'`), it made the
- * sidebar's row open the refusal instead of the job, and it made the finished
+ * top bar's row open the refusal instead of the job, and it made the finished
  * update report whichever version the dialog had last been pointed at. Only the
  * backend can say what job exists, so only the backend's events write the job.
  *

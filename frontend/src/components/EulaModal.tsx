@@ -1,11 +1,14 @@
 import { useState } from 'react'
+import { Button } from './ui/Button'
+import { Dialog, DialogActions } from './ui/Dialog'
 import { BrowserOpenURL } from '../../wailsjs/runtime/runtime'
 import { AcceptEula, StartServer } from '../../wailsjs/go/main/App'
 
 const MINECRAFT_EULA_URL = 'https://aka.ms/MinecraftEULA'
 
 interface Props {
-  serverId: string
+  /** The server whose start was refused, or null while nothing is asked. */
+  serverId: string | null
   onClose: () => void
 }
 
@@ -21,6 +24,7 @@ export function EulaModal({ serverId, onClose }: Props) {
   }
 
   const handleAccept = async () => {
+    if (serverId === null) return
     setLoading(true)
     try {
       await AcceptEula(serverId)
@@ -40,55 +44,34 @@ export function EulaModal({ serverId, onClose }: Props) {
   // start with no prompt (#256). What opens on top of a modal is a dialog, by
   // the scale's own rule (lib/layers.ts).
   return (
-    <div className="z-dialog fixed inset-0 flex items-center justify-center bg-black/60">
-      <div className="bg-canvas border-hairline flex w-80 flex-col gap-4 rounded-xl border-amber-400/25 p-5 font-mono">
-        <div className="flex items-center gap-2.5">
-          <span className="text-sm font-bold text-yellow-400">[!]</span>
-          <span className="font-title text-text-primary text-sm font-medium">EULA Required</span>
-        </div>
-
-        <p className="text-text-secondary text-xs leading-relaxed">
-          The Minecraft server requires you to accept the End User License Agreement before it can
-          run.
-        </p>
-
-        <button
-          onClick={openEula}
-          className="text-left text-xs text-yellow-400/70 transition-colors hover:text-yellow-400"
-        >
-          Read the Minecraft EULA →
-        </button>
-
-        <div className="border-border-subtle border-t-hairline flex gap-2 pt-1">
-          <button
-            onClick={handleAccept}
-            disabled={loading}
-            className="text-accent border-accent/30 border-hairline flex-1 rounded py-1.5 text-xs transition-colors disabled:opacity-40"
-            onMouseEnter={(e) => {
-              ;(e.currentTarget as HTMLButtonElement).style.background =
-                'rgb(var(--accent-rgb) / 0.1)'
-            }}
-            onMouseLeave={(e) => {
-              ;(e.currentTarget as HTMLButtonElement).style.background = 'transparent'
-            }}
-          >
-            {loading ? 'Starting…' : 'Accept & Restart'}
-          </button>
-          <button
-            onClick={onClose}
-            disabled={loading}
-            className="text-text-faint px-3 py-1.5 text-xs transition-colors disabled:opacity-40"
-            onMouseEnter={(e) => {
-              ;(e.currentTarget as HTMLButtonElement).style.color = 'var(--text-secondary)'
-            }}
-            onMouseLeave={(e) => {
-              ;(e.currentTarget as HTMLButtonElement).style.color = 'var(--text-faint)'
-            }}
-          >
-            Dismiss
-          </button>
-        </div>
-      </div>
-    </div>
+    <Dialog
+      open={serverId !== null}
+      onClose={() => {
+        if (!loading) onClose()
+      }}
+      title="EULA required"
+      layer="z-dialog"
+      size="sm"
+    >
+      <p className="text-text-secondary m-0">
+        The Minecraft server requires you to accept the End User License Agreement before it can
+        run.
+      </p>
+      <button
+        type="button"
+        onClick={openEula}
+        className="text-text-secondary hover:text-text-primary duration-fast cursor-pointer self-start text-left underline transition-colors"
+      >
+        Read the Minecraft EULA
+      </button>
+      <DialogActions>
+        <Button onClick={onClose} disabled={loading}>
+          Dismiss
+        </Button>
+        <Button variant="accent" onClick={handleAccept} disabled={loading}>
+          {loading ? 'Starting…' : 'Accept & restart'}
+        </Button>
+      </DialogActions>
+    </Dialog>
   )
 }

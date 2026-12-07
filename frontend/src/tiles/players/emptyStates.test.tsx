@@ -1,8 +1,10 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import { PlayerList } from './PlayerList'
 import { PlayerRoster } from './PlayerRoster'
 import type { Player } from '../../types'
+
+vi.mock('../../../wailsjs/go/main/App')
 
 function player(name: string): Player {
   return {
@@ -41,17 +43,17 @@ describe('empty-state wording', () => {
   })
 
   it('PlayerRoster says nobody is on when the server answered', () => {
-    render(<PlayerRoster players={[]} reachable onSelectPlayer={() => {}} />)
+    render(<PlayerRoster players={[]} reachable serverId="srv1" onMutated={() => {}} />)
     expect(screen.getByText('No players online')).toBeTruthy()
   })
 
   it('PlayerRoster says unreachable when the roster fetch failed', () => {
-    render(<PlayerRoster players={[]} reachable={false} onSelectPlayer={() => {}} />)
+    render(<PlayerRoster players={[]} reachable={false} serverId="srv1" onMutated={() => {}} />)
     expect(screen.getByText('Server unreachable')).toBeTruthy()
   })
 
   it('shows the roster rather than either message when players are online', () => {
-    render(<PlayerList players={[player('Steve')]} reachable onSelectPlayer={() => {}} />)
+    render(<PlayerList players={[player('Snadrochka')]} reachable onSelectPlayer={() => {}} />)
     expect(screen.queryByText('No players online')).toBeNull()
     expect(screen.queryByText('Server unreachable')).toBeNull()
   })

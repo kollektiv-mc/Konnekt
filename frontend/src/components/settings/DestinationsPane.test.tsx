@@ -49,7 +49,7 @@ describe('DestinationsPane', () => {
 
   it('lists a destination as saved without any secret in the page', async () => {
     await open([dest()])
-    expect(screen.getByText('secret saved')).toBeTruthy()
+    expect(screen.getByText('Secret saved')).toBeTruthy()
     expect(screen.getByText(/snapshots at https:\/\/acct/)).toBeTruthy()
     expect(document.body.textContent).not.toContain(SECRET)
   })

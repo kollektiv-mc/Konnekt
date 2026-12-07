@@ -27,7 +27,7 @@ interface Props {
  */
 export function NodeMenuHost({ request, rows, onClose }: Props) {
   const shown = useRetained(request)
-  const presence = usePresence(request !== null, 'menu')
+  const presence = usePresence(request !== null)
   const [seen, setSeen] = useState(request)
   const [opening, setOpening] = useState(0)
   if (request !== seen) {

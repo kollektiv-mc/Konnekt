@@ -1,18 +1,15 @@
 // aislop-ignore-file code-quality/duplicate-block -- #313
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import type { ComponentType } from 'react'
 import { EventsOn } from '../wailsjs/runtime/runtime'
 import { StartServer } from '../wailsjs/go/main/App'
 import { Dashboard } from './components/Dashboard'
-import { TileCrate } from './components/TileCrate'
-import { LayoutPresets } from './components/LayoutPresets'
-import { ActiveProcesses } from './components/ActiveProcesses'
-import { ServerSelector } from './components/ServerSelector'
+import { MenuDrawer } from './components/MenuDrawer'
 import { ServerManager, NEW_SERVER } from './components/ServerManager'
 import { ServerInstallModal } from './components/ServerInstallModal'
 import { LoaderUpdateDialog } from './components/ServerManager/LoaderUpdateDialog'
 import { DisconnectConfirm } from './components/DisconnectConfirm'
 import { EulaModal } from './components/EulaModal'
-import type { SettingsSection } from './components/SettingsModal'
 import { useInstallStore } from './stores/useInstallStore'
 import { useLoaderStore } from './stores/useLoaderStore'
 import { useUiStore } from './stores/useUiStore'
@@ -30,8 +27,8 @@ import { useConsoleSync } from './hooks/useConsoleSync'
 import { useCommandsSync } from './hooks/useCommandsSync'
 import { useRemoteSync } from './hooks/useRemoteSync'
 import { useRemoteStore } from './stores/useRemoteStore'
-import { useNavWidth } from './hooks/useNavWidth'
-import { TitleBar } from './components/TitleBar'
+import { useIsPhone } from './hooks/useIsPhone'
+import { TopBar } from './components/TopBar'
 import { EVENTS } from './lib/constants'
 import { hasWailsBridge, isRemoteBrowser } from './lib/ipc'
 
@@ -60,9 +57,6 @@ function titled(title: string, serverID?: string): string {
 const Toasts = lazy(() => import('./components/Toasts').then((m) => ({ default: m.Toasts })))
 // Fetched with the first open: the entry chunk has a budget, and Settings is
 // the largest dialog nothing needs before the user asks for it.
-const SettingsModal = lazy(() =>
-  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal })),
-)
 const RemoteBanner = lazy(() =>
   import('./components/RemoteChrome').then((m) => ({ default: m.RemoteBanner })),
 )
@@ -86,28 +80,22 @@ function App() {
   // a flag because the prompt is for the server that tripped it, which is not
   // always the selected one: a schedule can start another server (#236).
   const [eulaFor, setEulaFor] = useState<string | null>(null)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  // Kept mounted from the first open, so closing runs the exit animation
-  // rather than unmounting the dialog mid-frame.
-  const [settingsLayer, setSettingsLayer] = useState(false)
-  if (settingsOpen && !settingsLayer) setSettingsLayer(true)
-  // The section Settings opens on, set by the title bar's Remote chip and
-  // cleared by the gear, so the gear opens Settings on its own default.
-  const [settingsSection, setSettingsSection] = useState<SettingsSection | undefined>(undefined)
-  const { width: navWidth, resizing, onHandleMouseDown, onHandleDoubleClick } = useNavWidth()
-  // Any drag that moves the navbar or something inside it. While one is in
-  // flight nothing in there should light up under the pointer: the row being
-  // reordered has its own accent outline to keep, and a resize drags the
-  // pointer straight across every row on its way. Suppressing at the container
-  // rather than per-rule because it is the same answer for all of them, and
-  // because a `hover:` variant outranks whatever base class it is fighting.
-  // The gestures themselves are on window listeners and read rects, so nothing
-  // here depends on the navbar being hit-testable mid-drag.
-  const crateDragging = useUiStore((s) => s.crateDragId !== null || s.draggingTileId !== null)
-  const navFrozen = resizing || crateDragging
-  // Below 640px the nav is the home screen and a maximized tile is a page, so
+  const settingsOpen = useUiStore((s) => s.settingsOpen)
+  // Loaded on the first open and kept mounted, so closing runs the exit fade.
+  // By hand rather than through lazy(): React holds a Suspense fallback for
+  // 300ms before it reveals what loaded, and for that long the dashboard
+  // showed undimmed between the menu closing and Settings fading in.
+  const [SettingsModal, setSettingsModal] = useState<ComponentType | null>(null)
+  useEffect(() => {
+    if (!settingsOpen || SettingsModal) return
+    void import('./components/SettingsModal').then((m) => setSettingsModal(() => m.SettingsModal))
+  }, [settingsOpen, SettingsModal])
+  // Below 640px the menu is the home screen and a maximized tile is a page, so
   // the two swap on this and the grid is never drawn.
-  const tileOpen = useUiStore((s) => s.maximizedTileId !== null)
+  const pageOpen = useUiStore(
+    (s) => s.maximizedTileId !== null || s.settingsOpen || s.serverManagerOpen,
+  )
+  const isPhone = useIsPhone()
   const autoStarted = useRef(false)
   const lowTpsWarned = useRef(false)
 
@@ -228,7 +216,7 @@ function App() {
     }
   }, [])
 
-  // Backup / restore notifications + sidebar progress tracking
+  // Backup / restore notifications + top bar progress tracking
   useEffect(() => {
     let c1: (() => void) | undefined
     let c2: (() => void) | undefined
@@ -324,7 +312,7 @@ function App() {
     }
   }, [])
 
-  // Mod install progress → sidebar ActiveProcesses + tile top bar
+  // Mod install progress → top bar ActiveProcesses + tile top bar
   useEffect(() => {
     let c1: (() => void) | undefined
     let c2: (() => void) | undefined
@@ -371,7 +359,7 @@ function App() {
     }
   }, [])
 
-  // Server installer → the install modal's state, the sidebar row, and the
+  // Server installer → the install modal's state, the top bar row, and the
   // add-server form. All of it lives here rather than in the modal because the
   // modal can be dismissed mid-install and the work carries on.
   useEffect(() => {
@@ -445,7 +433,7 @@ function App() {
     }
   }, [])
 
-  // Loader update → the update dialog's log and outcome, plus the sidebar chip.
+  // Loader update → the update dialog's log and outcome, plus the top bar chip.
   // Its log rides on install:log, which the installer emits for both a first
   // install and an update; the loader:update-* events are what tell the two
   // apart, so the log listener is only armed while an update is running.
@@ -642,118 +630,29 @@ function App() {
   }, [])
 
   return (
-    // A column now, not a row: the app draws its own title bar across the top
-    // (see components/TitleBar.tsx and main.go's Frameless), and the navbar and
-    // the canvas share the space under it. min-h-0 on the row is what keeps the
-    // navbar's own scroller scrolling instead of growing the flex item past the
-    // viewport.
-    <div className="flex h-screen flex-col overflow-hidden">
-      <TitleBar
-        onOpenSettings={() => {
-          setSettingsSection(undefined)
-          setSettingsOpen(true)
-        }}
-        onOpenRemote={
-          isRemoteBrowser()
-            ? undefined
-            : () => {
-                setSettingsSection('remote')
-                setSettingsOpen(true)
-              }
-        }
-      />
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <aside
-          className={`border-r-hairline border-border-subtle flex shrink-0 flex-col overflow-y-auto max-sm:!w-full max-sm:border-r-0 ${
-            navFrozen ? 'pointer-events-none' : ''
-          } ${tileOpen ? 'max-sm:hidden' : ''}`}
-          // eslint-disable-next-line no-restricted-syntax -- navWidth is a live drag-computed value
-          style={{ width: navWidth }}
-        >
-          {/* Horizontal padding comes from .scroll-stable, which nets the
-              scrollbar's reserved gutter out of it so the cards sit evenly
-              between the navbar's edges whether or not the platform reserves one.
-              It is the same 12px this py-3 is, so the column is inset equally on
-              all three sides.
-
-              py-3, matching Dashboard.tsx's GRID_CONTAINER_PADDING[1] — keep the
-              two in step, it is module-private there and reaching it from here
-              would mean an inline style the lint rule restricts. That is the
-              whole point of the title bar: with the wordmark and the gear moved
-              up into it, this column has no header left to clear, so its first
-              card starts at the same 12px inset as the canvas's first tile and
-              the two columns finally begin on one line. It was py-2 under a 52px
-              header, which put them a header apart.
-
-              gap-3, which is Dashboard.tsx's GRID_MARGIN[1] and the same 12px
-              again. The column's inset and the space between its cards are one
-              rhythm, the canvas's, so nothing in either column is measured
-              against a value the other does not use. It was gap-2, left over
-              from when the whole column was on an 8px scale.
-
-              One scrolling column for all four sections, rather than a fixed
-              server list, a scrolling crate and a panel pinned to the bottom
-              edge. Each section draws its own card now, so the rules that used to
-              separate them are gone, and the gap between the cards is what reads
-              as the separation. Layouts is in here with the rest rather than
-              pinned below: pinned, it had to grow upwards to keep its header
-              still, which is not a shape a tile can have. */}
-          <div className="scroll-stable flex flex-1 flex-col gap-3 py-3">
-            <ServerSelector />
-            <TileCrate />
-            <LayoutPresets />
-          </div>
-          {/* Stays outside the scroller and below it: live work is status, not a
-              section, and it has to be visible while the column above is
-              scrolled somewhere else. */}
-          <ActiveProcesses />
-        </aside>
-        {/* Straddles the navbar's border on a negative margin, so it is 4px of
-            grab area that costs the layout nothing and the canvas does not shift
-            the moment the pointer nears it. `relative` is what keeps <main> from
-            taking the half that overlaps it, since a later sibling would
-            otherwise win the hit test.
-
-            What lights up is the hairline inside, not the whole grab area: the
-            target wants to be forgiving, the line it draws does not. */}
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize navbar"
-          onMouseDown={onHandleMouseDown}
-          onDoubleClick={onHandleDoubleClick}
-          className="group relative z-10 -mx-0.5 flex w-1 shrink-0 cursor-col-resize justify-center bg-transparent max-sm:hidden"
-        >
-          <div className="group-hover:bg-accent group-active:bg-accent h-full w-px transition-colors" />
-        </div>
-        {/* A phone never draws the grid: with no tile open the nav is the page. */}
-        <main className={`flex-1 overflow-hidden ${tileOpen ? '' : 'max-sm:hidden'}`}>
+    // The app draws its own top bar (main.go's Frameless) and everything else
+    // is a page under it. `relative` on the page area is what the maximized
+    // tile, Settings and the server manager fill.
+    <div className="bg-canvas flex h-screen flex-col overflow-hidden">
+      <TopBar />
+      <div className="relative min-h-0 flex-1 overflow-hidden">
+        <main className="h-full overflow-hidden">
           <Dashboard />
         </main>
+        {SettingsModal && <SettingsModal />}
+        <ServerManager />
+        {/* After the pages, so the menu opens over Settings as it does over a
+            tile. A phone never draws the grid: with no tile open the menu is
+            the page. */}
+        <MenuDrawer pinned={isPhone && !pageOpen} />
       </div>
 
-      {eulaFor !== null && <EulaModal serverId={eulaFor} onClose={() => setEulaFor(null)} />}
+      <EulaModal serverId={eulaFor} onClose={() => setEulaFor(null)} />
 
-      {settingsLayer && (
-        <Suspense fallback={null}>
-          <SettingsModal
-            open={settingsOpen}
-            onClose={() => setSettingsOpen(false)}
-            initialSection={settingsSection}
-          />
-        </Suspense>
-      )}
-
-      {/* Every overlay below is rendered here, after <main>, on purpose, and
-          for two reasons that are not the z-index: <aside> goes
-          pointer-events-none while the navbar is resized or a crate drag is
-          in flight, and a nested overlay would inherit that; and an overlay
-          opened from inside another overlay's subtree is clamped in that
-          overlay's stacking context. Which of these sits above the maximized
-          tile is the layering scale's call (lib/layers.ts: z-modal and
-          z-dialog over z-overlay), not document order. It used to be the
-          latter, which is how the manager opened underneath an open tile. */}
-      <ServerManager />
+      {/* Rendered after the page area on purpose: an overlay opened from inside
+          another overlay's subtree is clamped in that overlay's stacking
+          context. Which of these sits above a page is the layering scale's call
+          (lib/layers.ts), not document order. */}
       <DisconnectConfirm />
       {/* Never in a remote browser: its store is never loaded (useRemoteSync),
           so nothing is ever waiting there. */}

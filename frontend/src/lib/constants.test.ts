@@ -1,66 +1,29 @@
 import { describe, it, expect } from 'vitest'
-import type { LayoutItem } from 'react-grid-layout'
-import { DEFAULT_LAYOUT_PRESETS, COLS } from './constants'
+import { DEFAULT_LAYOUT_PRESETS } from './constants'
 import { TILE_REGISTRY } from '../tiles/registry'
-import { TILE_MIN, TILE_MAX, collides } from './gridSizing'
+import { GRID_COLS, GRID_ROWS, parseLayout } from './grid'
 
 const KNOWN_IDS = new Set(TILE_REGISTRY.map((t) => t.id))
-
-// One screen of a 1080p-class window; see the comment on DEFAULT_LAYOUT_PRESETS.
-const SCREEN_ROWS = 18
 const CRUCIAL = ['console', 'quick-commands', 'stats', 'performance', 'players']
 
-const ids = (name: string) =>
-  (JSON.parse(DEFAULT_LAYOUT_PRESETS.find((p) => p.name === name)!.layout) as LayoutItem[]).map(
-    (l) => l.i,
-  )
+const items = (name: string) =>
+  parseLayout(DEFAULT_LAYOUT_PRESETS.find((p) => p.name === name)!.layout)!
+const ids = (name: string) => items(name).map((l) => l.i)
 
 describe('DEFAULT_LAYOUT_PRESETS', () => {
   for (const preset of DEFAULT_LAYOUT_PRESETS) {
     describe(preset.name, () => {
-      const layout: LayoutItem[] = JSON.parse(preset.layout)
-
-      it('references only known tile ids', () => {
-        for (const item of layout) {
-          expect(KNOWN_IDS.has(item.i)).toBe(true)
-        }
+      // parseLayout refuses overlap, overflow and a tile under the minimum.
+      it('is a valid layout of known tiles', () => {
+        const layout = parseLayout(preset.layout)
+        expect(layout).not.toBeNull()
+        for (const item of layout!) expect(KNOWN_IDS.has(item.i)).toBe(true)
+        expect(new Set(layout!.map((l) => l.i)).size).toBe(layout!.length)
       })
 
-      it('sizes every tile within the shared min..max resize range', () => {
-        for (const item of layout) {
-          expect(item.w).toBeGreaterThanOrEqual(TILE_MIN.w)
-          expect(item.w).toBeLessThanOrEqual(TILE_MAX.w)
-          expect(item.h).toBeGreaterThanOrEqual(TILE_MIN.h)
-          expect(item.h).toBeLessThanOrEqual(TILE_MAX.h)
-        }
-      })
-
-      if (preset.name !== 'Default') {
-        it('fits one screen without scrolling', () => {
-          for (const item of layout) {
-            expect(item.y + item.h).toBeLessThanOrEqual(SCREEN_ROWS)
-          }
-        })
-      }
-
-      it('fits within the grid column count', () => {
-        for (const item of layout) {
-          expect(item.x + item.w).toBeLessThanOrEqual(COLS)
-          expect(item.x).toBeGreaterThanOrEqual(0)
-        }
-      })
-
-      it('has no overlapping tiles', () => {
-        for (let i = 0; i < layout.length; i++) {
-          for (let j = i + 1; j < layout.length; j++) {
-            expect(collides(layout[i], layout[j])).toBe(false)
-          }
-        }
-      })
-
-      it('has no duplicate tile ids', () => {
-        const ids = layout.map((l) => l.i)
-        expect(new Set(ids).size).toBe(ids.length)
+      it('fills the window', () => {
+        const area = items(preset.name).reduce((sum, l) => sum + l.w * l.h, 0)
+        expect(area).toBe(GRID_COLS * GRID_ROWS)
       })
     })
   }
@@ -76,11 +39,8 @@ describe('DEFAULT_LAYOUT_PRESETS', () => {
   })
 
   it('Console Focus gives the console most of the board', () => {
-    const layout: LayoutItem[] = JSON.parse(
-      DEFAULT_LAYOUT_PRESETS.find((p) => p.name === 'Console Focus')!.layout,
-    )
-    const log = layout.find((l) => l.i === 'console')!
-    expect(log.w * log.h).toBeGreaterThan((COLS * SCREEN_ROWS) / 2)
-    expect(layout.length).toBeLessThan(KNOWN_IDS.size / 2)
+    const log = items('Console Focus').find((l) => l.i === 'console')!
+    expect(log.w * log.h).toBeGreaterThan((GRID_COLS * GRID_ROWS) / 2)
+    expect(ids('Console Focus').length).toBeLessThan(KNOWN_IDS.size / 2)
   })
 })

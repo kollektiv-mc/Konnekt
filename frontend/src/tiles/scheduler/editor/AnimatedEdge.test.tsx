@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, fireEvent, cleanup, waitFor } from '@testing-library/react'
 import { Position, ReactFlowProvider, useEdges, type Edge, type EdgeProps } from '@xyflow/react'
 import { AnimatedEdge } from './AnimatedEdge'
+import { CTRL_PORT_COLOR } from './blockMeta'
 import { SchedulerCtx, type SchedulerCtxValue } from './schedulerContext'
 import { edgeWaypoints } from './edgeGeometry'
 
@@ -93,15 +94,7 @@ function renderLive(
       </SchedulerCtx.Provider>
     </ReactFlowProvider>,
   )
-  settle(utils.container)
   return { ...utils, recordPre, corners: () => edgeWaypoints(latest[0]?.data) }
-}
-
-// The entrance animation branch renders first; settle it so tests exercise the
-// steady-state path (the one visible for the vast majority of an edge's life).
-function settle(container: HTMLElement) {
-  const drawIn = container.querySelector('.edge-draw-in')
-  if (drawIn) fireEvent.animationEnd(drawIn)
 }
 
 describe('AnimatedEdge', () => {
@@ -113,12 +106,6 @@ describe('AnimatedEdge', () => {
     expect(Number(interaction?.getAttribute('stroke-width'))).toBeGreaterThanOrEqual(20)
   })
 
-  it('keeps the interaction path present after the entrance animation settles', () => {
-    const { container } = renderEdge()
-    settle(container)
-    expect(container.querySelector('.react-flow__edge-interaction')).not.toBeNull()
-  })
-
   // Regression guard: xyflow's `.react-flow__edge` group sets `pointer-events:
   // visibleStroke` (not `.react-flow__edge-path` itself, which has no
   // pointer-events rule at all), so without an explicit override the visible
@@ -128,30 +115,23 @@ describe('AnimatedEdge', () => {
   // handler of its own there, causing hover to flicker off.
   it('keeps the visible path out of hit-testing so it cannot steal hover from the interaction path', () => {
     const { container } = renderEdge()
-    settle(container)
     const path = container.querySelector('.react-flow__edge-path')
     expect(path?.getAttribute('style')).toContain('pointer-events: none')
   })
 
-  it('keeps the visible path non-interactive during the entrance animation too', () => {
-    const { container } = renderEdge()
-    const path = container.querySelector('.react-flow__edge-path')
-    expect(path?.getAttribute('style')).toContain('pointer-events: none')
-  })
-
-  it('highlights the visible path with the accent color when selected', () => {
+  it('highlights a selected path in the primary text colour', () => {
     const { container } = renderEdge({ selected: true })
-    settle(container)
     const path = container.querySelector('.react-flow__edge-path')
-    expect(path?.getAttribute('style')).toContain('stroke: var(--accent)')
-    expect(path?.getAttribute('style')).toContain('stroke-width: 2.5')
+    expect(path?.getAttribute('style')).toContain('stroke: var(--text-primary)')
+    expect(path?.getAttribute('style')).toContain('stroke-width: 2')
+    expect(path?.getAttribute('style')).toContain('stroke-opacity: 1')
   })
 
   it('does not highlight the path when not selected', () => {
     const { container } = renderEdge({ selected: false })
-    settle(container)
     const path = container.querySelector('.react-flow__edge-path')
-    expect(path?.getAttribute('style') ?? '').not.toContain('var(--accent)')
+    expect(path?.getAttribute('style') ?? '').not.toContain('var(--text-primary)')
+    expect(path?.getAttribute('style')).toContain('stroke-opacity: 0.7')
   })
 
   it('wins the selected highlight over an inline data-edge stroke override', () => {
@@ -160,35 +140,48 @@ describe('AnimatedEdge', () => {
       style: { stroke: '#60a5fa' },
       data: { kind: 'data' },
     })
-    settle(container)
     const path = container.querySelector('.react-flow__edge-path')
-    expect(path?.getAttribute('style')).toContain('stroke: var(--accent)')
+    expect(path?.getAttribute('style')).toContain('stroke: var(--text-primary)')
   })
 
-  it('highlights the visible path with a darker accent on hover', () => {
+  it('draws a control wire in the colour of the port it leaves', () => {
+    const { container } = renderEdge({ sourceHandleId: 'ctrl:onFailed' })
+    const path = container.querySelector('.react-flow__edge-path') as SVGPathElement
+    expect(path.style.stroke).toBe('rgb(239, 68, 68)')
+    expect(CTRL_PORT_COLOR.onFailed).toBe('#ef4444')
+  })
+
+  it('keeps a data wire in its own type colour', () => {
+    const { container } = renderEdge({
+      style: { stroke: '#60a5fa' },
+      data: { kind: 'data' },
+      sourceHandleId: 'data:x',
+    })
+    const path = container.querySelector('.react-flow__edge-path') as SVGPathElement
+    expect(path.style.stroke).toBe('rgb(96, 165, 250)')
+  })
+
+  it('fully opaques the visible path on hover, keeping its colour', () => {
     const { container } = renderEdge()
-    settle(container)
     const interaction = container.querySelector('.react-flow__edge-interaction')!
     fireEvent.mouseEnter(interaction)
-    const path = container.querySelector('.react-flow__edge-path')
-    const hoverStyle = path?.getAttribute('style') ?? ''
-    expect(hoverStyle).toContain('color-mix(in srgb, var(--accent) 60%, black)')
-    expect(hoverStyle).not.toContain('stroke: var(--accent);')
+    const hover = container.querySelector('.react-flow__edge-path')?.getAttribute('style') ?? ''
+    expect(hover).toContain('stroke-opacity: 1')
+    expect(hover).toContain('stroke-width: 2')
+    expect(hover).not.toContain('var(--text-primary)')
 
     fireEvent.mouseLeave(interaction)
     expect(
       container.querySelector('.react-flow__edge-path')?.getAttribute('style') ?? '',
-    ).not.toContain('color-mix')
+    ).toContain('stroke-opacity: 0.7')
   })
 
   it('lets selection win over hover so they read as visually distinct states', () => {
     const { container } = renderEdge({ selected: true })
-    settle(container)
     const interaction = container.querySelector('.react-flow__edge-interaction')!
     fireEvent.mouseEnter(interaction)
     const path = container.querySelector('.react-flow__edge-path')
-    expect(path?.getAttribute('style')).toContain('stroke: var(--accent);')
-    expect(path?.getAttribute('style')).not.toContain('color-mix')
+    expect(path?.getAttribute('style')).toContain('stroke: var(--text-primary)')
   })
 
   it('lets a fired edge win over selection', () => {
@@ -201,9 +194,13 @@ describe('AnimatedEdge', () => {
         </SchedulerCtx.Provider>
       </ReactFlowProvider>,
     )
-    settle(container)
     const path = container.querySelector('.react-flow__edge-path')
-    expect(path?.getAttribute('style')).toContain('drop-shadow')
+    expect(path?.getAttribute('style')).toContain('stroke: var(--accent)')
+  })
+
+  it('draws no entrance animation', () => {
+    const { container } = renderEdge()
+    expect(container.querySelector('.edge-draw-in')).toBeNull()
   })
 
   it('draws a straight line between the endpoints when there are no corners', () => {
@@ -235,11 +232,6 @@ describe('AnimatedEdge', () => {
     expect(d).not.toContain('L')
     expect(d).toContain(' 50,40 ')
     expect(container.querySelector('.react-flow__edge-interaction')?.getAttribute('d')).toBe(d)
-  })
-
-  it('keeps the draw-in normalisation on a routed edge', () => {
-    const { container } = renderEdge({ data: { waypoints: [{ x: 50, y: 40 }] } })
-    expect(container.querySelector('.edge-draw-in')?.getAttribute('pathLength')).toBe('1')
   })
 })
 

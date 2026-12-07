@@ -1,3 +1,5 @@
+import { Icon } from '../../components/ui/Icon'
+import { ExternalLink } from '../../lib/icons'
 import { Tooltip } from '../../components/ui/Tooltip'
 import { MANUAL_DOWNLOAD_REASON, openPage } from './manualDownload'
 
@@ -20,9 +22,10 @@ export function ManualDownloadLink({
           e.stopPropagation()
           openPage(url)
         }}
-        className={`text-accent text-xs underline-offset-2 hover:underline ${className}`}
+        className={`text-text-secondary hover:text-text-primary inline-flex cursor-pointer items-center gap-1 bg-transparent p-0 transition-colors ${className}`}
       >
-        {label} ↗
+        {label}
+        <Icon icon={ExternalLink} size="xs" />
       </button>
     </Tooltip>
   )

@@ -1,14 +1,13 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { render, cleanup, fireEvent, screen, waitFor, act } from '@testing-library/react'
 import { TILE_REGISTRY } from './registry'
-import { ServerRow } from '../components/ServerRow'
 import { ServerDetail } from '../components/ServerManager/ServerDetail'
-import { TitleBar } from '../components/TitleBar'
+import { TopBar } from '../components/TopBar'
 import { QuickCommandsPanel } from '../components/QuickCommandsPanel'
-import { LayoutPresets } from '../components/LayoutPresets'
-import { PlayerDetailPopup } from './players/PlayerDetailPopup'
+import { PlayerDetail } from './players/PlayerDetail'
+import { TileShapeContext } from './TileWrapper/useTileShape'
 import { useCommandsStore } from '../stores/useCommandsStore'
-import { useLayoutStore } from '../stores/useLayoutStore'
+import { useServerConfigStore } from '../stores/useServerConfigStore'
 import { GetStatsHistory } from '../../wailsjs/go/main/App'
 import { WindowMinimise } from '../../wailsjs/runtime/runtime'
 import type { CommandButton } from '../stores/useCommandsStore'
@@ -56,7 +55,14 @@ describe('no Wails bridge', () => {
 
   it.each(TILE_REGISTRY.map((t) => [t.id, t] as const))('renders the %s tile', (_id, tile) => {
     const Tile = tile.component
-    expect(() => render(<Tile serverId="srv1" />)).not.toThrow()
+    // A face is only rendered once its panel has measured it (TilePanel).
+    expect(() =>
+      render(
+        <TileShapeContext.Provider value="card">
+          <Tile serverId="srv1" />
+        </TileShapeContext.Provider>,
+      ),
+    ).not.toThrow()
   })
 
   it.each(TILE_REGISTRY.map((t) => [t.id, t] as const))(
@@ -68,31 +74,40 @@ describe('no Wails bridge', () => {
   )
 
   // Not tiles, but the same shape: a binding read from an effect (ServerDetail)
-  // and from a hover handler (ServerRow).
-  it('renders a sidebar server row and survives the hover that primes its summary', () => {
-    const { container } = render(
-      <ServerRow cfg={CONFIG} active={false} onSelect={() => {}} onEdit={() => {}} />,
-    )
-    const row = container.firstElementChild as HTMLElement
-    expect(row).toBeTruthy()
-    expect(() => fireEvent.mouseEnter(row)).not.toThrow()
+  // and from a hover handler (a server tab in the top bar).
+  it('renders a server tab and survives the hover that primes its summary', () => {
+    vi.useFakeTimers()
+    try {
+      // loadConfigs would replace the list with what the missing bridge returns.
+      useServerConfigStore.setState({
+        configs: [CONFIG],
+        activeId: 'srv1',
+        loadConfigs: async () => {},
+      })
+      render(<TopBar />)
+      const tab = screen.getByRole('tab', { name: 'Test' })
+      fireEvent.mouseEnter(tab)
+      expect(() => act(() => vi.advanceTimersByTime(1100))).not.toThrow()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('renders the server manager detail panel', () => {
     expect(() => render(<ServerDetail config={CONFIG} />)).not.toThrow()
   })
 
-  // The title bar is the one place that calls the *runtime* bindings rather
+  // The top bar is the one place that calls the *runtime* bindings rather
   // than the generated Go ones, and they fail the same way for the same reason:
   // `window.runtime` is as absent here as `window.go`. Worth its own case
-  // because a title bar that threw would take the whole window's chrome with
+  // because a top bar that threw would take the whole window's chrome with
   // it, and because pressing Close in the preview must be a no-op rather than
   // an error — there is no window to quit.
-  it('renders the title bar, and its window controls no-op', () => {
+  it('renders the top bar, and its window controls no-op', () => {
     expect('runtime' in window).toBe(false)
     expect(() => WindowMinimise()).toThrow(TypeError)
 
-    const { getByRole } = render(<TitleBar onOpenSettings={() => {}} />)
+    const { getByRole } = render(<TopBar />)
     expect(() => fireEvent.click(getByRole('button', { name: 'Minimize window' }))).not.toThrow()
     expect(() => fireEvent.click(getByRole('button', { name: 'Close window' }))).not.toThrow()
   })
@@ -140,53 +155,41 @@ const PLAYER = {
 // for a binding: the bindings stay real and bridgeless, as above.
 describe('no Wails bridge, from a click', () => {
   it('sends a quick command without an error escaping the handler', () => {
+    // The face lists what fits, and jsdom has no layout to say what does.
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
     useCommandsStore.setState({
       items: [{ id: '1', label: 'Kit', kind: 'cmd', value: 'give @p stone' } as CommandButton],
       hydrated: true,
       loading: false,
       error: null,
     })
-    render(<QuickCommandsPanel serverId="srv1" />)
-    expect(clickCollectingErrors(screen.getByRole('button', { name: 'Kit' }))).toEqual([])
-  })
-
-  // handleReset writes every default preset, then reloads and selects
-  // 'Default'. With the write throwing, the reload and the selection never
-  // ran and the handler's promise rejected with nobody to catch it.
-  it('resets the layout presets to the defaults', async () => {
-    useLayoutStore.setState({
-      presets: [{ name: 'Mine', layout: '[]' }],
-      activePresetName: 'Mine',
-      currentLayout: [],
-      error: null,
-    })
-    render(<LayoutPresets />)
-    fireEvent.click(screen.getByRole('button', { name: '↺ Reset to defaults' }))
-    fireEvent.click(screen.getByRole('button', { name: '↺ Confirm reset' }))
-    await waitFor(() => expect(useLayoutStore.getState().activePresetName).toBe('Default'))
+    render(
+      <TileShapeContext.Provider value="card">
+        <QuickCommandsPanel serverId="srv1" />
+      </TileShapeContext.Provider>,
+    )
+    expect(clickCollectingErrors(screen.getByRole('button', { name: /Kit/ }))).toEqual([])
+    vi.restoreAllMocks()
   })
 
   it('pardons a banned player and reports the mutation', async () => {
     const onMutated = vi.fn()
     render(
-      <PlayerDetailPopup
+      <PlayerDetail
         player={{ ...PLAYER, online: false, banned: true }}
         serverId="srv1"
-        onClose={() => {}}
         onMutated={onMutated}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'pardon' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pardon' }))
     await waitFor(() => expect(onMutated).toHaveBeenCalled())
   })
 
-  it('confirms a kick and closes', async () => {
-    const onClose = vi.fn()
-    render(
-      <PlayerDetailPopup player={PLAYER} serverId="srv1" onClose={onClose} onMutated={() => {}} />,
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'kick' }))
+  it('confirms a kick and reports the mutation', async () => {
+    const onMutated = vi.fn()
+    render(<PlayerDetail player={PLAYER} serverId="srv1" onMutated={onMutated} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Kick' }))
     fireEvent.click(screen.getByRole('button', { name: 'Confirm kick' }))
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    await waitFor(() => expect(onMutated).toHaveBeenCalled())
   })
 })

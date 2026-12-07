@@ -4,7 +4,8 @@ import type { Destination, SnapshotLinkResult } from '../../stores/useDestinatio
 import { errMsg } from '../../lib/ipc'
 import { Toggle } from '../ui/Toggle'
 import { CopyButton } from './CopyButton'
-import { ACCENT_BUTTON, DANGER_BUTTON, QUIET_BUTTON } from './controls'
+import { Button } from '../ui/Button'
+import { ListRow } from '../ui/SettingRow'
 
 type Confirming = 'mode' | 'rotate' | null
 
@@ -53,75 +54,72 @@ export function SnapshotLinkRow({ destination }: { destination: Destination }) {
   const fetchLink = async () => (await getSnapshotLink(destination.id)).link
 
   return (
-    <div className="flex flex-col gap-2 pb-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-text-secondary text-xs">Snapshot link</span>
+    <div className="flex flex-col">
+      <ListRow label="Snapshot link" sub={isPrivate ? 'Private link' : 'Public'}>
         <Toggle
           label={`Private link for ${destination.name}`}
           checked={isPrivate}
           disabled={busy}
           onChange={() => setConfirming('mode')}
         />
-        <span className="text-text-primary text-xs">{isPrivate ? 'Private link' : 'Public'}</span>
-        <span className="ml-auto flex items-center gap-2">
-          <CopyButton text={fetchLink} label="Copy link" onResult={onCopied} />
-          {isPrivate && (
-            <button
-              disabled={busy}
-              onClick={() => setConfirming('rotate')}
-              className={QUIET_BUTTON}
-              aria-label={`Rotate link for ${destination.name}`}
-            >
-              Rotate link
-            </button>
-          )}
-        </span>
-      </div>
+        <CopyButton text={fetchLink} label="Copy link" onResult={onCopied} />
+        {isPrivate && (
+          <Button
+            disabled={busy}
+            onClick={() => setConfirming('rotate')}
+            aria-label={`Rotate link for ${destination.name}`}
+          >
+            Rotate link
+          </Button>
+        )}
+      </ListRow>
 
       {confirming === 'mode' && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 py-2">
           <span className="text-text-muted text-xs">
             {isPrivate
               ? 'Make the published snapshot public again? The private link stops working.'
               : 'Move the published snapshot under a private link? The address everyone uses now stops working.'}
           </span>
-          <button
+          <Button
             disabled={busy}
             onClick={() => void move(() => setSnapshotLinkPrivate(destination.id, !isPrivate))}
-            className={ACCENT_BUTTON}
           >
             Confirm switch
-          </button>
-          <button onClick={() => setConfirming(null)} className={QUIET_BUTTON}>
+          </Button>
+          <Button variant="quiet" onClick={() => setConfirming(null)}>
             Keep
-          </button>
+          </Button>
         </div>
       )}
       {confirming === 'rotate' && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 py-2">
           <span className="text-text-muted text-xs">
             Everyone with the current link loses access. The snapshot is moved to a new one.
           </span>
-          <button
+          <Button
+            variant="danger"
             disabled={busy}
             onClick={() => void move(() => rotateSnapshotLink(destination.id))}
-            className={DANGER_BUTTON}
           >
             Confirm rotate
-          </button>
-          <button onClick={() => setConfirming(null)} className={QUIET_BUTTON}>
+          </Button>
+          <Button variant="quiet" onClick={() => setConfirming(null)}>
             Keep
-          </button>
+          </Button>
         </div>
       )}
 
       {busy && (
-        <p role="status" className="text-text-muted text-xs">
+        <p role="status" className="text-text-muted m-0 py-2 text-xs">
           Moving the published snapshot.
         </p>
       )}
       {note && !busy && (
-        <p role="status" className={`text-xs ${note.bad ? 'text-danger' : 'text-success'}`}>
+        <p
+          role="status"
+          className={`m-0 py-2 text-xs ${note.bad ? 'text-danger' : 'text-text-secondary'}`}
+        >
           {note.text}
         </p>
       )}

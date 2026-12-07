@@ -1,9 +1,14 @@
 import { useRef, useState } from 'react'
-import type { ReactNode, RefObject } from 'react'
+import type { RefObject } from 'react'
 import type { Edge as FlowEdge } from '@xyflow/react'
-import { Popover } from '../../../components/ui/Popover'
+import { Button } from '../../../components/ui/Button'
+import { FadeText } from '../../../components/ui/FadeText'
 import { Icon } from '../../../components/ui/Icon'
-import { Check, Ellipsis, Plus, TriangleAlert } from '../../../lib/icons'
+import { Panel } from '../../../components/ui/Panel'
+import { Popover } from '../../../components/ui/Popover'
+import { TextInput } from '../../../components/ui/TextInput'
+import { SwitchState, Toggle } from '../../../components/ui/Toggle'
+import { ChevronDown, Ellipsis, TriangleAlert } from '../../../lib/icons'
 import { usePresence } from '../../../hooks/usePresence'
 import type { models } from '../../../../wailsjs/go/models'
 import { NO_GRAPH_KEYS } from './blockMeta'
@@ -16,12 +21,19 @@ import { MenuDivider, MenuRow } from './MenuRow'
 import type { RunStatus } from './runStatus'
 import { WarningsMenu } from './WarningsMenu'
 
-/** The View menu's choices. The editor owns the preference; the bar only flips it. */
+/** The View menu's choices. The editor owns the state; the bar only flips it. */
 export interface ViewOptions {
   curvedEdges: boolean
   onToggleCurvedEdges: () => void
   snapToGrid: boolean
   onToggleSnapToGrid: () => void
+  onZoomIn: () => void
+  onZoomOut: () => void
+  onFitView: () => void
+  blocksOpen: boolean
+  onToggleBlocks: () => void
+  minimap: boolean
+  onToggleMinimap: () => void
 }
 
 interface ToolbarProps {
@@ -30,7 +42,10 @@ interface ToolbarProps {
   graphId: string | null
   graphName: string
   graphEnabled: boolean
-  dirty: boolean
+  /** How many edits are unsaved; 0 when the canvas matches the last save. */
+  changes: number
+  /** The last run's time and result, as a line: "Last run 30 Nov, 04:00, done". */
+  lastRun: string | null
   saving: boolean
   nodes: BlockFlowNode[]
   edges: FlowEdge[]
@@ -70,73 +85,25 @@ interface ToolbarProps {
 
 type MenuId = 'graph' | 'edit' | 'view' | 'overflow' | 'warnings'
 
-// The bar is two groups, each one bordered box of flush segments split by a
-// hairline. Every segment is the same height and a fixed height at that, so
-// the baseline is shared by construction rather than by matching paddings.
-const GROUP = 'border-border-subtle border-hairline bg-surface flex shrink-0 rounded'
-const SEGMENT_H = 'h-6'
+// The three menu buttons share one box, as on the Graph boards.
+const MENU_BUTTON = 'duration-fast h-full w-14 text-base transition-colors enabled:hover:bg-hover'
+const STATUS = 'shrink-0 whitespace-nowrap'
 
-// A menu row that is a switch: the check shows when it is on and keeps its room
-// when it is off, so the label does not move as it flips.
-function SwitchRow({ label, on, onToggle }: { label: string; on: boolean; onToggle: () => void }) {
-  return (
-    <MenuRow
-      label={label}
-      checked={on}
-      leading={
-        <Icon
-          icon={Check}
-          size="xs"
-          className={`text-accent ${on ? 'opacity-100' : 'opacity-0'}`}
-        />
-      }
-      onClick={onToggle}
-    />
-  )
-}
+const unsavedLabel = (n: number) => `${n} unsaved ${n === 1 ? 'change' : 'changes'}`
 
 /**
- * One cell of a group. It is the anchor a menu's popover hangs from, and it
- * owns the corner radius and the divider: the first cell has no divider and
- * rounds the group's left corners, the last rounds its right, and the button
- * inside takes whichever it got (`rounded-[inherit]`), so a hover fill never
- * squares off a rounded corner. Give it a width to fix one.
- */
-function Segment({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return (
-    <div
-      className={`border-border-subtle border-l-hairline relative flex shrink-0 first:rounded-l first:border-l-0 last:rounded-r ${className}`}
-    >
-      {children}
-    </div>
-  )
-}
-
-// A segment's button or label: the same box whatever is in it. The tone and the
-// fill are the caller's, so there is one colour utility on it, not two to race.
-function segmentClass(tone: string, fill: string): string {
-  return `${SEGMENT_H} text-1xs flex w-full items-center justify-center gap-1 rounded-[inherit] px-2 font-mono whitespace-nowrap transition-colors ${tone} ${fill}`
-}
-const IDLE_FILL = 'bg-transparent hover:bg-hover'
-
-/**
- * The editor's toolbar: on the left one connected bar of the graph picker (its
- * name and unsaved dot), add and edit; on the right another of the warning
- * count, run, the on/off toggle and an overflow menu for what acts on the graph
- * as a whole. The run status sits in the gap between them.
+ * The editor's top row, two panels as on the Graph boards: the graph's name,
+ * which opens the list of graphs, and the toolbar beside it. The toolbar has
+ * the Edit, Add and View menus at the left and, at the right, what is true of
+ * the graph (its last run, or how many edits are unsaved), the warning count,
+ * the on/off switch, Save, Run now and the actions that act on the graph as a
+ * whole. Each menu opens flush under its button.
  *
- * Nothing on the bar moves another item. The picker and the toggle have one
- * width in every state, the unsaved dot is overlaid on the picker's right end
- * rather than added beside the name, the warning count has a slot of its own
- * whether or not there is one, and the status lives in the gap, right-aligned,
- * so it grows into space nothing else is using.
- *
- * Pulled out of GraphEditor (#133) so the menus have somewhere to grow. It
- * holds only what is about the bar itself: which menu is open, and the draft of
- * a rename in progress. The graph, the canvas and every handler stay with the
+ * It holds only what is about the bar itself: which menu is open, and the draft
+ * of a rename in progress. The graph, the canvas and every handler stay with the
  * editor and arrive as props.
  *
- * `run`, the error and run-status indicator and the warning count stay on the
+ * Run, the error and run-status indicator and the warning count stay on the
  * bar and out of every menu on purpose: they are what the user looks at
  * mid-run, and a menu hides what it holds.
  */
@@ -145,7 +112,8 @@ export function Toolbar({
   graphId,
   graphName,
   graphEnabled,
-  dirty,
+  changes,
+  lastRun,
   saving,
   nodes,
   edges,
@@ -173,21 +141,20 @@ export function Toolbar({
   onSelectNode,
 }: ToolbarProps) {
   // One menu open at a time, so opening one is closing the others. Each
-  // popover's presence keeps its rows drawn while it fades (see usePresence);
-  // the popover's own panel animates by transition, and a new menu opens at
-  // once while the old one is still fading.
+  // popover fades by a transition of its own; its presence keeps the rows drawn
+  // while it plays, and a new menu opens at once while the old one is fading.
   const [menu, setMenu] = useState<MenuId | null>(null)
-  const graphPresence = usePresence(menu === 'graph', 'menu')
-  const editPresence = usePresence(menu === 'edit', 'menu')
-  const viewPresence = usePresence(menu === 'view', 'menu')
-  const overflowPresence = usePresence(menu === 'overflow', 'menu')
-  const warningsPresence = usePresence(menu === 'warnings', 'menu')
+  const graphPresence = usePresence(menu === 'graph')
+  const editPresence = usePresence(menu === 'edit')
+  const viewPresence = usePresence(menu === 'view')
+  const overflowPresence = usePresence(menu === 'overflow')
+  const warningsPresence = usePresence(menu === 'warnings')
   const graphButton = useRef<HTMLButtonElement>(null)
   const ownAddButton = useRef<HTMLButtonElement>(null)
   const addButton = addButtonRef ?? ownAddButton
   const editButton = useRef<HTMLButtonElement>(null)
   const viewButton = useRef<HTMLButtonElement>(null)
-  const overflowButton = useRef<HTMLButtonElement>(null)
+  const overflowAnchor = useRef<HTMLDivElement>(null)
   const warningsButton = useRef<HTMLButtonElement>(null)
   // The rename draft lives in the overflow menu's own row; null is the row at
   // rest. Opening the menu clears it, so a reopen starts from the name again.
@@ -220,140 +187,104 @@ export function Toolbar({
   // Read when the list is drawn: the label is the node's as it is on the canvas.
   const warningList = warningRows(warnings, nodes)
 
-  const graphLabel =
-    graphId === null && graphs.length === 0 ? '— no graphs —' : graphName || 'Untitled'
+  const graphLabel = graphId === null && graphs.length === 0 ? 'No graphs' : graphName || 'Untitled'
 
   // The rows of a fading menu are out of the accessibility tree and the tab
   // order, so a menu that is closing is not one a keystroke can still reach.
   const fading = (leaving: boolean) => ({ 'aria-hidden': leaving || undefined, inert: leaving })
 
+  const open = (id: MenuId) => (menu === id ? 'bg-hover' : 'bg-transparent')
+
   return (
-    <div
-      className={`border-border-subtle bg-surface border-b-hairline flex shrink-0 flex-wrap items-center gap-2 px-3 py-1.5 ${NO_GRAPH_KEYS}`}
-    >
-      <div className={GROUP}>
-        {/* Graph selector: the list and a way to start a new graph. The unsaved
-            dot is laid over the right end of the name's field, and the name
-            fades out before it (a mask, not an ellipsis, so nothing ends in
-            "..." and nothing runs under the dot). Both the field and the room
-            for the dot are there whether or not the dot is. */}
-        <Segment className="w-60">
-          <button
-            ref={graphButton}
-            type="button"
-            onClick={() => toggleMenu('graph')}
-            className={`${segmentClass('text-text-primary', menu === 'graph' ? 'bg-hover' : IDLE_FILL)} relative justify-start pr-5`}
-          >
-            {/* The graph's short id where an icon would sit, so the selector
-                does not repeat the tile header's scheduler icon beside it.
-                Hidden from the accessible name, which stays the graph's. */}
+    <div className={`flex h-10 shrink-0 gap-1.5 ${NO_GRAPH_KEYS}`}>
+      {/* The graph's name, as wide as the block crate under it. */}
+      <Panel className="relative w-[220px] shrink-0">
+        <button
+          ref={graphButton}
+          type="button"
+          onClick={() => toggleMenu('graph')}
+          aria-haspopup="menu"
+          aria-expanded={menu === 'graph'}
+          className="duration-fast enabled:hover:bg-hover flex h-full w-full items-center gap-2 bg-transparent px-3 text-left font-semibold transition-colors"
+        >
+          <span className="min-w-0 flex-1">
+            <FadeText>{graphLabel}</FadeText>
+          </span>
+          {changes > 0 && (
             <span
-              aria-hidden="true"
-              data-testid="graph-short-id"
-              className="text-text-faint text-2xs w-7 shrink-0 text-left font-mono"
-            >
-              {shortGraphId(graphId)}
-            </span>
-            <span className="min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,black_calc(100%_-_1.5rem),transparent)] text-left [-webkit-mask-image:linear-gradient(to_right,black_calc(100%_-_1.5rem),transparent)]">
-              {graphLabel}
-            </span>
-            {dirty && (
-              <span
-                className="bg-accent absolute top-1/2 right-2 h-1.5 w-1.5 -translate-y-1/2 rounded-full"
-                role="img"
-                aria-label="Unsaved changes"
-              />
-            )}
-          </button>
-          <Popover
-            open={menu === 'graph'}
-            onClose={() => closeMenu('graph')}
-            dismiss="pointerdown"
-            trigger={graphButton}
-            width={240}
-            maxHeight={280}
-            align="left"
-          >
-            {graphPresence.mounted && (
-              <div {...fading(graphPresence.leaving)}>
-                {graphs.length === 0 && graphId !== '' && (
-                  <div className="text-text-faint px-3 py-1.5 font-mono text-xs">— no graphs —</div>
-                )}
-                {graphs.map((g) => {
-                  const active = g.id === graphId
-                  return (
-                    <MenuRow
-                      key={g.id}
-                      label={g.name || g.id}
-                      active={active}
-                      leading={
-                        <Icon
-                          icon={Check}
-                          size="xs"
-                          className={`text-accent ${active ? 'opacity-100' : 'opacity-0'}`}
-                        />
-                      }
-                      onClick={() => {
-                        onLoadGraph(g)
-                        closeMenu('graph')
-                      }}
-                    />
-                  )
-                })}
-                {graphId === '' && (
-                  <MenuRow
-                    label={graphName || 'Untitled'}
-                    active
-                    leading={<Icon icon={Check} size="xs" className="text-accent" />}
-                    onClick={() => closeMenu('graph')}
-                  />
-                )}
-                <MenuDivider />
+              className="bg-warning size-1.5 shrink-0"
+              role="img"
+              aria-label="Unsaved changes"
+            />
+          )}
+          <Icon icon={ChevronDown} size="xs" className="text-text-muted shrink-0" />
+        </button>
+        <Popover
+          open={menu === 'graph'}
+          onClose={() => closeMenu('graph')}
+          dismiss="pointerdown"
+          trigger={graphButton}
+          width={220}
+          maxHeight={280}
+          align="left"
+        >
+          {graphPresence.mounted && (
+            <div {...fading(graphPresence.leaving)} className="p-1">
+              {graphs.length === 0 && graphId !== '' && (
+                <div className="text-text-muted px-3 py-2">No graphs</div>
+              )}
+              {graphs.map((g) => (
                 <MenuRow
-                  label="New graph"
-                  leading={<Icon icon={Plus} size="xs" className="text-text-faint" />}
+                  key={g.id}
+                  label={g.name || g.id}
+                  active={g.id === graphId}
+                  trailing={
+                    g.id === graphId ? undefined : (
+                      <span className="text-text-faint">{shortGraphId(g.id)}</span>
+                    )
+                  }
                   onClick={() => {
-                    onNewGraph()
+                    onLoadGraph(g)
                     closeMenu('graph')
                   }}
                 />
-              </div>
-            )}
-          </Popover>
-        </Segment>
+              ))}
+              {graphId === '' && (
+                <MenuRow
+                  active
+                  label={graphName || 'Untitled'}
+                  onClick={() => closeMenu('graph')}
+                />
+              )}
+              <MenuDivider />
+              <MenuRow
+                label="New graph"
+                onClick={() => {
+                  onNewGraph()
+                  closeMenu('graph')
+                }}
+              />
+            </div>
+          )}
+        </Popover>
+      </Panel>
 
-        {/* Add: the quick-add list, which is not a popover of ours, so the
-            button closes whatever menu is open and says where its corner goes. */}
-        <Segment>
-          <button
-            ref={addButton}
-            type="button"
-            className={`${segmentClass('text-text-muted', addOpen ? 'bg-hover' : IDLE_FILL)} px-3`}
-            onClick={() => {
-              setMenu(null)
-              const r = addButton.current?.getBoundingClientRect()
-              onAdd(r ? { x: r.left, y: r.bottom + 4 } : { x: 0, y: 0 })
-            }}
-          >
-            add
-          </button>
-        </Segment>
-
-        <Segment>
+      <Panel as="div" className="flex-1 flex-row! items-stretch pr-2">
+        <div className="relative flex shrink-0">
           <button
             ref={editButton}
             type="button"
-            className={`${segmentClass('text-text-muted', menu === 'edit' ? 'bg-hover' : IDLE_FILL)} px-3`}
+            className={`${MENU_BUTTON} ${open('edit')}`}
             onClick={() => toggleMenu('edit')}
           >
-            edit
+            Edit
           </button>
           <Popover
             open={menu === 'edit'}
             onClose={() => closeMenu('edit')}
             dismiss="pointerdown"
             trigger={editButton}
-            width={224}
+            width={248}
             align="left"
           >
             {editPresence.mounted && (
@@ -366,96 +297,109 @@ export function Toolbar({
               </div>
             )}
           </Popover>
-        </Segment>
+        </div>
 
-        {/* View: how the canvas looks and behaves, as switches. Unlike the edit
-            rows these stay open when flipped, so a choice shows on the canvas
-            beside the menu and the next one is a click away. */}
-        <Segment>
+        {/* Add: the quick-add list, which is not a popover of ours, so the
+            button closes whatever menu is open and says where its corner goes. */}
+        <div className="relative flex shrink-0">
+          <button
+            ref={addButton}
+            type="button"
+            className={`${MENU_BUTTON} ${addOpen ? 'bg-hover' : 'bg-transparent'}`}
+            onClick={() => {
+              setMenu(null)
+              const r = addButton.current?.getBoundingClientRect()
+              onAdd(r ? { x: r.left, y: r.bottom } : { x: 0, y: 0 })
+            }}
+          >
+            Add
+          </button>
+        </div>
+
+        {/* View: how the canvas looks and behaves. These rows stay open when
+            flipped, so a choice shows on the canvas beside the menu and the
+            next one is a click away. */}
+        <div className="relative flex shrink-0">
           <button
             ref={viewButton}
             type="button"
-            className={`${segmentClass('text-text-muted', menu === 'view' ? 'bg-hover' : IDLE_FILL)} px-3`}
+            className={`${MENU_BUTTON} ${open('view')}`}
             onClick={() => toggleMenu('view')}
           >
-            view
+            View
           </button>
           <Popover
             open={menu === 'view'}
             onClose={() => closeMenu('view')}
             dismiss="pointerdown"
             trigger={viewButton}
-            width={200}
+            width={228}
             align="left"
           >
             {viewPresence.mounted && (
-              <div {...fading(viewPresence.leaving)}>
-                <SwitchRow
+              <div {...fading(viewPresence.leaving)} className="p-1">
+                <MenuRow
                   label="Curved connectors"
-                  on={view.curvedEdges}
-                  onToggle={view.onToggleCurvedEdges}
+                  checked={view.curvedEdges}
+                  onClick={view.onToggleCurvedEdges}
                 />
-                <SwitchRow
+                <MenuRow
                   label="Snap to grid"
-                  on={view.snapToGrid}
-                  onToggle={view.onToggleSnapToGrid}
+                  checked={view.snapToGrid}
+                  onClick={view.onToggleSnapToGrid}
                 />
+                <MenuDivider />
+                <MenuRow label="Zoom in" onClick={view.onZoomIn} />
+                <MenuRow label="Zoom out" onClick={view.onZoomOut} />
+                <MenuRow label="Fit view" onClick={view.onFitView} />
+                <MenuDivider />
+                <MenuRow
+                  label="Blocks panel"
+                  checked={view.blocksOpen}
+                  onClick={view.onToggleBlocks}
+                />
+                <MenuRow label="Minimap" checked={view.minimap} onClick={view.onToggleMinimap} />
               </div>
             )}
           </Popover>
-        </Segment>
-      </div>
+        </div>
 
-      {/* The status takes the gap between the groups and is right-aligned in
-          it, so it grows into room nothing else is using and the bar never
-          moves for it. IPC errors and a failed run stay until clicked. Two
-          words here, whatever the message: the message is in a bubble, and the
-          click moves it there if that was dismissed or its category is turned
-          off. */}
-      <div className="flex min-w-0 flex-1 items-center justify-end">
-        {schedulerError ? (
-          <button
-            type="button"
-            onClick={onErrorClick}
-            className="text-danger text-2xs shrink-0 font-mono whitespace-nowrap"
-          >
-            scheduler error
-          </button>
-        ) : (
-          runStatus &&
-          (runStatus.failed ? (
+        {/* The status takes the gap and is right-aligned in it, so it grows into
+            room nothing else is using. IPC errors and a failed run stay until
+            clicked: two words here, whatever the message, which is in a bubble
+            that the click brings back if it was dismissed or its category is
+            turned off. */}
+        <div className="ml-auto flex min-w-0 items-center gap-2">
+          {schedulerError ? (
+            <button
+              type="button"
+              onClick={onErrorClick}
+              className={`text-danger bg-transparent ${STATUS}`}
+            >
+              Scheduler error
+            </button>
+          ) : runStatus?.failed ? (
             <button
               type="button"
               onClick={() => onRunStatusClick(runStatus)}
-              className="text-danger text-2xs shrink-0 font-mono whitespace-nowrap"
+              className={`text-danger bg-transparent ${STATUS}`}
             >
               {runStatus.text}
             </button>
           ) : (
-            <span className="text-text-faint text-2xs shrink-0 font-mono whitespace-nowrap">
-              {runStatus.text}
+            <span className={`text-text-muted mr-1.5 ${STATUS}`}>
+              {runStatus?.text ?? (changes > 0 ? unsavedLabel(changes) : lastRun)}
             </span>
-          ))
-        )}
-      </div>
+          )}
 
-      <div className={GROUP}>
-        {/* The icon and a count, never the text: a bar that grows moves every
-            control beside it, and a cut sentence cannot be read. The count opens
-            a list of the warnings by block, below it. The slot is there at zero
-            too, quiet, so a warning arriving fills it rather than pushing the
-            rest of the bar along. */}
-        <Segment className="w-11">
-          {warnings.length > 0 ? (
-            <>
+          {/* The count opens a list of the warnings by block. */}
+          {warnings.length > 0 && (
+            <div className="relative flex shrink-0">
               <button
                 ref={warningsButton}
                 type="button"
                 onClick={() => toggleMenu('warnings')}
-                className={segmentClass(
-                  'text-warning',
-                  menu === 'warnings' ? 'bg-hover' : IDLE_FILL,
-                )}
+                className={`text-warning duration-fast enabled:hover:bg-hover flex items-center gap-1 px-2 py-1.5 transition-colors ${open('warnings')}`}
                 aria-label={warnings.length === 1 ? '1 warning' : `${warnings.length} warnings`}
                 aria-haspopup="menu"
                 aria-expanded={menu === 'warnings'}
@@ -484,121 +428,91 @@ export function Toolbar({
                   </div>
                 )}
               </Popover>
-            </>
-          ) : (
-            <span className={segmentClass('text-text-faint', 'bg-transparent')}>
-              <Icon icon={TriangleAlert} size="xs" />0
-            </span>
+            </div>
           )}
-        </Segment>
 
-        {graphId && (
-          <Segment>
-            <button
-              type="button"
-              className={`${segmentClass('text-text-muted', IDLE_FILL)} px-3`}
-              onClick={onRun}
+          {graphId && (
+            <label className="text-text-secondary mr-1 flex items-center gap-2">
+              <Toggle checked={graphEnabled} onChange={onToggleEnabled} label="Enabled" />
+              <SwitchState on={graphEnabled} />
+            </label>
+          )}
+          <Button className="self-center" onClick={onSave} disabled={saving}>
+            {saving ? 'Saving…' : 'Save'}
+          </Button>
+          {graphId && (
+            <Button variant="accent" className="self-center" onClick={onRun}>
+              Run now
+            </Button>
+          )}
+
+          {/* Overflow: what acts on the graph as a whole rather than on its nodes. */}
+          <div ref={overflowAnchor} className="relative flex shrink-0 self-center">
+            <Button
+              aria-label="Graph actions"
+              aria-haspopup="menu"
+              aria-expanded={menu === 'overflow'}
+              onClick={() => toggleMenu('overflow')}
             >
-              run
-            </button>
-          </Segment>
-        )}
-
-        {graphId && (
-          <Segment className="w-12">
-            <button
-              type="button"
-              className={segmentClass(
-                graphEnabled ? 'text-black' : 'text-text-muted',
-                graphEnabled ? 'bg-accent' : IDLE_FILL,
+              <Icon icon={Ellipsis} size="sm" />
+            </Button>
+            <Popover
+              open={menu === 'overflow'}
+              onClose={() => closeMenu('overflow')}
+              dismiss="pointerdown"
+              trigger={overflowAnchor}
+              width={200}
+              align="right"
+            >
+              {overflowPresence.mounted && (
+                <div {...fading(overflowPresence.leaving)} className="p-1">
+                  {renameDraft === null ? (
+                    <MenuRow label="Rename" onClick={() => setRenameDraft(graphName)} />
+                  ) : (
+                    <div className={NO_GRAPH_KEYS}>
+                      <TextInput
+                        autoFocus
+                        label="Graph name"
+                        value={renameDraft}
+                        onChange={(e) => setRenameDraft(e.target.value)}
+                        onFocus={(e) => e.currentTarget.select()}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') commitRename()
+                          else if (e.key === 'Escape') {
+                            // Escape closes the maximized tile from a window listener;
+                            // here it only backs out of the rename.
+                            e.stopPropagation()
+                            setRenameDraft(null)
+                          }
+                        }}
+                        className="w-full"
+                      />
+                    </div>
+                  )}
+                  <MenuRow
+                    label="Duplicate graph"
+                    disabled={!graphId || saving}
+                    onClick={() => {
+                      onDuplicateGraph()
+                      closeMenu('overflow')
+                    }}
+                  />
+                  <MenuDivider />
+                  <MenuRow
+                    label="Delete graph"
+                    danger
+                    disabled={!graphId}
+                    onClick={() => {
+                      onDeleteGraph()
+                      closeMenu('overflow')
+                    }}
+                  />
+                </div>
               )}
-              onClick={onToggleEnabled}
-              aria-pressed={graphEnabled}
-            >
-              {graphEnabled ? '[on]' : '[off]'}
-            </button>
-          </Segment>
-        )}
-
-        {/* Overflow: what acts on the graph as a whole rather than on its nodes. */}
-        <Segment className="w-8">
-          <button
-            ref={overflowButton}
-            type="button"
-            aria-label="Graph actions"
-            onClick={() => toggleMenu('overflow')}
-            className={segmentClass(
-              'text-text-muted hover:text-text-primary',
-              menu === 'overflow' ? 'bg-hover' : IDLE_FILL,
-            )}
-          >
-            <Icon icon={Ellipsis} size="sm" />
-          </button>
-          <Popover
-            open={menu === 'overflow'}
-            onClose={() => closeMenu('overflow')}
-            dismiss="pointerdown"
-            trigger={overflowButton}
-            width={176}
-            align="right"
-          >
-            {overflowPresence.mounted && (
-              <div {...fading(overflowPresence.leaving)}>
-                <MenuRow
-                  label={saving ? 'Saving...' : 'Save'}
-                  disabled={saving}
-                  onClick={() => {
-                    onSave()
-                    closeMenu('overflow')
-                  }}
-                />
-                {renameDraft === null ? (
-                  <MenuRow label="Rename" onClick={() => setRenameDraft(graphName)} />
-                ) : (
-                  <div className={`px-3 py-1 ${NO_GRAPH_KEYS}`}>
-                    <input
-                      autoFocus
-                      type="text"
-                      aria-label="Graph name"
-                      value={renameDraft}
-                      onChange={(e) => setRenameDraft(e.target.value)}
-                      onFocus={(e) => e.currentTarget.select()}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') commitRename()
-                        else if (e.key === 'Escape') {
-                          // Escape closes the maximized tile from a window listener;
-                          // here it only backs out of the rename.
-                          e.stopPropagation()
-                          setRenameDraft(null)
-                        }
-                      }}
-                      className="bg-canvas border-accent text-text-primary border-hairline text-1xs w-full rounded px-1.5 py-0.5 font-mono outline-none"
-                    />
-                  </div>
-                )}
-                <MenuRow
-                  label="Duplicate graph"
-                  disabled={!graphId || saving}
-                  onClick={() => {
-                    onDuplicateGraph()
-                    closeMenu('overflow')
-                  }}
-                />
-                <MenuDivider />
-                <MenuRow
-                  label="Delete graph"
-                  danger
-                  disabled={!graphId}
-                  onClick={() => {
-                    onDeleteGraph()
-                    closeMenu('overflow')
-                  }}
-                />
-              </div>
-            )}
-          </Popover>
-        </Segment>
-      </div>
+            </Popover>
+          </div>
+        </div>
+      </Panel>
     </div>
   )
 }

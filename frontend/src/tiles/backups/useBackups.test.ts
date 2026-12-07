@@ -14,7 +14,7 @@ beforeEach(() => {
 })
 
 describe('useBackups.createWorld', () => {
-  it('backs up the named world on this server, then refetches the list', async () => {
+  it('backs up the named world, then refetches', async () => {
     const { result } = renderHook(() => useBackups('srv1'))
     await waitFor(() => expect(App.ListBackups).toHaveBeenCalledTimes(1))
 
@@ -27,7 +27,7 @@ describe('useBackups.createWorld', () => {
     expect(result.current.actionError).toBeNull()
   })
 
-  it('records a failure for the banner and clears the creating flag', async () => {
+  it('records a failure and clears the creating flag', async () => {
     vi.mocked(App.BackupWorld).mockRejectedValue(new Error('world folder "x" not found'))
     const { result } = renderHook(() => useBackups('srv1'))
     await waitFor(() => expect(App.ListBackups).toHaveBeenCalledTimes(1))
