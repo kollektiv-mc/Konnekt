@@ -62,22 +62,11 @@ Create Backup: Full server
 
 ## Values in fields {#values-in-fields}
 
-- A text field can hold values that fill in when its block runs.
-- An `@` name that is neither an attribute nor a custom attribute stays as typed.
-  Target selectors such as `@a` and `@e[type=item]` reach the server unchanged.
+- A text field can read live values such as `@players.count`, work out sums such as `@{ @players.max - 2 }`, and use trigger values such as `{{trigger.playerName}}`.
+- The values fill in each time the block runs.
 
-| Write | Gets |
-| --- | --- |
-| `@tps`, `@players.count` or any attribute | Its value, read when the block runs. |
-| A custom attribute's name after `@` | The value **Write Attribute** gave it earlier in the run. |
-| `@{ @players.max - 2 }` | The result of a sum with `+`, `-`, `*`, `/` and `%`. |
-| `{{trigger.playerName}}` | An output of the trigger that started the run. |
-
-| Trigger | Outputs |
-| --- | --- |
-| **Player** | `playerName`, `playerIP` |
-| **Backup** | `filename` |
-| **TPS Below Threshold** | `tps` |
+> [!TIP]
+> Every form, with examples, is on [Values in fields](/docs/field-values.html).
 
 ```flow
 Player: Joined

@@ -306,68 +306,19 @@
                 <div class="doc-body doc-split">
                   <div class="doc-main">
                     <ul class="doc-points">
-                      <li>A text field can hold values that fill in when its block runs.</li>
                       <li>
-                        An <code>@</code> name that is neither an attribute nor a custom attribute
-                        stays as typed.<br />
-                        Target selectors such as <code>@a</code> and
-                        <code>@e[type=item]</code> reach the server unchanged.
+                        A text field can read live values such as <code>@players.count</code>, work
+                        out sums such as <code>@{ @players.max - 2 }</code>, and use trigger values
+                        such as <code>{{trigger.playerName}}</code>.
                       </li>
+                      <li>The values fill in each time the block runs.</li>
                     </ul>
-                    <div class="doc-table-wrap">
-                      <table class="doc-table">
-                        <thead>
-                          <tr>
-                            <th scope="col">Write</th>
-                            <th scope="col">Gets</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
-                            <td><code>@tps</code>, <code>@players.count</code> or any attribute</td>
-                            <td>Its value, read when the block runs.</td>
-                          </tr>
-                          <tr>
-                            <td>A custom attribute's name after <code>@</code></td>
-                            <td>The value <b>Write Attribute</b> gave it earlier in the run.</td>
-                          </tr>
-                          <tr>
-                            <td><code>@{ @players.max - 2 }</code></td>
-                            <td>
-                              The result of a sum with <code>+</code>, <code>-</code>,
-                              <code>*</code>, <code>/</code> and <code>%</code>.
-                            </td>
-                          </tr>
-                          <tr>
-                            <td><code>{{trigger.playerName}}</code></td>
-                            <td>An output of the trigger that started the run.</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                    <div class="doc-table-wrap">
-                      <table class="doc-table">
-                        <thead>
-                          <tr>
-                            <th scope="col">Trigger</th>
-                            <th scope="col">Outputs</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
-                            <td><b>Player</b></td>
-                            <td><code>playerName</code>, <code>playerIP</code></td>
-                          </tr>
-                          <tr>
-                            <td><b>Backup</b></td>
-                            <td><code>filename</code></td>
-                          </tr>
-                          <tr>
-                            <td><b>TPS Below Threshold</b></td>
-                            <td><code>tps</code></td>
-                          </tr>
-                        </tbody>
-                      </table>
+                    <div class="doc-note" data-tone="tip">
+                      <span class="label">Tip</span>
+                      <p>
+                        Every form, with examples, is on
+                        <a href="/docs/field-values.html">Values in fields</a>.
+                      </p>
                     </div>
                   </div>
                   <div class="doc-figs">

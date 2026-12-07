@@ -7,7 +7,7 @@ order: 7
 summary: Swap the world, mode and slots for a weekend.
 facts:
   Duration: ~15 min
-  Requirements: An event world · A Discord webhook · An open Konnekt
+  Requirements: An event world · A Discord webhook
   Topics: Scheduler · Server properties
 related:
   - /docs/blocks/data-writeAttribute.html
@@ -25,8 +25,6 @@ related:
       The Sunday graph writes them back.
 - [ ] A Discord webhook URL
       In the Discord server's settings, under **Integrations**, create a webhook for the channel and copy its URL.
-- [ ] Konnekt left open over the weekend
-      Graphs run only while Konnekt is open.
 - [ ] The scheduler editor
       Maximize the Scheduler tile to open it.
 

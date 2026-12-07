@@ -23,6 +23,9 @@
 > [!NOTE]
 > The presets **Save All**, **Freeze Time**, **Set Day** and **Set Night** send `save-all`, `time set 18000`, `time set day` and `time set night`.
 
+> [!TIP]
+> Fields can read live values, sums and trigger values, as on [Values in fields](/docs/field-values.html).
+
 ```flow
 Cron Schedule: 0 4 * * *
 [onComplete]

@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Konnekt docs: Values in fields</title>
+    <meta
+      name="description"
+      content="Values in fields: A block's text fields can read live server values, work out sums and use what the trigger passed on."
+    />
+    <link rel="canonical" href="https://konnekt.pages.dev/docs/field-values.html" />
+
+    <meta property="og:site_name" content="Konnekt" />
+    <meta property="og:title" content="Konnekt docs: Values in fields" />
+    <meta
+      property="og:description"
+      content="Values in fields: A block's text fields can read live server values, work out sums and use what the trigger passed on."
+    />
+    <meta property="og:url" content="https://konnekt.pages.dev/docs/field-values.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://konnekt.pages.dev/assets/img/social-card.png" />
+    <meta property="og:image:width" content="1715" />
+    <meta property="og:image:height" content="1123" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Konnekt docs: Values in fields" />
+    <meta
+      name="twitter:description"
+      content="Values in fields: A block's text fields can read live server values, work out sums and use what the trigger passed on."
+    />
+    <meta name="twitter:image" content="https://konnekt.pages.dev/assets/img/social-card.png" />
+
+    <meta name="theme-color" content="#05060a" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/assets/img/favicon.png" />
+    <link rel="apple-touch-icon" href="/assets/img/app-icon.png" />
+    <link
+      rel="preload"
+      href="/assets/fonts/Geist-Variable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/tokens.css" />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/docs.css" />
+    <script>
+      document.documentElement.className = document.documentElement.className.replace('no-js', '')
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="page">
+      <div class="group">
+        <!-- Canonical nav. Byte-identical on every page, hrefs included; site.js
+           marks the current page and scrolls same-page anchors. -->
+        <nav class="nav block block-raised" id="nav" aria-label="Main">
+          <a class="nav-brand" href="/index.html"
+            ><picture
+              ><source media="(min-resolution: 2dppx)" srcset="/assets/img/mark.svg" />
+              <img
+                class="mark"
+                src="/assets/img/mark-24.svg"
+                width="24"
+                height="24"
+                alt="" /></picture
+            >Konnekt</a
+          >
+          <button
+            class="nav-menu"
+            type="button"
+            aria-expanded="false"
+            aria-controls="nav-links"
+            aria-label="Menu"
+          >
+            <span></span><span></span>
+          </button>
+          <ul class="nav-links" id="nav-links">
+            <li><a href="/index.html#features">Features</a></li>
+            <li><a href="/index.html#scheduler">Scheduler</a></li>
+            <li><a href="/docs.html">Docs</a></li>
+            <li><a href="/roadmap.html">Roadmap</a></li>
+            <li><a href="/changelog.html">Changelog</a></li>
+          </ul>
+          <a
+            class="nav-side"
+            href="https://github.com/kollektiv-mc/Konnekt"
+            target="_blank"
+            rel="noopener"
+            >GitHub</a
+          >
+          <a class="btn btn-primary" href="/download.html"
+            ><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path
+                d="M7 1v9M3 6.5 7 10.5 11 6.5M1.5 13h11"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+              /></svg
+            >Download</a
+          >
+        </nav>
+        <main id="main" class="group">
+          <!-- Written by scripts/gen-docs.mjs from docs/website/field-values.md. Edit that file. -->
+          <header class="doc-head block">
+            <div class="doc-head-main">
+              <div class="doc-trail">
+                <span class="kind" data-kind="reference">Reference</span>
+                <nav aria-label="Breadcrumb">
+                  <ol class="doc-crumbs">
+                    <li><a href="/docs.html">Docs</a></li>
+                    <li><a href="/docs.html#scheduler">Scheduler</a></li>
+                    <li><span aria-current="page">Values in fields</span></li>
+                  </ol>
+                </nav>
+              </div>
+              <h1>Values in fields</h1>
+              <p class="doc-lead">
+                A block's text fields can read live server values, work out sums and use what the
+                trigger passed on.
+              </p>
+            </div>
+            <dl class="doc-facts">
+              <div class="doc-fact">
+                <dt class="label">Topics</dt>
+                <dd>Scheduler</dd>
+              </div>
+            </dl>
+          </header>
+          <div class="doc-layout">
+            <nav class="doc-toc" aria-label="On this page">
+              <ol>
+                <li>
+                  <a href="#where"><span class="num">01</span><span>Where they work</span></a>
+                </li>
+                <li>
+                  <a href="#attributes"><span class="num">02</span><span>Attributes</span></a>
+                </li>
+                <li>
+                  <a href="#sums"><span class="num">03</span><span>Sums</span></a>
+                </li>
+                <li>
+                  <a href="#trigger"><span class="num">04</span><span>Trigger values</span></a>
+                </li>
+                <li>
+                  <a href="#own-names"><span class="num">05</span><span>Your own names</span></a>
+                </li>
+              </ol>
+            </nav>
+            <div class="doc-flow">
+              <section class="doc-section block" id="where" aria-labelledby="where-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">01</span>
+                    <h2 id="where-title">Where they work</h2>
+                  </div>
+                </div>
+                <div class="doc-body">
+                  <ul class="doc-points">
+                    <li>
+                      Every text field of a block that runs, such as <b>Command</b>, <b>Message</b>,
+                      <b>URL</b>, <b>Request body</b>, <b>A</b> and <b>B</b>.
+                    </li>
+                    <li>The values fill in each time the block runs.</li>
+                    <li>
+                      Trigger fields, such as <b>Cron expression</b> or <b>Cooldown (seconds)</b>,
+                      take only plain values.
+                    </li>
+                    <li>A value wired into a field arrives as it is, with nothing filled in.</li>
+                  </ul>
+                </div>
+              </section>
+              <section class="doc-section block" id="attributes" aria-labelledby="attributes-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">02</span>
+                    <h2 id="attributes-title">Attributes</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ul class="doc-points">
+                      <li>
+                        <code>@</code> and an attribute name puts in the attribute's current value.
+                      </li>
+                      <li>
+                        A field that holds only <code>@name</code> passes the value on as a number
+                        when it is one, so <b>Condition</b> compares it as a number.
+                      </li>
+                      <li>Inside other text, the value becomes text.</li>
+                      <li>
+                        An <code>@</code> name that is not an attribute stays as typed.<br />
+                        Target selectors such as <code>@a</code> and
+                        <code>@e[type=item]</code> reach the server unchanged.
+                      </li>
+                    </ul>
+                    <div class="doc-table-wrap">
+                      <table class="doc-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Write</th>
+                            <th scope="col">Gets, for example</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><code>say TPS is @tps</code></td>
+                            <td><code>say TPS is 20</code></td>
+                          </tr>
+                          <tr>
+                            <td><code>@players.count</code></td>
+                            <td><code>3</code></td>
+                          </tr>
+                          <tr>
+                            <td><code>say @players.count of @players.max online</code></td>
+                            <td><code>say 3 of 20 online</code></td>
+                          </tr>
+                          <tr>
+                            <td><code>@server.motd</code></td>
+                            <td><code>A Minecraft Server</code></td>
+                          </tr>
+                          <tr>
+                            <td><code>give @a bread 1</code></td>
+                            <td><code>give @a bread 1</code></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <div class="doc-table-wrap">
+                      <table class="doc-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Attribute</th>
+                            <th scope="col">Value</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><code>tps</code></td>
+                            <td>Ticks per second, <code>-1</code> while unknown</td>
+                          </tr>
+                          <tr>
+                            <td><code>players.count</code></td>
+                            <td>Players online</td>
+                          </tr>
+                          <tr>
+                            <td><code>players.max</code></td>
+                            <td>The player limit</td>
+                          </tr>
+                          <tr>
+                            <td>
+                              <code>ram.used</code>, <code>ram.left</code>, <code>ram.total</code>
+                            </td>
+                            <td>Memory in MB</td>
+                          </tr>
+                          <tr>
+                            <td><code>server.status</code></td>
+                            <td><code>1</code> when running, <code>0</code> when stopped</td>
+                          </tr>
+                          <tr>
+                            <td><code>server.whitelist</code></td>
+                            <td><code>true</code> or <code>false</code></td>
+                          </tr>
+                          <tr>
+                            <td><code>server.port</code></td>
+                            <td>The port</td>
+                          </tr>
+                          <tr>
+                            <td><code>server.gamemode</code></td>
+                            <td>
+                              <code>survival</code>, <code>creative</code>,
+                              <code>adventure</code> or <code>spectator</code>
+                            </td>
+                          </tr>
+                          <tr>
+                            <td><code>server.motd</code></td>
+                            <td>The MOTD</td>
+                          </tr>
+                          <tr>
+                            <td><code>server.world</code></td>
+                            <td>The world folder's name</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <div class="doc-note" data-tone="note">
+                      <span class="label">Note</span>
+                      <p>
+                        The <code>server.</code> values come from <code>server.properties</code>, so
+                        they show what the next start uses.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Cron Schedule 0 * * * *, then on onComplete, Command say @players.count of @players.max online."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Cron Schedule</span
+                        ><span class="fig-value">0 * * * *</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Command</span
+                        ><span class="fig-value">say @players.count of @players.max online</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section class="doc-section block" id="sums" aria-labelledby="sums-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">03</span>
+                    <h2 id="sums-title">Sums</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ul class="doc-points">
+                      <li><code>@{</code> and <code>}</code> around a sum put in its result.</li>
+                      <li>
+                        A sum can hold numbers, <code>@</code> names, text in quotes and brackets.
+                      </li>
+                      <li>
+                        It uses <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code> and
+                        <code>%</code>.
+                      </li>
+                      <li>
+                        <code>+</code> joins the two sides when either is text that is not a number.
+                      </li>
+                      <li>
+                        <code>%</code> is the remainder after dividing whole numbers.<br />
+                        It drops the decimals first, so <code>7.9 % 3</code> is <code>1</code>.
+                      </li>
+                      <li>
+                        A sum that fails puts in nothing.<br />
+                        It fails on a division by zero, on an unknown <code>@</code> name, or on
+                        text with <code>-</code>, <code>*</code>, <code>/</code> or <code>%</code>.
+                      </li>
+                      <li>A sum cannot contain <code>}</code>.</li>
+                    </ul>
+                    <div class="doc-table-wrap">
+                      <table class="doc-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Write</th>
+                            <th scope="col">Gets, for example</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><code>@{ @players.max - @players.count }</code></td>
+                            <td><code>17</code></td>
+                          </tr>
+                          <tr>
+                            <td><code>@{ @ram.used * 100 / @ram.total }</code></td>
+                            <td><code>62.5</code></td>
+                          </tr>
+                          <tr>
+                            <td><code>@{ (@players.count + 1) * 2 }</code></td>
+                            <td><code>8</code></td>
+                          </tr>
+                          <tr>
+                            <td><code>@{ &quot;Online: &quot; + @players.count }</code></td>
+                            <td><code>Online: 3</code></td>
+                          </tr>
+                          <tr>
+                            <td><code>@{ 7 / 2 }</code></td>
+                            <td><code>3.5</code></td>
+                          </tr>
+                          <tr>
+                            <td><code>@{ 1 / 0 }</code></td>
+                            <td>nothing</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Player Joined, then on onComplete, Condition @{ @players.max - @players.count } &lt; 3."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Player</span><span class="fig-value">Joined</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Condition</span
+                        ><span class="fig-value">@{ @players.max - @players.count } < 3</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section class="doc-section block" id="trigger" aria-labelledby="trigger-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">04</span>
+                    <h2 id="trigger-title">Trigger values</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ul class="doc-points">
+                      <li>
+                        <code>{{trigger.</code> and an output name and <code>}}</code> puts in what
+                        the trigger that started the run passed on.
+                      </li>
+                      <li>A field that holds only that value passes it on unchanged.</li>
+                      <li>
+                        An output the trigger did not set puts in nothing.<br />
+                        <b>run</b> sets none, so a graph tested with <b>run</b> sees empty trigger
+                        values.
+                      </li>
+                    </ul>
+                    <div class="doc-table-wrap">
+                      <table class="doc-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Trigger</th>
+                            <th scope="col">Write</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><b>Player</b></td>
+                            <td>
+                              <code>{{trigger.playerName}}</code>, <code>{{trigger.playerIP}}</code>
+                            </td>
+                          </tr>
+                          <tr>
+                            <td><b>Backup</b></td>
+                            <td><code>{{trigger.filename}}</code></td>
+                          </tr>
+                          <tr>
+                            <td><b>TPS Below Threshold</b></td>
+                            <td><code>{{trigger.tps}}</code></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Player Joined, then on onComplete, Command give {{trigger.playerName}} bread 16."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Player</span><span class="fig-value">Joined</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node is-hit">
+                        <span class="fig-kind">Command</span
+                        ><span class="fig-value">give {{trigger.playerName}} bread 16</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+              <section class="doc-section block" id="own-names" aria-labelledby="own-names-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">05</span>
+                    <h2 id="own-names-title">Your own names</h2>
+                  </div>
+                </div>
+                <div class="doc-body doc-split">
+                  <div class="doc-main">
+                    <ul class="doc-points">
+                      <li>
+                        <b>Write Attribute</b> with a name that is not an attribute keeps a value
+                        under that name.
+                      </li>
+                      <li>
+                        Blocks later in the same run read it as <code>@</code> and the name, in
+                        plain fields and in sums.
+                      </li>
+                      <li>The name is gone when the run ends.</li>
+                      <li>
+                        The value is read again each time the name is used, so an
+                        <code>@players.count</code> inside it is always current.
+                      </li>
+                      <li>
+                        In the table, <b>Write Attribute</b> names the value <code>who</code> and a
+                        later <b>Command</b> sends <code>say Hi @who</code>.
+                      </li>
+                    </ul>
+                    <div class="doc-table-wrap">
+                      <table class="doc-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Value</th>
+                            <th scope="col">Sends</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><code>Snadrochka</code></td>
+                            <td><code>say Hi Snadrochka</code></td>
+                          </tr>
+                          <tr>
+                            <td><code>@server.motd</code></td>
+                            <td><code>say Hi A Minecraft Server</code></td>
+                          </tr>
+                          <tr>
+                            <td><code>@{ &quot;player &quot; + @players.count }</code></td>
+                            <td><code>say Hi player 3</code></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <div class="doc-note" data-tone="warn">
+                      <span class="label">Heads up</span>
+                      <p>
+                        In the value of a name of your own, text mixed with an <code>@</code> name,
+                        such as <code>Hi @server.motd</code>, reads as nothing, and
+                        <code>{{trigger.…}}</code> stays as typed.<br />
+                        Write the text as a sum instead:
+                        <code>@{ &quot;Hi &quot; + @server.motd }</code>.
+                      </p>
+                    </div>
+                    <div class="doc-note" data-tone="note">
+                      <span class="label">Note</span>
+                      <p>
+                        To keep a trigger value under a name, leave <b>Value</b> empty and wire the
+                        trigger's output into it.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="doc-figs">
+                    <figure
+                      class="fig fig-flow"
+                      role="img"
+                      aria-label="Graph: Player Joined, then on onComplete, Write Attribute who, with Player Player name as data, then on onComplete, Command say Welcome, @who."
+                    >
+                      <div class="fig-node">
+                        <span class="fig-kind">Player</span><span class="fig-value">Joined</span>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-row">
+                        <div class="fig-node is-hit">
+                          <span class="fig-kind">Write Attribute</span
+                          ><span class="fig-value">who</span>
+                        </div>
+                        <div class="fig-feeds">
+                          <span class="fig-wire fig-wire-data" aria-hidden="true"></span>
+                          <div class="fig-node is-data">
+                            <span class="fig-kind">Player</span
+                            ><span class="fig-value">Player name</span>
+                          </div>
+                        </div>
+                      </div>
+                      <span class="fig-wire"><span class="fig-port">onComplete</span></span>
+                      <div class="fig-node">
+                        <span class="fig-kind">Command</span
+                        ><span class="fig-value">say Welcome, @who</span>
+                      </div>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+          <nav class="doc-related block" aria-label="Related">
+            <div class="shelf-label"><span class="label">Related</span></div>
+            <a class="related-link" href="/docs/graphs.html"
+              ><span class="kind" data-kind="concept">Concept</span>How a graph runs</a
+            ><a class="related-link" href="/docs/blocks/data-serverAttribute.html"
+              ><span class="kind" data-kind="reference">Reference</span>Read Attribute</a
+            ><a class="related-link" href="/docs/blocks/data-writeAttribute.html"
+              ><span class="kind" data-kind="reference">Reference</span>Write Attribute</a
+            ><a class="related-link" href="/docs/rush-hour-lock.html"
+              ><span class="kind" data-kind="guide">Guide</span>Lock the server when it is nearly
+              full</a
+            >
+          </nav>
+        </main>
+      </div>
+
+      <!-- Canonical footer. Byte-identical on every page. -->
+      <footer class="site-foot">
+        <span>Konnekt &middot; <a href="https://kommands.pages.dev/">Kommands</a></span>
+        <span>Not affiliated with Mojang or Microsoft</span>
+      </footer>
+    </div>
+
+    <script src="/release.js"></script>
+    <script src="/site.js"></script>
+  </body>
+</html>

@@ -7,7 +7,7 @@ order: 8
 summary: Real rain in the game, every 15 minutes.
 facts:
   Duration: ~5 min
-  Requirements: A running server · An open Konnekt
+  Requirements: A running server
   Topics: Scheduler · HTTP
 related:
   - /docs/blocks/action-httpRequest.html
@@ -18,8 +18,6 @@ related:
 
 ## Before you start
 
-- [ ] Konnekt left open
-      Graphs run only while Konnekt is open.
 - [ ] The scheduler editor
       Maximize the Scheduler tile to open it.
 

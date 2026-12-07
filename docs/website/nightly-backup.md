@@ -7,7 +7,7 @@ order: 1
 summary: A cron trigger, a player check, a backup.
 facts:
   Duration: ~5 min
-  Requirements: A server · An open Konnekt
+  Requirements: A server
   Topics: Scheduler · Backups
 related:
   - /docs/blocks/action-backup.html
@@ -18,8 +18,6 @@ related:
 
 ## Before you start
 
-- [ ] Konnekt left open overnight
-      Graphs run only while Konnekt is open.
 - [ ] The scheduler editor
       Maximize the Scheduler tile to open it.
 
