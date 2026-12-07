@@ -242,7 +242,13 @@
   </url>
   <url>
     <loc>https://konnekt.pages.dev/docs/graphs.html</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://konnekt.pages.dev/docs/field-values.html</loc>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>

@@ -7,7 +7,7 @@ order: 9
 summary: A whitelist that follows the player count.
 facts:
   Duration: ~10 min
-  Requirements: A running server · A Discord webhook · An open Konnekt
+  Requirements: A running server · A Discord webhook
   Topics: Scheduler · Players · Server properties
 related:
   - /docs/blocks/trigger-player.html
@@ -25,8 +25,6 @@ related:
       With `true`, turning the whitelist on kicks every player online who is not on it.
 - [ ] A Discord webhook URL
       In the Discord server's settings, under **Integrations**, create a webhook for the channel and copy its URL.
-- [ ] Konnekt left open
-      Graphs run only while Konnekt is open.
 - [ ] The scheduler editor
       Maximize the Scheduler tile to open it.
 
@@ -75,7 +73,7 @@ HTTP Request: POST to Discord
 > [!NOTE]
 > `@players.max` and `@players.count` read the server's slots and the players online when the block runs.
 > `@{ }` works out the sum, so **A** is the number of free slots.
-> The other values a field can read are on [How a graph runs](/docs/graphs.html#values-in-fields).
+> The other values a field can read are on [Values in fields](/docs/field-values.html).
 
 ```flow
 Player: Joined

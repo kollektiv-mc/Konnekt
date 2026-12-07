@@ -7,7 +7,7 @@ order: 10
 summary: Visit counts, a welcome kit and an account check.
 facts:
   Duration: ~15 min
-  Requirements: A running server · RCON · A Discord webhook · An open Konnekt
+  Requirements: A running server · RCON · A Discord webhook
   Topics: Scheduler · Players · RCON
 related:
   - /docs/blocks/action-rcon.html
@@ -25,8 +25,6 @@ related:
       The scores live in the world, so they outlast restarts.
 - [ ] A Discord webhook URL
       In the Discord server's settings, under **Integrations**, create a webhook for the channel and copy its URL.
-- [ ] Konnekt left open
-      Graphs run only while Konnekt is open.
 - [ ] The scheduler editor
       Maximize the Scheduler tile to open it.
 
@@ -71,7 +69,7 @@ HTTP Request: POST to Discord
 3. Drag from **onComplete** on **Player** to **trigger** on **RCON Command**.
 
 > [!NOTE]
-> `{{trigger.playerName}}` is the name of the player who joined.
+> `{{trigger.playerName}}` is the name of the player who joined, one of the [values a field can read](/docs/field-values.html).
 > The server replies with the new count, such as `Added 1 to [visits] for Snadrochka (now 7)`.
 > **RCON Command** passes that reply on as **Response**.
 

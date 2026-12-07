@@ -7,6 +7,9 @@
 
 - It leaves by **onFailed** on an error.
 
+> [!TIP]
+> Fields can read live values, sums and trigger values, as on [Values in fields](/docs/field-values.html).
+
 ```flow
 Cron Schedule: 0 4 * * *
 [onComplete]

@@ -127,7 +127,7 @@
               </div>
               <div class="doc-fact">
                 <dt class="label">Requirements</dt>
-                <dd>A running server · RCON · A Discord webhook · An open Konnekt</dd>
+                <dd>A running server · RCON · A Discord webhook</dd>
               </div>
               <div class="doc-fact">
                 <dt class="label">Topics</dt>
@@ -229,14 +229,6 @@
                         ><span class="doc-check-desc"
                           >In the Discord server's settings, under <b>Integrations</b>, create a
                           webhook for the channel and copy its URL.</span
-                        ></span
-                      >
-                    </li>
-                    <li class="doc-check">
-                      <span class="doc-check-text"
-                        ><span>Konnekt left open</span
-                        ><span class="doc-check-desc"
-                          >Graphs run only while Konnekt is open.</span
                         ></span
                       >
                     </li>
@@ -374,7 +366,9 @@
                     <div class="doc-note" data-tone="note">
                       <span class="label">Note</span>
                       <p>
-                        <code>{{trigger.playerName}}</code> is the name of the player who joined.<br />
+                        <code>{{trigger.playerName}}</code> is the name of the player who joined,
+                        one of the
+                        <a href="/docs/field-values.html">values a field can read</a>.<br />
                         The server replies with the new count, such as
                         <code>Added 1 to [visits] for Snadrochka (now 7)</code>.<br />
                         <b>RCON Command</b> passes that reply on as <b>Response</b>.

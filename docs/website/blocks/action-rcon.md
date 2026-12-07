@@ -17,6 +17,9 @@
 > They count only if `enable-rcon` was `true` and `rcon.password` was set.
 > A change made while the server runs does not apply until it restarts.
 
+> [!TIP]
+> Fields can read live values, sums and trigger values, as on [Values in fields](/docs/field-values.html).
+
 ```flow
 Cron Schedule: 0 4 * * *
 [onComplete]
