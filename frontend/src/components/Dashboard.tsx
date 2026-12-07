@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useGridMotion } from '../hooks/useGridMotion'
 import { useLayoutStore } from '../stores/useLayoutStore'
 import { useServerConfigStore } from '../stores/useServerConfigStore'
@@ -119,7 +119,8 @@ export function Dashboard() {
     setMaximizedId(id)
   }, [])
 
-  useEffect(() => {
+  // Before paint, so the top bar never reads "Close …" over a page already gone.
+  useLayoutEffect(() => {
     setMaximizedTileId(maximizedId)
     return () => setMaximizedTileId(null)
   }, [maximizedId, setMaximizedTileId])
