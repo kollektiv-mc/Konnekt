@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { useMods, InstalledMod } from './useMods'
 import { InstalledPanel } from './InstalledPanel'
 import { BrowsePanel } from './BrowsePanel'
+import { AlphaBadge } from './AlphaBadge'
 import { PackPanel } from './PackPanel'
 import { usePackSync } from './usePackSync'
 import { modToProject } from './modToProject'
@@ -93,8 +94,14 @@ export function ModsLibrary({
             >
               ← Library
             </button>
-            <span className="text-text-secondary flex-1 text-xs font-semibold">
-              {view === 'pack' ? 'Pack' : `Add ${noun}`}
+            <span className="text-text-secondary flex flex-1 items-center gap-1.5 text-xs font-semibold">
+              {view === 'pack' ? (
+                <>
+                  Pack <AlphaBadge />
+                </>
+              ) : (
+                `Add ${noun}`
+              )}
             </span>
           </>
         ) : (
@@ -132,9 +139,9 @@ export function ModsLibrary({
             {kind === 'mods' && (
               <button
                 onClick={() => setView('pack')}
-                className="text-text-secondary border-border-subtle border-hairline hover:bg-hover shrink-0 rounded bg-transparent px-3 py-1 text-xs font-semibold transition-colors"
+                className="text-text-secondary border-border-subtle border-hairline hover:bg-hover inline-flex shrink-0 items-center gap-1.5 rounded bg-transparent px-3 py-1 text-xs font-semibold transition-colors"
               >
-                Pack
+                Pack <AlphaBadge />
               </button>
             )}
             {/* Add Files: ModInstallLocal is a native file dialog, not callable from a remote browser. */}
