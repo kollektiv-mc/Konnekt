@@ -212,6 +212,11 @@ check(
     ([("fix", "Keep the line")], []),
 )
 check(
+    "feat means feature",
+    parse("## Changelog\n- feat: Add a thing"),
+    ([("feature", "Add a thing")], []),
+)
+check(
     "the next heading ends the section",
     parse("## Changelog\n- docs: Explain it\n## How it was verified\n- ran: it"),
     ([("docs", "Explain it")], []),
