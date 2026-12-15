@@ -52,6 +52,12 @@ function yamlNodeToField(key: string, value: unknown, path: (string | number)[])
   }
 
   if (isSeq(value)) {
+    // A list of maps or lists is edited as JSON text; a chip list would write
+    // each item back as a string.
+    if (value.items.some((item) => !isScalar(item))) {
+      const json = JSON.stringify(value.toJSON(), null, 2)
+      return { path, label: labelFromKey(key), description, type: 'json', value: json }
+    }
     const items = value.items.map((item) => (isScalar(item) ? item.value : String(item)))
     return { path, label: labelFromKey(key), description, type: 'list', value: items }
   }

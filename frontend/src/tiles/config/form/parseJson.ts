@@ -13,9 +13,10 @@ function valueToField(key: string, value: unknown, path: (string | number)[]): C
   }
 
   if (Array.isArray(value)) {
-    // Arrays of objects (e.g. array-of-tables) stay as raw — too complex for a chip list
+    // An array of objects is edited as JSON text, which JsonField parses back
+    // into the array before it is written.
     if (value.length > 0 && typeof value[0] === 'object' && value[0] !== null) {
-      return { path, label, type: 'text', value: JSON.stringify(value, null, 2) }
+      return { path, label, type: 'json', value: JSON.stringify(value, null, 2) }
     }
     return { path, label, type: 'list', value: value as (string | number)[] }
   }
