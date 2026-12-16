@@ -96,11 +96,8 @@ export function useSortable({ count, axis, disabled = false, onMove }: Options) 
       const s = session.current
       session.current = null
       if (!s) return
-      // jsdom has no pointer capture; the real WebViews all do.
-      if (typeof e.currentTarget.hasPointerCapture === 'function') {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-          e.currentTarget.releasePointerCapture(e.pointerId)
-        }
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId)
       }
       setDrag(null)
       if (!s.lifted) return
@@ -125,9 +122,7 @@ export function useSortable({ count, axis, disabled = false, onMove }: Options) 
             : { x: 0, y: 0, width: 0, height: 0 }
         })
         session.current = { from: i, boxes, originX: e.clientX, originY: e.clientY, lifted: false }
-        if (typeof e.currentTarget.setPointerCapture === 'function') {
-          e.currentTarget.setPointerCapture(e.pointerId)
-        }
+        e.currentTarget.setPointerCapture(e.pointerId)
       },
       onPointerMove: (e) => {
         const s = session.current

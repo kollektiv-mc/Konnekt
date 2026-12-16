@@ -239,11 +239,14 @@ describe('Dashboard', () => {
 
       // Its slot shows where it would land: its own place while the pointer
       // is only passing, the other tile's once it has rested there.
-      const slot = () => document.querySelector('[data-grid-item="slot"]')?.getAttribute('style')
-      expect(slot()).toContain('grid-column: 1 / span 4')
-      await waitFor(() => expect(slot()).toContain('grid-column: 5 / span 4'))
-      const carried = screen.getByRole('heading', { name: 'Console' }).closest('[data-tile-id]')
-      expect(carried?.getAttribute('style')).toContain('grid-column: 5 / span 4')
+      const slot = () =>
+        document.querySelector<HTMLElement>('[data-grid-item="slot"]')?.style.gridColumn
+      expect(slot()).toBe('1 / span 4')
+      await waitFor(() => expect(slot()).toBe('5 / span 4'))
+      const carried = screen
+        .getByRole('heading', { name: 'Console' })
+        .closest<HTMLElement>('[data-tile-id]')
+      expect(carried?.style.gridColumn).toBe('5 / span 4')
       expect(App.SaveActiveLayout).not.toHaveBeenCalled()
 
       fireEvent.mouseUp(window)
@@ -277,9 +280,9 @@ describe('Dashboard', () => {
       fireEvent.mouseDown(handle('Console'), { button: 0, clientX: 20, clientY: 10 })
       fireEvent.mouseMove(window, { clientX: 6 + 450, clientY: 60 })
       await waitFor(() =>
-        expect(document.querySelector('[data-grid-item="slot"]')?.getAttribute('style')).toContain(
-          'grid-column: 5 / span 4',
-        ),
+        expect(
+          document.querySelector<HTMLElement>('[data-grid-item="slot"]')?.style.gridColumn,
+        ).toBe('5 / span 4'),
       )
       fireEvent.mouseMove(window, { clientX: 6 + 150, clientY: 60 })
       fireEvent.mouseUp(window)
@@ -302,11 +305,11 @@ describe('Dashboard', () => {
       fireEvent.mouseMove(window, { clientX: 6 + 450, clientY: 60 })
 
       const slot = await waitFor(() => {
-        const el = document.querySelector('[data-grid-item="console"]')
+        const el = document.querySelector<HTMLElement>('[data-grid-item="console"]')
         expect(el).not.toBeNull()
         return el
       })
-      expect(slot?.getAttribute('style')).toContain('grid-column: 5 / span 2')
+      expect(slot?.style.gridColumn).toBe('5 / span 2')
       expect(slot?.hasAttribute('data-tile-id')).toBe(false)
 
       fireEvent.mouseUp(window)

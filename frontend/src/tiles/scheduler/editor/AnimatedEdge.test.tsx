@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { render, fireEvent, cleanup, waitFor } from '@testing-library/react'
 import { Position, ReactFlowProvider, useEdges, type Edge, type EdgeProps } from '@xyflow/react'
 import { AnimatedEdge } from './AnimatedEdge'
@@ -8,6 +8,15 @@ import { edgeWaypoints } from './edgeGeometry'
 
 // Vitest runs with `globals: false`, so RTL cannot register its own auto-cleanup.
 afterEach(cleanup)
+
+// jsdom tracks no active pointers, so capturing one a test fired throws
+// NotFoundError. A WebView captures the pointer that pressed.
+beforeEach(() => {
+  vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {})
+  vi.spyOn(Element.prototype, 'releasePointerCapture').mockImplementation(() => {})
+  vi.spyOn(Element.prototype, 'hasPointerCapture').mockReturnValue(false)
+})
+afterEach(() => vi.restoreAllMocks())
 
 // AnimatedEdge only reads a subset of EdgeProps; cast the minimal shape through
 // `unknown` rather than filling in every optional field xyflow's type carries —
