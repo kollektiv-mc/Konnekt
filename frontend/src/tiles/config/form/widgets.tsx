@@ -151,6 +151,53 @@ export function TextAreaField({ field, onChange, changed }: WidgetProps<string>)
   )
 }
 
+/**
+ * A list of objects as JSON text. It commits the parsed value, never the text:
+ * committing the text wrote the list into the file as one string (#929).
+ */
+export function JsonField({ field, onChange, changed }: WidgetProps<unknown>) {
+  const value = String(field.value ?? '')
+  const [draft, setDraft] = useDraft(value)
+  const [invalid, setInvalid] = useState(false)
+
+  function commit(text: string) {
+    if (text === value) {
+      setInvalid(false)
+      return
+    }
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(text)
+    } catch {
+      setInvalid(true)
+      return
+    }
+    setInvalid(false)
+    onChange(parsed)
+  }
+
+  return (
+    <FieldRow field={field} top>
+      <div className="min-w-0">
+        <Marked changed={changed}>
+          <textarea
+            aria-label={field.label}
+            aria-invalid={invalid}
+            value={draft}
+            readOnly={field.readOnly}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={(e) => commit(e.target.value)}
+            rows={6}
+            spellCheck={false}
+            className={`${FIELD_CLASS} w-full resize-y font-mono text-xs`}
+          />
+        </Marked>
+        {invalid && <p className="text-danger m-0 pt-1">Not valid JSON</p>}
+      </div>
+    </FieldRow>
+  )
+}
+
 export function SelectField({ field, onChange, changed }: WidgetProps<string>) {
   const options = (field.options ?? []).map((o) => ({ value: o, label: optionLabel(o) }))
   return (

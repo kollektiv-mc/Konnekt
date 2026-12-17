@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
-import { NumberField, TextField } from './widgets'
+import { JsonField, NumberField, TextField } from './widgets'
 import type { ConfigField } from './inferType'
 
 // Vitest runs with `globals: false`, so RTL cannot register its own auto-cleanup.
@@ -64,5 +64,45 @@ describe('TextField', () => {
     fireEvent.change(input, { target: { value: 'z' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(onChange).toHaveBeenCalledWith('z')
+  })
+})
+
+describe('JsonField', () => {
+  const json: ConfigField = {
+    path: ['roles'],
+    label: 'Roles',
+    type: 'json',
+    value: '[\n  {\n    "id": "visitor"\n  }\n]',
+  }
+
+  function setAndBlur(value: string) {
+    const box = screen.getByLabelText('Roles')
+    fireEvent.change(box, { target: { value } })
+    fireEvent.blur(box)
+    return box
+  }
+
+  // #929: committing the text saved the list into the file as one string.
+  it('commits the parsed value, not the text', () => {
+    const onChange = vi.fn()
+    render(<JsonField field={json} onChange={onChange} />)
+    setAndBlur('[{"id": "builder"}]')
+    expect(onChange).toHaveBeenCalledWith([{ id: 'builder' }])
+  })
+
+  it('keeps invalid JSON out of the file', () => {
+    const onChange = vi.fn()
+    render(<JsonField field={json} onChange={onChange} />)
+    const box = setAndBlur('[{"id": ')
+    expect(onChange).not.toHaveBeenCalled()
+    expect(box.getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByText('Not valid JSON')).toBeTruthy()
+  })
+
+  it('commits nothing when left unchanged', () => {
+    const onChange = vi.fn()
+    render(<JsonField field={json} onChange={onChange} />)
+    fireEvent.blur(screen.getByLabelText('Roles'))
+    expect(onChange).not.toHaveBeenCalled()
   })
 })
