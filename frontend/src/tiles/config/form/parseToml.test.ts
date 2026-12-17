@@ -56,3 +56,13 @@ describe('applyTomlEdit', () => {
     expect(applyTomlEdit('[a]\nb = 1\n', ['a', 'b'], 2)).toBe('[a]\nb = 2\n')
   })
 })
+
+describe('parseTomlFields', () => {
+  // #929: applyTomlEdit cannot write an array of tables back, so the form
+  // must not offer to edit one.
+  it('shows an array of tables read-only', () => {
+    const field = parseTomlFields('[[roles]]\nid = "visitor"\n').find((f) => f.path[0] === 'roles')
+    expect(field?.type).toBe('json')
+    expect(field?.readOnly).toBe(true)
+  })
+})

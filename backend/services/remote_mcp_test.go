@@ -87,6 +87,9 @@ func TestRemoteMCPRefusesEverythingButABearer(t *testing.T) {
 		return func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+tok) }
 	}
 	const challenge = `Bearer resource_metadata="https://` + testHost + `/.well-known/oauth-protected-resource", scope="konnekt:read"`
+	// A bearer token that was presented and refused names the error (RFC 6750
+	// §3.1); a request with no bearer token at all gets the bare challenge.
+	const refused = `Bearer error="invalid_token", resource_metadata="https://` + testHost + `/.well-known/oauth-protected-resource", scope="konnekt:read"`
 
 	cases := []struct {
 		name   string
@@ -129,7 +132,11 @@ func TestRemoteMCPRefusesEverythingButABearer(t *testing.T) {
 			if w.Code != tc.want {
 				t.Fatalf("status %d, want %d: %s", w.Code, tc.want, w.Body.String())
 			}
-			if tc.want == http.StatusUnauthorized && w.Header().Get("WWW-Authenticate") != challenge {
+			want := challenge
+			if tc.name == "token for another resource" {
+				want = refused
+			}
+			if tc.want == http.StatusUnauthorized && w.Header().Get("WWW-Authenticate") != want {
 				t.Errorf("WWW-Authenticate %q", w.Header().Get("WWW-Authenticate"))
 			}
 			// The guard's own refusals (Host, Origin) carry what every route

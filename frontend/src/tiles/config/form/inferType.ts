@@ -1,5 +1,5 @@
 export type FieldType =
-  'boolean' | 'number' | 'string' | 'text' | 'enum' | 'list' | 'section' | 'motd'
+  'boolean' | 'number' | 'string' | 'text' | 'enum' | 'list' | 'section' | 'motd' | 'json'
 
 export interface ConfigField {
   path: (string | number)[]
@@ -11,6 +11,8 @@ export interface ConfigField {
   min?: number
   max?: number
   children?: ConfigField[]
+  /** Shown but not editable in the form, for a value its format's edit cannot write back. */
+  readOnly?: boolean
 }
 
 export function inferType(value: unknown): FieldType {

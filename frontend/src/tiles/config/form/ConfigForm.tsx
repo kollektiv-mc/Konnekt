@@ -9,6 +9,7 @@ import {
   NumberField,
   TextField,
   TextAreaField,
+  JsonField,
   SelectField,
   ChipListField,
   MotdField,
@@ -87,6 +88,7 @@ function FormField({ field, before, depth, onEdit }: FieldProps) {
   if (field.type === 'enum') return <SelectField {...props} onChange={edit} />
   if (field.type === 'list') return <ChipListField {...props} onChange={edit} />
   if (field.type === 'text') return <TextAreaField {...props} onChange={edit} />
+  if (field.type === 'json') return <JsonField {...props} onChange={edit} />
   if (field.type === 'motd') return <MotdField {...props} onChange={edit} />
   return <TextField {...props} onChange={edit} />
 }
