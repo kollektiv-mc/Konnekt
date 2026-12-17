@@ -73,10 +73,8 @@ export function AnimatedEdge({
     // Keep the press from reaching the pane (selection box) and the node layer.
     e.stopPropagation()
     // Capture keeps the moves coming when the pointer outruns the handle (and
-    // leaves the canvas). Absent in jsdom, hence the guard.
-    if (typeof e.currentTarget.setPointerCapture === 'function') {
-      e.currentTarget.setPointerCapture(e.pointerId)
-    }
+    // leaves the canvas).
+    e.currentTarget.setPointerCapture(e.pointerId)
     drag.current = { index, x: e.clientX, y: e.clientY, moved: false }
     setDraggingCorner(index)
   }
