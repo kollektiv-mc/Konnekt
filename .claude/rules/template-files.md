@@ -24,7 +24,7 @@ by Renovate (`.copier-answers.yml` records the version). Two kinds of file:
 - **Locked** (re-applied on every template update): `.claude/suite-*.py`,
   `.github/workflows/{codeql,scorecard,pr-labelled,labels,template-guard,issue-priority}.yml`
   (CodeQL and Scorecard only on a public repo) and the optional `aislop.yml`,
-  `claude.yml`, `.aislop/base.yml`, `.github/scripts/changelog-section.py`,
+  `claude.yml`, `gemini.yml`, `.aislop/base.yml`, `.github/scripts/changelog-section.py`,
   `.github/scripts/release-notes.py`,
   `.claude/rules/{template-files,working,writing,copy,simplicity,typography}.md`. A local
   edit is kept but shows up as a merge conflict on the next template update.
