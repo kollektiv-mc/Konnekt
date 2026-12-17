@@ -54,6 +54,24 @@ func TestNextCron(t *testing.T) {
 			t.Errorf("got %v, want zero time", got)
 		}
 	})
+
+	// Both day fields restricted: the 13th or a Friday, whichever comes first.
+	// From Monday 1 January 2024 that is Friday the 5th, not the 13th.
+	t.Run("day of month or day of week", func(t *testing.T) {
+		node := models.Node{Config: map[string]interface{}{"cron": "0 9 13 * 5"}}
+		got := nextCron(node, now)
+		want := time.Date(2024, 1, 5, 9, 0, 0, 0, time.UTC)
+		if !got.Equal(want) {
+			t.Errorf("got %v, want %v", got, want)
+		}
+	})
+
+	t.Run("unreadable expression returns zero", func(t *testing.T) {
+		node := models.Node{Config: map[string]interface{}{"cron": "0 9 * * fry"}}
+		if got := nextCron(node, now); !got.IsZero() {
+			t.Errorf("got %v, want zero time", got)
+		}
+	})
 }
 
 func TestNextInterval(t *testing.T) {

@@ -60,6 +60,20 @@ Condition: A == 0
 Create Backup: Full server
 ```
 
+## Values in fields {#values-in-fields}
+
+- A text field can read live values such as `@players.count`, work out sums such as `@{ @players.max - 2 }`, and use trigger values such as `{{trigger.playerName}}`.
+- The values fill in each time the block runs.
+
+> [!TIP]
+> Every form, with examples, is on [Values in fields](/docs/field-values.html).
+
+```flow
+Player: Joined
+[onComplete]
+Command: give {{trigger.playerName}} bread 16
+```
+
 ## Failures and limits
 
 - A block that fails leaves by **onFailed**, and the blocks wired there run.

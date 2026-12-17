@@ -7,7 +7,7 @@ import { useServerConfigStore } from '../../stores/useServerConfigStore'
 import { useUiStore } from '../../stores/useUiStore'
 import { useNotificationsStore } from '../../stores/useNotificationsStore'
 import { useSettingsStore } from '../../stores/useSettingsStore'
-import { ServerSelector } from '../../components/ServerSelector'
+import { TopBar } from '../../components/TopBar'
 import type { ServerConfig } from '../../types'
 import { BrowserOpenURL, EventsOn } from '../../../wailsjs/runtime/runtime'
 import { EVENTS } from '../../lib/constants'
@@ -17,6 +17,11 @@ vi.mock('../../../wailsjs/go/main/App')
 vi.mock('../../../wailsjs/runtime/runtime', () => ({
   EventsOn: vi.fn(() => () => {}),
   BrowserOpenURL: vi.fn(),
+  // The top bar's window controls.
+  Quit: vi.fn(),
+  WindowIsMaximised: vi.fn(async () => false),
+  WindowMinimise: vi.fn(),
+  WindowToggleMaximise: vi.fn(),
 }))
 
 // The first import of the editor chunk (React Flow) is what was eating waitFor's 1 s budget on a cold run.
@@ -32,6 +37,7 @@ afterEach(() => {
 
 // React Flow measures its viewport; jsdom has no ResizeObserver.
 beforeEach(() => {
+  vi.mocked(App.GetScheduleRunHistory).mockResolvedValue([])
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -59,14 +65,16 @@ const graphsByServer: Record<string, models.Graph[]> = {
   b: [graph('gb1', 'B first')],
 }
 
-/** The graph selector's label: the name of the graph the editor holds. The picker is the bar's
-    first button, and its first visible span is the name (the short id before it is aria-hidden). */
-const selected = () =>
-  screen
-    .getByRole('button', { name: 'edit' })
-    .closest('.border-b-hairline')
-    ?.querySelector('button > span:not([aria-hidden])')
-    ?.textContent?.trim()
+/** The page opens on the schedule list; the graph editor is one click behind it. */
+async function openGraph() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Open graph' }))
+}
+
+/** The graph selector's label: the toolbar's first button holds the name of the graph the editor holds. */
+const selected = () => document.querySelector('.nokey button')?.textContent?.trim()
+
+/** The unsaved-changes dot. By role: the confirm dialog carries the same words as its label. */
+const unsaved = () => screen.queryByRole('img', { name: /unsaved change/i })
 
 // A server switch remounts the tile (Dashboard keys it `${tile.id}:${serverId}`),
 // but the store outlives the remount. GraphEditor's auto-load effect runs before
@@ -90,9 +98,11 @@ describe('the maximized scheduler across a server switch', () => {
 
   it("loads the new server's first graph, not the previous server's", async () => {
     const { rerender } = render(<SchedulerTile key="scheduler:a" serverId="a" maximized />)
+    await openGraph()
     await waitFor(() => expect(selected()).toBe('A first'))
 
     rerender(<SchedulerTile key="scheduler:b" serverId="b" maximized />)
+    await openGraph()
 
     await waitFor(() => expect(selected()).toBe('B first'))
     expect(screen.queryByText('A first')).toBeNull()
@@ -101,12 +111,12 @@ describe('the maximized scheduler across a server switch', () => {
   it('holds nothing for a server with no graphs', async () => {
     graphsByServer.c = []
     const { rerender } = render(<SchedulerTile key="scheduler:a" serverId="a" maximized />)
-    await waitFor(() => expect(selected()).toBe('A first'))
+    await screen.findByRole('button', { name: /A first/ })
 
     rerender(<SchedulerTile key="scheduler:c" serverId="c" maximized />)
 
     await waitFor(() => expect(useSchedulerStore.getState().hydratedFor).toBe('c'))
-    expect(selected()).toBe('— no graphs —')
+    expect(screen.getByText('No schedules')).toBeTruthy()
     expect(screen.queryByText('A first')).toBeNull()
   })
 })
@@ -132,6 +142,7 @@ describe('the scheduler editor on unmount', () => {
 
   it('cancels the pending re-measure', async () => {
     const { unmount } = render(<SchedulerTile serverId="a" maximized />)
+    await openGraph()
     await waitFor(() => expect(selected()).toBe('Only'))
     unmount()
 
@@ -156,25 +167,26 @@ function serverCfg(id: string): ServerConfig {
 }
 
 // Switching server remounts the maximized tile, which threw away an editor's
-// unsaved graph without asking. The sidebar now asks the editor's own close
+// unsaved graph without asking. The top bar now asks the editor's own close
 // guard first and only switches once the user has answered (#450). Both halves
-// are real here, the sidebar and the editor, because the contract between them
+// are real here, the top bar and the editor, because the contract between them
 // is what broke.
-describe('switching server from the sidebar with the scheduler editor maximized', () => {
+describe('switching server from the top bar with the scheduler editor maximized', () => {
   async function renderDirty() {
     render(
       <>
-        <ServerSelector />
+        <TopBar />
         <SchedulerTile serverId="alpha" maximized />
       </>,
     )
+    await openGraph()
     await waitFor(() => expect(selected()).toBe('Only'))
     fireEvent.click(screen.getByRole('button', { name: 'Graph actions' }))
     fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
     const input = screen.getByDisplayValue('Only')
     fireEvent.change(input, { target: { value: 'Only, edited' } })
     fireEvent.keyDown(input, { key: 'Enter' })
-    await waitFor(() => expect(screen.getByLabelText('Unsaved changes')).toBeTruthy())
+    await waitFor(() => expect(unsaved()).not.toBeNull())
   }
 
   beforeEach(() => {
@@ -213,7 +225,7 @@ describe('switching server from the sidebar with the scheduler editor maximized'
   it('asks first, and switches only once the changes are discarded', async () => {
     await renderDirty()
 
-    fireEvent.click(screen.getByRole('button', { name: /beta/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /beta/ }))
 
     expect(screen.getByText('Unsaved changes')).toBeTruthy()
     expect(App.SetActiveServerID).not.toHaveBeenCalled()
@@ -226,26 +238,27 @@ describe('switching server from the sidebar with the scheduler editor maximized'
   it('leaves the active server and the edits alone on cancel', async () => {
     await renderDirty()
 
-    fireEvent.click(screen.getByRole('button', { name: /beta/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /beta/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(App.SetActiveServerID).not.toHaveBeenCalled()
     expect(useServerConfigStore.getState().activeId).toBe('alpha')
     // The dialog plays its exit before it unmounts (usePresence).
     await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull())
-    expect(screen.getByLabelText('Unsaved changes')).toBeTruthy()
+    expect(unsaved()).not.toBeNull()
   })
 
   it('switches at once when the editor is clean', async () => {
     render(
       <>
-        <ServerSelector />
+        <TopBar />
         <SchedulerTile serverId="alpha" maximized />
       </>,
     )
+    await openGraph()
     await waitFor(() => expect(selected()).toBe('Only'))
 
-    fireEvent.click(screen.getByRole('button', { name: /beta/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /beta/ }))
 
     expect(screen.queryByText('Unsaved changes')).toBeNull()
     expect(App.SetActiveServerID).toHaveBeenCalledWith('beta')
@@ -258,13 +271,13 @@ describe('switching server from the sidebar with the scheduler editor maximized'
     vi.mocked(App.GetScheduleGraphs).mockResolvedValue([])
     render(
       <>
-        <ServerSelector />
+        <TopBar />
         <SchedulerTile serverId="alpha" maximized />
       </>,
     )
     await waitFor(() => expect(useSchedulerStore.getState().hydratedFor).toBe('alpha'))
 
-    fireEvent.click(screen.getByRole('button', { name: /beta/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /beta/ }))
 
     expect(screen.queryByText('Unsaved changes')).toBeNull()
     expect(App.SetActiveServerID).toHaveBeenCalledWith('beta')
@@ -331,6 +344,7 @@ describe('the scheduler editor warns about a stop', () => {
     vi.mocked(App.GetScheduleGraphs).mockResolvedValue([withCommand('__stop__')])
     vi.mocked(App.GetScheduleGraphWarnings).mockResolvedValue(RCON_ADVICE)
     render(<SchedulerTile serverId="alpha" maximized />)
+    await openGraph()
 
     await waitFor(() => expect(warningButton()).not.toBeNull())
     // The icon and the count, the words only for a screen reader.
@@ -357,6 +371,7 @@ describe('the scheduler editor warns about a stop', () => {
     vi.mocked(App.GetScheduleGraphs).mockResolvedValue([withCommand('__stop__')])
     vi.mocked(App.GetScheduleGraphWarnings).mockResolvedValue(RCON_ADVICE)
     const { unmount } = render(<SchedulerTile serverId="alpha" maximized />)
+    await openGraph()
     await waitFor(() => expect(toasts()).toHaveLength(1))
 
     act(() => useNotificationsStore.getState().dismissToast(toasts()[0].id))
@@ -369,6 +384,7 @@ describe('the scheduler editor warns about a stop', () => {
     // Reopening the scheduler on the same warnings does not raise it again.
     unmount()
     render(<SchedulerTile serverId="alpha" maximized />)
+    await openGraph()
     await waitFor(() => expect(warningButton()).not.toBeNull())
     expect(toasts()).toEqual([])
   })
@@ -381,24 +397,25 @@ describe('the scheduler editor warns about a stop', () => {
       nodes: [],
     } as unknown as models.RunRecord)
     render(<SchedulerTile serverId="alpha" maximized />)
+    await openGraph()
     await waitFor(() => expect(selected()).toBe('Only'))
     fireEvent.click(screen.getByRole('button', { name: 'Graph actions' }))
     fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
     const input = screen.getByDisplayValue('Only')
     fireEvent.change(input, { target: { value: 'Only, edited' } })
     fireEvent.keyDown(input, { key: 'Enter' })
-    await waitFor(() => expect(screen.getByLabelText('Unsaved changes')).toBeTruthy())
+    await waitFor(() => expect(unsaved()).not.toBeNull())
 
     // Cancel leaves the changes unsaved and runs nothing.
-    fireEvent.click(screen.getByRole('button', { name: 'run' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
     expect(screen.getByText('Run uses the saved graph. Save your changes and run it?')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(App.SaveScheduleGraph).not.toHaveBeenCalled()
     expect(App.RunScheduleGraphNow).not.toHaveBeenCalled()
-    expect(screen.getByLabelText('Unsaved changes')).toBeTruthy()
+    expect(unsaved()).not.toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'run' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save & run' }))
     await waitFor(() => expect(App.RunScheduleGraphNow).toHaveBeenCalled())
     expect(App.SaveScheduleGraph).toHaveBeenCalled()
@@ -412,9 +429,10 @@ describe('the scheduler editor warns about a stop', () => {
       nodes: [],
     } as unknown as models.RunRecord)
     render(<SchedulerTile serverId="alpha" maximized />)
+    await openGraph()
     await waitFor(() => expect(selected()).toBe('Only'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'run' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
     expect(screen.queryByRole('button', { name: 'Save & run' })).toBeNull()
     await waitFor(() => expect(App.RunScheduleGraphNow).toHaveBeenCalled())
   })
@@ -434,9 +452,10 @@ describe('the scheduler editor warns about a stop', () => {
       nodes: [],
     } as unknown as models.RunRecord)
     render(<SchedulerTile serverId="alpha" maximized />)
+    await openGraph()
     await waitFor(() => expect(selected()).toBe('Only'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'run' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
     const indicator = await screen.findByRole('button', { name: 'run failed' })
     expect(indicator.className).toContain('whitespace-nowrap')
     // The bubble itself is App's, raised from the run's event for every run.
@@ -469,9 +488,10 @@ describe('the scheduler editor warns about a stop', () => {
         nodes: [],
       } as unknown as models.RunRecord)
       render(<SchedulerTile serverId="alpha" maximized />)
+      await openGraph()
       await waitFor(() => expect(selected()).toBe('Only'))
 
-      fireEvent.click(screen.getByRole('button', { name: 'run' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
       const indicator = await screen.findByRole('button', { name: 'run failed' })
       expect(toasts()).toEqual([])
 
@@ -487,6 +507,7 @@ describe('the scheduler editor warns about a stop', () => {
   it('asks about a graph with nothing that stops the server', async () => {
     vi.mocked(App.GetScheduleGraphs).mockResolvedValue([withCommand('save-all')])
     render(<SchedulerTile serverId="alpha" maximized />)
+    await openGraph()
     await waitFor(() => expect(selected()).toBe('Only'))
 
     await waitFor(() => expect(App.GetScheduleGraphWarnings).toHaveBeenCalled())
@@ -498,6 +519,7 @@ describe('the scheduler editor warns about a stop', () => {
     vi.mocked(App.GetScheduleGraphs).mockResolvedValue([withCommand('__restart__')])
     vi.mocked(App.GetScheduleGraphWarnings).mockResolvedValue([])
     render(<SchedulerTile serverId="alpha" maximized />)
+    await openGraph()
 
     await waitFor(() => expect(App.GetScheduleGraphWarnings).toHaveBeenCalled())
     expect(warningButton()).toBeNull()
@@ -507,7 +529,7 @@ describe('the scheduler editor warns about a stop', () => {
   // The count's list goes to the block: its row selects the node, which opens
   // the panel. (The canvas draws no nodes in jsdom, so the block's own triangle
   // is held in BlockNode.test.tsx.)
-  const panel = () => document.querySelector('[aria-hidden][class*="bg-overlay"]')
+  const panel = () => screen.queryByRole('tablist', { name: 'Inspector' })
   const openPanelFromList = () => {
     fireEvent.click(warningButton() as HTMLElement)
     fireEvent.click(screen.getByText(RCON_WARNING))
@@ -517,11 +539,12 @@ describe('the scheduler editor warns about a stop', () => {
     vi.mocked(App.GetScheduleGraphs).mockResolvedValue([withCommand('__stop__')])
     vi.mocked(App.GetScheduleGraphWarnings).mockResolvedValue(RCON_ADVICE)
     render(<SchedulerTile serverId="alpha" maximized />)
+    await openGraph()
     await waitFor(() => expect(warningButton()).not.toBeNull())
 
-    expect(panel()?.getAttribute('aria-hidden')).toBe('true')
+    expect(panel()).toBeNull()
     openPanelFromList()
-    expect(panel()?.getAttribute('aria-hidden')).toBe('false')
+    expect(panel()).not.toBeNull()
   })
 
   it('opens the docs of the selected block on F1, never without one', async () => {
@@ -532,6 +555,7 @@ describe('the scheduler editor warns about a stop', () => {
       console: [],
     } as unknown as models.NodePreview)
     render(<SchedulerTile serverId="alpha" maximized />)
+    await openGraph()
     await waitFor(() => expect(warningButton()).not.toBeNull())
     fireEvent.keyDown(window, { key: 'F1' })
     expect(BrowserOpenURL).not.toHaveBeenCalled()
@@ -554,10 +578,12 @@ describe('the scheduler editor warns about a stop', () => {
       console: [],
     } as unknown as models.NodePreview)
     render(<SchedulerTile serverId="alpha" maximized />)
+    await openGraph()
     await waitFor(() => expect(warningButton()).not.toBeNull())
     openPanelFromList()
-    fireEvent.click(screen.getByRole('tab', { name: 'data' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }))
     expect(screen.getByTestId('node-warnings').textContent).toContain(RCON_WARNING)
+    fireEvent.click(screen.getByRole('tab', { name: 'Config' }))
     expect(screen.queryByTestId('node-last-run')).toBeNull()
 
     const on = (name: string) => {
@@ -572,7 +598,7 @@ describe('the scheduler editor warns about a stop', () => {
         error: 'bucket unreachable',
       }),
     )
-    expect(screen.getByTestId('node-last-run').textContent).toContain('failed: bucket unreachable')
+    expect(screen.getByTestId('node-last-run').textContent).toContain('bucket unreachable')
 
     act(() => on(EVENTS.SCHEDULE_RUN_STARTED)({ graphId: 'g1' }))
     expect(screen.queryByTestId('node-last-run')).toBeNull()
@@ -582,6 +608,7 @@ describe('the scheduler editor warns about a stop', () => {
     vi.mocked(App.GetScheduleGraphs).mockResolvedValue([withCommand('__stop__')])
     vi.mocked(App.GetScheduleGraphWarnings).mockRejectedValue(new Error('no bridge'))
     render(<SchedulerTile serverId="alpha" maximized />)
+    await openGraph()
 
     await waitFor(() => expect(App.GetScheduleGraphWarnings).toHaveBeenCalled())
     expect(warningButton()).toBeNull()

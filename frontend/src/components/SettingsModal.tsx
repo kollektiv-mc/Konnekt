@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useSettingsStore } from '../stores/useSettingsStore'
 import type { AppSettings } from '../types'
 import {
@@ -10,15 +10,16 @@ import {
   resolveSkin,
 } from '../lib/theme'
 import type { SkinDefinition } from '../lib/theme'
-import { Toggle } from './ui/Toggle'
 import { Segmented } from './ui/Segmented'
-import { ColorSwatch } from './ui/ColorSwatch'
-import { IconButton } from './ui/IconButton'
-import { ChevronDown, X } from '../lib/icons'
+import { ColorSwatch, SELECTED_RING } from './ui/ColorSwatch'
+import { ChevronDown, ChevronRight, Plus } from '../lib/icons'
 import { Icon } from './ui/Icon'
 import { Tooltip } from './ui/Tooltip'
 import { Collapsible } from './ui/Collapsible'
-import { SettingRow } from './ui/SettingRow'
+import { Button } from './ui/Button'
+import { FadeText } from './ui/FadeText'
+import { TextInput } from './ui/TextInput'
+import { ListRow, SettingGroup, SettingRow, ToggleRow } from './ui/SettingRow'
 import { TOAST_CATEGORIES } from '../lib/toast'
 import { DESKTOP_CATEGORIES } from '../lib/notify'
 import {
@@ -39,7 +40,10 @@ import { WebviewGpuSetting } from './settings/WebviewGpuSetting'
 import { ModSourcesPane } from './settings/ModSourcesPane'
 import { CHANGELOG_URL, countItems, releaseLabel, splitSections } from '../lib/changelog'
 import { useReleaseNotes } from '../hooks/useReleaseNotes'
-import { usePresence } from '../hooks/usePresence'
+import { useUiStore } from '../stores/useUiStore'
+import { Page, Panel, PanelBar } from './ui/Panel'
+import { PageLayer } from './ui/PageLayer'
+import { usePageFade } from '../hooks/usePageFade'
 import { EVENTS } from '../lib/constants'
 import { releaseUrlToOpen } from '../lib/releaseUrl'
 import { isDevBuild, isSnapshotVersion } from '../hooks/useUpdateCheck'
@@ -80,10 +84,15 @@ const NAV: { id: SettingsSection; label: string }[] = [
   { id: 'about', label: 'About' },
 ]
 
+// Panes of switches and short fields. Left at the pane's full width, a switch
+// sits a thousand pixels from its label; the Remote Access board's left column
+// is 552px.
+const NARROW_PANES: SettingsSection[] = ['general', 'console', 'notifications']
+
 const THEME_OPTIONS = [
-  { value: 'light' as const, label: '☀ Light' },
-  { value: 'dark' as const, label: '◐ Dark' },
-  { value: 'system' as const, label: '⊙ System' },
+  { value: 'dark' as const, label: 'Dark' },
+  { value: 'light' as const, label: 'Light' },
+  { value: 'system' as const, label: 'System' },
 ]
 
 /**
@@ -120,34 +129,20 @@ const BG_STYLE_OPTIONS = [
   { value: 'gradient' as const, label: 'Gradient' },
 ]
 
-interface PillBox {
-  x: number
-  y: number
-  width: number
-  height: number
-}
-
-const samePillBox = (a: PillBox, b: PillBox) =>
-  a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
-
-interface Props {
-  open: boolean
-  onClose: () => void
-  /** The pane to show each time the modal opens. Unset keeps the last one shown. */
-  initialSection?: SettingsSection
-}
-
-export function SettingsModal({ open, onClose, initialSection }: Props) {
+/**
+ * Settings: a page under the top bar, a nav panel beside the pane it selects
+ * (docs/design/app/Settings.dc.html). App-wide, so no server tab is selected
+ * while it is open; the top bar's Close Settings ends it.
+ */
+export function SettingsModal() {
+  const open = useUiStore((s) => s.settingsOpen)
+  const initialSection = useUiStore((s) => s.settingsSection)
+  const onClose = useUiStore((s) => s.closeSettings)
   const { settings, error, update, clearError } = useSettingsStore()
   const [section, setSection] = useState<SettingsSection>(initialSection ?? 'appearance')
   const [wasOpen, setWasOpen] = useState(open)
-  // The nav highlight's measured box, see `measurePill`. Cleared on open, so a
-  // reopened modal places it afresh instead of sliding from where it last was,
-  // and kept through the closing fade so the highlight leaves with the panel.
-  const [pill, setPill] = useState<PillBox | null>(null)
   if (open !== wasOpen) {
     setWasOpen(open)
-    if (open) setPill(null)
     if (open && initialSection) setSection(initialSection)
   }
   // A browser served by the listener cannot call any Remote Access method,
@@ -157,41 +152,7 @@ export function SettingsModal({ open, onClose, initialSection }: Props) {
   const hostOnly = (id: SettingsSection) =>
     id === 'remote' || id === 'general' || id === 'destinations' || id === 'sources'
   const nav = NAV.filter((n) => !hostOnly(n.id) || !isRemoteBrowser())
-  const overlayRef = useRef<HTMLDivElement>(null)
-  const presence = usePresence(open)
-  // The one highlight behind the nav buttons slides to whichever is selected.
-  // It is measured off the real button rather than computed from the layout,
-  // since the nav is a column on a desktop and a scrolling row on a phone.
-  // Null until measured, so it mounts already in place and a freshly opened
-  // modal never animates it in from the corner.
-  const navRef = useRef<HTMLDivElement>(null)
-  const navButtons = useRef(new Map<SettingsSection, HTMLButtonElement>())
-  const measurePill = useCallback(() => {
-    const el = navButtons.current.get(section)
-    if (!el) return
-    setPill((prev) => {
-      const next = {
-        x: el.offsetLeft,
-        y: el.offsetTop,
-        width: el.offsetWidth,
-        height: el.offsetHeight,
-      }
-      return prev && samePillBox(prev, next) ? prev : next
-    })
-  }, [section])
-  // Layout effect, so the highlight is placed before the first paint. `nav` is
-  // a dependency because a host-only entry dropping out moves the others.
-  useLayoutEffect(() => {
-    if (!open) return
-    measurePill()
-    const container = navRef.current
-    if (!container || typeof ResizeObserver === 'undefined') return
-    // The container changes size when the breakpoint flips the nav between a
-    // column and a row, or a font loads and changes the labels' widths.
-    const observer = new ResizeObserver(measurePill)
-    observer.observe(container)
-    return () => observer.disconnect()
-  }, [open, measurePill, nav.length])
+  const page = usePageFade(open)
   // Fetched once here rather than in each pane: General needs it to say whether
   // this build already follows the snapshot channel, and About both displays it
   // and gates the install button on it. Null outside a Wails context.
@@ -230,119 +191,75 @@ export function SettingsModal({ open, onClose, initialSection }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
-  if (!presence.mounted) return null
+  if (!page.mounted) return null
 
   return (
-    <div
-      ref={overlayRef}
-      inert={presence.inert}
-      className={`${presence.overlayClass} z-modal fixed inset-0 flex items-center justify-center bg-[rgba(0,0,0,0.65)]`}
-      onClick={(e) => {
-        if (e.target === overlayRef.current) onClose()
-      }}
-    >
-      <div
-        onAnimationEnd={presence.onAnimationEnd}
-        className={`${presence.panelClass} bg-canvas border-border-subtle border-hairline flex h-[560px] max-h-[calc(100dvh-2rem)] w-[720px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl shadow-[0_24px_64px_rgba(0,0,0,0.5)] max-sm:h-[calc(100dvh-1rem)] max-sm:max-h-none max-sm:w-[calc(100vw-1rem)] max-sm:max-w-none max-sm:flex-col`}
-      >
-        {/* Left nav. On a phone's width it is a scrolling row above the content,
-            so the content keeps the full width; its heading is the title bar's job. */}
-        <div className="bg-surface border-border-subtle border-r-hairline max-sm:border-b-hairline flex w-40 shrink-0 flex-col gap-0.5 p-3 max-sm:w-full max-sm:flex-row max-sm:overflow-x-auto max-sm:border-r-0 max-sm:p-2">
-          <div className="border-border-subtle border-b-hairline px-2 pt-1 pb-3 max-sm:hidden">
-            <span className="font-title text-text-muted text-xs font-medium tracking-wider uppercase">
-              Settings
-            </span>
-          </div>
-          <div
-            ref={navRef}
-            className="relative mt-2 flex flex-col gap-0.5 max-sm:mt-0 max-sm:flex-row"
-          >
-            {pill && (
-              <div
-                aria-hidden="true"
-                className="settings-nav-pill bg-accent/10 ease-standard duration-panel pointer-events-none absolute top-0 left-0 rounded-lg transition-[transform,width,height]"
-                // eslint-disable-next-line no-restricted-syntax -- position and size are measured off the selected button at runtime, not visible to Tailwind's static scanner
-                style={{
-                  width: pill.width,
-                  height: pill.height,
-                  transform: `translate(${pill.x}px, ${pill.y}px)`,
-                }}
-              />
-            )}
-            {nav.map((item) => (
-              <button
-                key={item.id}
-                ref={(el) => {
-                  if (el) navButtons.current.set(item.id, el)
-                  else navButtons.current.delete(item.id)
-                }}
-                onClick={() => setSection(item.id)}
-                aria-current={section === item.id ? 'true' : undefined}
-                className={`relative cursor-pointer rounded-lg px-2 py-1.5 text-left text-sm transition-colors max-sm:shrink-0 max-sm:whitespace-nowrap ${
-                  section === item.id
-                    ? 'text-accent bg-transparent'
-                    : 'text-text-secondary hover:bg-hover hover:text-text-primary bg-transparent'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </div>
+    <PageLayer shown={page.shown} layer="z-modal">
+      <Page className="max-sm:flex-col">
+        {/* On a phone's width the nav is a scrolling row above the pane, so the
+            pane keeps the full width. */}
+        <Panel
+          as="nav"
+          aria-label="Settings"
+          className="w-60 shrink-0 pb-2 max-sm:w-full max-sm:flex-row max-sm:overflow-x-auto max-sm:py-0"
+        >
+          <PanelBar title="Settings" className="max-sm:hidden" />
+          {nav.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setSection(item.id)}
+              aria-current={section === item.id ? 'true' : undefined}
+              className={`cursor-pointer px-3 py-2 text-left text-base max-sm:shrink-0 max-sm:whitespace-nowrap ${
+                section === item.id
+                  ? 'bg-hover text-text-primary'
+                  : 'text-text-secondary hover:bg-hover hover:text-text-primary bg-transparent'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </Panel>
 
-        {/* Right content */}
-        <div className="flex min-w-0 flex-1 flex-col">
-          {/* Header */}
-          <div className="border-border-subtle border-b-hairline flex shrink-0 items-center justify-between px-5 py-3">
-            <span className="text-text-primary text-sm font-semibold">
-              {nav.find((n) => n.id === section)?.label}
-            </span>
-            <IconButton onClick={onClose} label="Close">
-              <Icon icon={X} />
-            </IconButton>
-          </div>
+        <Panel className="flex-1 gap-6 overflow-y-auto p-6">
+          <h2 className="m-0 text-xl font-semibold">{nav.find((n) => n.id === section)?.label}</h2>
 
           {error && (
-            <div
-              role="alert"
-              className="text-danger border-danger/20 bg-danger/10 border-b-hairline shrink-0 px-5 py-2 font-mono text-xs"
-            >
+            <div role="alert" className="text-danger bg-danger/10 px-3 py-2">
               Couldn&apos;t save that setting: {error}
             </div>
           )}
 
-          {/* Body */}
-          <div className="flex-1 overflow-y-auto px-5 py-2">
-            {/* Keyed on the section so each switch remounts it and replays the fade. */}
-            <div key={section} className="settings-pane-in">
-              <ReloadNote section={section} />
-              {section === 'appearance' && <AppearancePane settings={settings} update={save} />}
-              {section === 'general' && nav.some((n) => n.id === 'general') && (
-                <GeneralPane settings={settings} update={save} version={version} />
-              )}
-              {section === 'console' && <ConsolePane settings={settings} update={save} />}
-              {section === 'notifications' && (
-                <NotificationsPane settings={settings} update={save} />
-              )}
-              {section === 'destinations' && nav.some((n) => n.id === 'destinations') && (
-                <Suspense fallback={null}>
-                  <DestinationsPane />
-                </Suspense>
-              )}
-              {section === 'sources' && nav.some((n) => n.id === 'sources') && <ModSourcesPane />}
-              {section === 'remote' && nav.some((n) => n.id === 'remote') && (
-                <Suspense fallback={null}>
-                  <RemoteAccessPane />
-                </Suspense>
-              )}
-              {section === 'changelog' && <ChangelogPane />}
-              {section === 'help' && <HelpPane version={version} />}
-              {section === 'about' && <AboutPane version={version} />}
-            </div>
+          {/* Keyed on the section so each switch remounts the pane. */}
+          <div
+            key={section}
+            className={`flex flex-col gap-6 ${NARROW_PANES.includes(section) ? 'max-w-[552px]' : ''}`}
+          >
+            <ReloadNote section={section} />
+            {section === 'appearance' && <AppearancePane settings={settings} update={save} />}
+            {section === 'general' && nav.some((n) => n.id === 'general') && (
+              <GeneralPane settings={settings} update={save} version={version} />
+            )}
+            {section === 'console' && <ConsolePane settings={settings} update={save} />}
+            {section === 'notifications' && <NotificationsPane settings={settings} update={save} />}
+            {section === 'destinations' && nav.some((n) => n.id === 'destinations') && (
+              <Suspense fallback={null}>
+                <DestinationsPane />
+              </Suspense>
+            )}
+            {section === 'sources' && nav.some((n) => n.id === 'sources') && <ModSourcesPane />}
+            {section === 'remote' && nav.some((n) => n.id === 'remote') && (
+              <Suspense fallback={null}>
+                <RemoteAccessPane />
+              </Suspense>
+            )}
+            {section === 'changelog' && <ChangelogPane />}
+            {section === 'help' && <HelpPane version={version} />}
+            {section === 'about' && <AboutPane version={version} />}
           </div>
-        </div>
-      </div>
-    </div>
+        </Panel>
+      </Page>
+    </PageLayer>
   )
 }
 
@@ -370,19 +287,13 @@ function ColorField({
         />
       ))}
       <label
-        className="border-border-hover border-thick relative h-7 w-7 shrink-0 cursor-pointer overflow-hidden rounded-full border-dashed transition-transform hover:scale-110"
+        className={`relative flex size-7 shrink-0 cursor-pointer items-center justify-center ${
+          isPreset ? 'bg-hover text-text-muted' : SELECTED_RING
+        }`}
         // eslint-disable-next-line no-restricted-syntax -- value is an arbitrary runtime hex color, not a static token
-        style={{
-          background: isPreset ? 'var(--hover-surface)' : value,
-          outline: !isPreset ? `2.5px solid ${value}` : '2.5px solid transparent',
-          outlineOffset: 2,
-        }}
+        style={isPreset ? undefined : { background: value }}
       >
-        {isPreset && (
-          <span className="text-text-muted text-2xs absolute inset-0 flex items-center justify-center">
-            +
-          </span>
-        )}
+        {isPreset && <Icon icon={Plus} size="sm" />}
         <input
           type="color"
           aria-label="Custom color"
@@ -404,31 +315,33 @@ function SkinCard({
   selected: boolean
   onClick: () => void
 }) {
+  const [ground, panel] = skin.previewColors
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`border-thick flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-lg p-2 transition-colors ${
-        selected
-          ? 'border-accent bg-accent/8'
-          : 'border-border-subtle hover:border-border-hover bg-hover'
+      aria-pressed={selected}
+      className={`bg-canvas text-text-primary w-[200px] cursor-pointer text-left ${
+        selected ? SELECTED_RING : ''
       }`}
     >
-      <div className="flex h-[18px] gap-0.5 overflow-hidden rounded-sm">
-        {skin.previewColors.map((color, i) => (
-          // eslint-disable-next-line no-restricted-syntax -- color is a runtime hex from skin.previewColors, not a static token
-          <div key={i} className="flex-1" style={{ background: color }} />
-        ))}
-      </div>
       <span
-        className={`text-1xs text-left leading-tight ${selected ? 'text-accent' : 'text-text-secondary'}`}
-      >
-        {skin.name}
-      </span>
+        className="block h-[72px]"
+        // eslint-disable-next-line no-restricted-syntax -- the preview is two runtime hexes from skin.previewColors
+        style={{ background: `linear-gradient(90deg, ${ground} 0 30%, ${panel} 30% 100%)` }}
+      />
+      <span className="block px-3 py-2">{skin.name}</span>
     </button>
   )
 }
 
 // ─── Appearance ───────────────────────────────────────────────────────────────
+
+const STATUS_COLORS = [
+  { label: 'Success', key: 'successColor' as const, presets: SUCCESS_PRESETS },
+  { label: 'Warning', key: 'warningColor' as const, presets: WARNING_PRESETS },
+  { label: 'Error', key: 'dangerColor' as const, presets: DANGER_PRESETS },
+]
 
 function AppearancePane({ settings, update }: { settings: AppSettings; update: UpdateFn }) {
   // Only the Default skin is solved against the light theme; the rest write
@@ -448,15 +361,13 @@ function AppearancePane({ settings, update }: { settings: AppSettings; update: U
   const [advancedOpen, setAdvancedOpen] = useState(false)
 
   return (
-    <div>
-      {/* Skin gallery */}
-      <div className="border-border-subtle border-b-hairline py-3">
-        <span className="text-text-primary mb-3 block text-sm">Skin</span>
+    <>
+      <SettingRow label="Skin">
         <div
           role="group"
           aria-label="Skin"
           data-testid="skin-gallery"
-          className="grid grid-cols-3 gap-2 max-sm:grid-cols-2"
+          className="flex flex-wrap gap-2"
         >
           {BUILTIN_SKINS.map((skin) => (
             <SkinCard
@@ -467,36 +378,28 @@ function AppearancePane({ settings, update }: { settings: AppSettings; update: U
             />
           ))}
         </div>
-      </div>
+      </SettingRow>
 
       <SettingRow label="Mode">
         <Segmented
+          label="Mode"
           options={themeOptions}
           value={shownTheme}
           onChange={(theme) => update({ theme })}
         />
       </SettingRow>
 
-      {/* Accent color */}
-      <div className="border-border-subtle border-b-hairline py-3">
-        <div className="mb-3 flex items-center justify-between gap-4">
-          <span className="text-text-primary text-sm">Accent color</span>
-          <div
-            className="h-6 w-6 shrink-0 rounded-full [outline:1.5px_solid_var(--border-hover)] [outline-offset:2px]"
-            // eslint-disable-next-line no-restricted-syntax -- settings.accentColor is a runtime user-chosen hex, not a static token
-            style={{ background: settings.accentColor }}
-          />
-        </div>
+      <SettingRow label="Accent color">
         <ColorField
           value={settings.accentColor}
           onChange={(accentColor) => update({ accentColor })}
           presets={ACCENT_PRESETS}
         />
-      </div>
+      </SettingRow>
 
-      {/* Background style */}
       <SettingRow label="Background">
         <Segmented
+          label="Background"
           options={BG_STYLE_OPTIONS}
           value={settings.backgroundStyle}
           onChange={(backgroundStyle) => update({ backgroundStyle })}
@@ -508,16 +411,6 @@ function AppearancePane({ settings, update }: { settings: AppSettings; update: U
         onChange={(webviewGpu) => update({ webviewGpu })}
       />
 
-      {/* Import stub */}
-      <div className="py-3">
-        <div className="flex items-center gap-2">
-          <span className="text-text-faint text-sm">Import custom skin…</span>
-          <span className="bg-hover text-text-faint border-border-subtle border-hairline text-2xs rounded px-1.5 py-0.5">
-            Coming soon
-          </span>
-        </div>
-      </div>
-
       {/* Advanced. Closed on every open of Settings, so it is plain state rather
           than a persisted setting. Collapsible keeps its children mounted while
           it is shut, so `inert` is what takes them out of the tab order and the
@@ -527,19 +420,13 @@ function AppearancePane({ settings, update }: { settings: AppSettings; update: U
           type="button"
           onClick={() => setAdvancedOpen((open) => !open)}
           aria-expanded={advancedOpen}
-          className="border-border-subtle border-b-hairline flex w-full cursor-pointer items-center gap-2 py-3 text-left select-none"
+          className="text-text-secondary hover:text-text-primary flex cursor-pointer items-center gap-1.5 select-none"
         >
-          <Icon
-            icon={ChevronDown}
-            size="sm"
-            className={`text-text-muted duration-fast shrink-0 transition-transform motion-reduce:transition-none ${
-              advancedOpen ? '' : '-rotate-90'
-            }`}
-          />
-          <span className="text-text-primary text-sm">Advanced</span>
+          <Icon icon={advancedOpen ? ChevronDown : ChevronRight} size="sm" />
+          Advanced
         </button>
         <Collapsible open={advancedOpen}>
-          <div inert={!advancedOpen}>
+          <div inert={!advancedOpen} className="flex flex-col gap-6 pt-6">
             {/* Per-token font choice. Desktop only: the list is this machine's
                 fonts, and a browser served by Remote Access can neither see nor
                 persist them. */}
@@ -547,19 +434,11 @@ function AppearancePane({ settings, update }: { settings: AppSettings; update: U
               <FontSettings fonts={settings.fonts} onChange={(fonts) => update({ fonts })} />
             )}
 
-            {/* Status colors */}
-            <div className="border-border-subtle border-b-hairline py-3">
-              <span className="text-text-primary mb-3 block text-sm">Status colors</span>
-              <div className="flex flex-col gap-3">
-                {(
-                  [
-                    { label: 'Success', key: 'successColor' as const, presets: SUCCESS_PRESETS },
-                    { label: 'Warning', key: 'warningColor' as const, presets: WARNING_PRESETS },
-                    { label: 'Error', key: 'dangerColor' as const, presets: DANGER_PRESETS },
-                  ] as const
-                ).map(({ label, key, presets }) => (
-                  <div key={key} className="flex items-center justify-between gap-4">
-                    <span className="text-text-secondary w-14 shrink-0 text-xs">{label}</span>
+            <SettingRow label="Status colors">
+              <div className="flex flex-col gap-2">
+                {STATUS_COLORS.map(({ label, key, presets }) => (
+                  <div key={key} className="flex items-center gap-3">
+                    <span className="text-text-muted w-20 shrink-0">{label}</span>
                     <ColorField
                       value={settings[key]}
                       onChange={(hex) => update({ [key]: hex } as Partial<AppSettings>)}
@@ -568,27 +447,21 @@ function AppearancePane({ settings, update }: { settings: AppSettings; update: U
                   </div>
                 ))}
               </div>
-            </div>
+            </SettingRow>
 
             {/* Wheel physics. Read per notch by lib/springScroll.ts, so it takes
                 effect on the next notch with no restart. */}
-            <SettingRow label="Smooth scrolling">
-              <Toggle
+            <SettingGroup>
+              <ToggleRow
+                label="Smooth scrolling"
                 checked={settings.smoothScrolling}
                 onChange={(v) => update({ smoothScrolling: v })}
               />
-            </SettingRow>
-
-            <SettingRow label="Classic tile faces">
-              <Toggle
-                checked={settings.classicTileFaces}
-                onChange={(v) => update({ classicTileFaces: v })}
-              />
-            </SettingRow>
+            </SettingGroup>
           </div>
         </Collapsible>
       </div>
-    </div>
+    </>
   )
 }
 
@@ -604,22 +477,28 @@ function GeneralPane({
   version: string | null
 }) {
   return (
-    <div>
-      <SettingRow label="Auto-start active server">
-        <Toggle
+    <>
+      <SettingGroup>
+        <ToggleRow
+          label="Auto-start active server"
           checked={settings.autoStartActiveServer}
           onChange={(v) => update({ autoStartActiveServer: v })}
         />
-      </SettingRow>
-      <SettingRow label="Confirm before stopping">
-        <Toggle
+        <ToggleRow
+          label="Confirm before stopping"
           checked={settings.confirmBeforeStop}
           onChange={(v) => update({ confirmBeforeStop: v })}
         />
-      </SettingRow>
+        <ToggleRow
+          label="Check for updates on startup"
+          checked={settings.checkUpdatesOnStartup}
+          onChange={(v) => update({ checkUpdatesOnStartup: v })}
+        />
+      </SettingGroup>
       <SettingRow label="Stop grace period">
         <div className="flex items-center gap-2">
-          <input
+          <TextInput
+            label="Stop grace period"
             type="number"
             min={5}
             max={600}
@@ -628,16 +507,10 @@ function GeneralPane({
             onChange={(e) =>
               update({ stopGraceSeconds: Math.min(600, Math.max(5, Number(e.target.value))) })
             }
-            className="bg-hover border-border-subtle text-text-primary hover:border-border-hover focus:border-border-hover border-hairline w-20 rounded px-2 py-1 text-right text-xs transition-colors outline-none"
+            className="w-24"
           />
-          <span className="text-text-muted text-xs">seconds</span>
+          <span className="text-text-muted">seconds</span>
         </div>
-      </SettingRow>
-      <SettingRow label="Check for updates on startup">
-        <Toggle
-          checked={settings.checkUpdatesOnStartup}
-          onChange={(v) => update({ checkUpdatesOnStartup: v })}
-        />
       </SettingRow>
       <SettingRow
         label="Update channel"
@@ -650,15 +523,15 @@ function GeneralPane({
         {/* Deliberately shows the stored setting even on a snapshot build,
             where the service overrides it. Forcing the displayed value to
             "Snapshot" would misreport what is on disk and what happens once a
-            release is installed. The note under the label says so instead. */}
+            release is installed. The note under the control says so instead. */}
         <Segmented
+          label="Update channel"
           options={UPDATE_CHANNEL_OPTIONS}
           value={settings.updateChannel}
           onChange={(v) => update({ updateChannel: v })}
-          compact
         />
       </SettingRow>
-    </div>
+    </>
   )
 }
 
@@ -666,62 +539,62 @@ function GeneralPane({
 
 function ConsolePane({ settings, update }: { settings: AppSettings; update: UpdateFn }) {
   return (
-    <div>
-      <SettingRow label="Show timestamps">
-        <Toggle
+    <>
+      <SettingGroup>
+        <ToggleRow
+          label="Show timestamps"
           checked={settings.consoleTimestamps}
           onChange={(v) => update({ consoleTimestamps: v })}
         />
-      </SettingRow>
+      </SettingGroup>
       <SettingRow label="Buffer size">
-        <input
+        <TextInput
+          label="Buffer size"
           type="number"
           min={100}
           max={10000}
           step={100}
           value={settings.consoleBufferLines}
           onChange={(e) => update({ consoleBufferLines: Math.max(100, Number(e.target.value)) })}
-          className="bg-hover border-border-subtle text-text-primary hover:border-border-hover focus:border-border-hover border-hairline w-20 rounded px-2 py-1 text-right text-xs transition-colors outline-none"
+          className="w-24"
         />
       </SettingRow>
-    </div>
+    </>
   )
 }
 
 // ─── Notifications ────────────────────────────────────────────────────────────
 
-const PANE_HEADING =
-  'font-title text-text-muted block pt-1 pb-1 text-xs font-medium tracking-wider uppercase'
-
 function NotificationsPane({ settings, update }: { settings: AppSettings; update: UpdateFn }) {
   return (
-    <div>
+    <>
       {/* The operating system's notification. Stored as the categories turned
           on, so a category added later starts off. */}
-      <span className={PANE_HEADING}>Desktop</span>
-      {DESKTOP_CATEGORIES.map((c) => (
-        <SettingRow key={c.id} label={c.label}>
-          <Toggle
-            label={`${c.label} (desktop)`}
+      <SettingGroup title="Desktop">
+        {DESKTOP_CATEGORIES.map((c) => (
+          <ToggleRow
+            key={c.id}
+            label={c.label}
+            ariaLabel={`${c.label} (desktop)`}
             checked={Boolean(settings.desktopOn[c.id])}
             onChange={(v) => update({ desktopOn: { ...settings.desktopOn, [c.id]: v } })}
           />
-        </SettingRow>
-      ))}
+        ))}
+      </SettingGroup>
       {/* Bubbles that hold a message's full text in the corner of the window
           until dismissed (components/Toasts.tsx). Stored as the categories
           turned off, so a category added later starts on. */}
-      <span className={`${PANE_HEADING} mt-5`}>In-app bubbles</span>
-      {TOAST_CATEGORIES.map((c) => (
-        <SettingRow key={c.id} label={c.label}>
-          <Toggle
+      <SettingGroup title="In-app bubbles">
+        {TOAST_CATEGORIES.map((c) => (
+          <ToggleRow
+            key={c.id}
             label={c.label}
             checked={!settings.toastsOff[c.id]}
             onChange={(v) => update({ toastsOff: { ...settings.toastsOff, [c.id]: !v } })}
           />
-        </SettingRow>
-      ))}
-    </div>
+        ))}
+      </SettingGroup>
+    </>
   )
 }
 
@@ -729,15 +602,11 @@ function NotificationsPane({ settings, update }: { settings: AppSettings; update
 
 function ChangeList({ items, muted }: { items: readonly string[]; muted?: boolean }) {
   return (
-    <ul className="mt-1.5 flex flex-col gap-1">
+    <ul
+      className={`m-0 flex list-none flex-col gap-1 p-0 ${muted ? 'text-text-muted' : 'text-text-secondary'}`}
+    >
       {items.map((item, i) => (
-        <li
-          key={i}
-          className={`${muted ? 'text-text-muted' : 'text-text-secondary'} flex gap-1.5 text-xs`}
-        >
-          <span className="text-text-faint">–</span>
-          <span>{item}</span>
-        </li>
+        <li key={i}>{item}</li>
       ))}
     </ul>
   )
@@ -766,11 +635,12 @@ function ChangelogItem({ note }: { note: models.ReleaseNote }) {
       : ''
 
   return (
-    <div className="border-border-subtle border-b-hairline py-3 last:border-b-0">
-      <div className="flex items-center justify-between gap-4">
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-4">
         <button
+          type="button"
           onClick={() => openRelease(note.url)}
-          className="text-text-primary hover:text-accent text-sm transition-colors"
+          className="text-text-primary hover:text-text-secondary cursor-pointer font-semibold"
         >
           {releaseLabel(note)}
         </button>
@@ -780,28 +650,30 @@ function ChangelogItem({ note }: { note: models.ReleaseNote }) {
         <ChangeList items={lead.items} />
       ) : (
         <button
+          type="button"
           onClick={() => openRelease(note.url)}
-          className="text-text-muted hover:text-text-secondary mt-1.5 text-xs transition-colors"
+          className="text-text-muted hover:text-text-secondary cursor-pointer self-start"
         >
-          This release's notes are on GitHub ↗
+          This release&apos;s notes are on GitHub
         </button>
       )}
       {restCount > 0 && (
-        <div className="mt-1.5">
+        <>
           <button
+            type="button"
             onClick={() => setShowRest((v) => !v)}
-            className="text-text-faint hover:text-text-muted text-1xs transition-colors"
+            className="text-text-muted hover:text-text-secondary cursor-pointer self-start"
           >
-            {showRest ? '−' : '+'} {restCount} more change{restCount === 1 ? '' : 's'}
+            {showRest ? 'Hide' : 'Show'} {restCount} more change{restCount === 1 ? '' : 's'}
           </button>
           {showRest &&
             rest.map((section, i) => (
-              <div key={i} className="mt-1.5">
-                {section.title && <span className="text-text-muted text-1xs">{section.title}</span>}
+              <div key={i} className="flex flex-col gap-1">
+                {section.title && <span className="text-text-muted">{section.title}</span>}
                 <ChangeList items={section.items} muted />
               </div>
             ))}
-        </div>
+        </>
       )}
     </div>
   )
@@ -823,56 +695,48 @@ function ChangelogPane() {
   }
 
   return (
-    <div className="flex flex-col py-2">
+    <div className="flex max-w-2xl flex-col gap-6">
       {state.status === 'loading' && (
-        <span className="text-text-muted py-3 text-xs">Loading release notes…</span>
+        <span className="text-text-muted">Loading release notes…</span>
       )}
       {state.status === 'unavailable' && (
-        <span className="text-text-muted py-3 text-xs">
-          Couldn't reach GitHub for the release notes. They appear here once Konnekt has fetched
-          them.
+        <span className="text-text-muted">
+          Couldn&apos;t reach GitHub for the release notes. They appear here once Konnekt has
+          fetched them.
         </span>
       )}
       {state.status === 'ready' && state.notes.stale && (
-        <span className="text-text-faint text-1xs py-1">
-          Couldn't reach GitHub. Showing the notes saved{' '}
+        <span className="text-text-muted text-xs">
+          Couldn&apos;t reach GitHub. Showing the notes saved{' '}
           {new Date(state.notes.fetchedAt).toLocaleDateString()}.
         </span>
       )}
       {state.status === 'ready' && releases.length === 0 && (
-        <span className="text-text-muted py-3 text-xs">No releases up to this build yet.</span>
+        <span className="text-text-muted">No releases up to this build yet.</span>
       )}
 
-      <div className="flex flex-col">
-        {recent.map((note) => (
-          <ChangelogItem key={note.version} note={note} />
-        ))}
-      </div>
+      {recent.map((note) => (
+        <ChangelogItem key={note.version} note={note} />
+      ))}
 
       {earlier.length > 0 && (
-        <div className="border-border-subtle border-b-hairline py-2">
+        <>
           <button
+            type="button"
             onClick={() => setShowEarlier((v) => !v)}
-            className="text-text-muted hover:text-text-secondary text-xs transition-colors"
+            aria-expanded={showEarlier}
+            className="text-text-secondary hover:text-text-primary flex cursor-pointer items-center gap-1.5 self-start"
           >
-            {showEarlier ? '▾' : '▸'} Earlier updates
+            <Icon icon={showEarlier ? ChevronDown : ChevronRight} size="sm" />
+            Earlier updates
           </button>
-          {showEarlier && (
-            <div className="mt-1 flex flex-col">
-              {earlier.map((note) => (
-                <ChangelogItem key={note.version} note={note} />
-              ))}
-            </div>
-          )}
-        </div>
+          {showEarlier && earlier.map((note) => <ChangelogItem key={note.version} note={note} />)}
+        </>
       )}
 
-      <button
-        onClick={openChangelog}
-        className="text-accent border-accent/30 bg-accent/10 hover:bg-accent/15 border-hairline mt-3 rounded py-1.5 text-xs transition-colors"
-      >
-        View full changelog on GitHub ↗
-      </button>
+      <Button onClick={openChangelog} className="self-start">
+        View full changelog on GitHub
+      </Button>
     </div>
   )
 }
@@ -981,77 +845,63 @@ function AboutPane({ version }: { version: string | null }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 py-2">
-      <div className="flex flex-col gap-1">
-        <span className="text-text-primary text-sm font-semibold">Konnekt</span>
-        <span className="text-text-muted text-xs">Minecraft Server Manager</span>
-      </div>
-      <div className="flex flex-col gap-2">
-        <div className="text-text-secondary flex items-center justify-between text-xs">
-          <span>Version</span>
-          <span className="text-text-muted text-1xs font-mono">{version ?? '—'}</span>
-        </div>
-        <div className="text-text-secondary flex items-center justify-between text-xs">
-          <span>License</span>
-          <span className="text-text-muted">MIT</span>
-        </div>
-        <div className="text-text-secondary flex items-center justify-between text-xs">
-          <span>Data directory</span>
+    <div className="flex max-w-md flex-col gap-6">
+      <SettingGroup>
+        <ListRow label="Version">
+          <span className="text-text-primary">{version ?? '—'}</span>
+        </ListRow>
+        <ListRow label="License">
+          <span className="text-text-primary">MIT</span>
+        </ListRow>
+        <ListRow label="Data directory">
           {isRemoteBrowser() ? (
             // OpenDataDir opens a folder on the desktop: not callable from a remote browser.
             <PlainDataDir path={dataDir} />
           ) : (
             <Tooltip text={dataDir ? `Open ${dataDir}` : 'Open config folder'}>
               <button
+                type="button"
                 onClick={openFolder}
-                className="text-text-muted text-1xs font-mono transition-colors"
-                onMouseEnter={(e) => {
-                  ;(e.currentTarget as HTMLButtonElement).style.color = 'var(--accent)'
-                }}
-                onMouseLeave={(e) => {
-                  ;(e.currentTarget as HTMLButtonElement).style.color = 'var(--text-muted)'
-                }}
+                className="text-text-primary hover:text-text-secondary max-w-60 min-w-0 cursor-pointer"
               >
-                <span className="max-w-56 truncate">{dataDir ?? 'Open folder'}</span> ↗
+                <FadeText>{dataDir ?? 'Open folder'}</FadeText>
               </button>
             </Tooltip>
           )}
-        </div>
+        </ListRow>
         {logPath && (
-          <div className="text-text-secondary flex items-center justify-between gap-3 text-xs">
-            <span className="shrink-0">Log file</span>
+          <ListRow label="Log file">
             <Tooltip text={`${logPath}. Attach this to a bug report.`}>
-              <span className="text-text-muted text-1xs truncate font-mono">{logPath}</span>
+              <span className="text-text-primary max-w-60 min-w-0">
+                <FadeText>{logPath}</FadeText>
+              </span>
             </Tooltip>
-          </div>
+          </ListRow>
         )}
-      </div>
+      </SettingGroup>
 
-      <div className="flex flex-col gap-2">
-        <button
+      <div className="flex flex-col items-start gap-3">
+        <Button
           onClick={runCheck}
           disabled={checkState.status === 'checking' || checkState.status === 'downloading'}
-          className="text-accent border-accent/30 bg-accent/10 hover:bg-accent/15 border-hairline rounded py-1.5 text-xs transition-colors disabled:opacity-50"
         >
           {checkState.status === 'checking' ? 'Checking…' : 'Check for updates'}
-        </button>
+        </Button>
 
         {checkState.status === 'upToDate' && (
-          <span className="text-text-muted text-1xs text-center">You&apos;re up to date.</span>
+          <span className="text-text-muted">You&apos;re up to date.</span>
         )}
         {checkState.status === 'error' && (
-          <span className="text-danger text-1xs text-center">
-            Couldn&apos;t check for updates. Try again later.
-          </span>
+          <span className="text-danger">Couldn&apos;t check for updates. Try again later.</span>
         )}
         {checkState.status === 'available' && (
-          <div className="border-border-subtle border-hairline flex flex-col gap-1.5 rounded p-2.5">
-            <span className="text-text-primary text-xs">
+          <div className="flex flex-col items-start gap-3">
+            <span className="text-text-primary">
               {checkState.info.channel === 'snapshot' ? 'Snapshot available' : 'Update available'}:{' '}
               {checkState.info.latestVersion}
             </span>
             {checkState.info.channel === 'snapshot' && (
-              <span className="bg-warning/[0.08] text-warning border-border-subtle border-hairline text-1xs rounded px-2 py-1">
+              <span className="text-warning">
                 Rebuilt from the newest code and untested. It can be broken. Back up your server
                 directory first.
               </span>
@@ -1060,7 +910,7 @@ function AboutPane({ version }: { version: string | null }) {
               // DownloadAndInstallUpdate replaces the host's executable: not callable from a remote browser.
               <UpdateFromDesktop />
             ) : isDevBuild(version ?? '') ? (
-              <span className="text-text-muted text-1xs">
+              <span className="text-text-muted">
                 Not available in dev builds — restart via a packaged build to install updates.
               </span>
             ) : checkState.info.packageManaged ? (
@@ -1070,71 +920,49 @@ function AboutPane({ version }: { version: string | null }) {
               // for untested nightly code, and the warning above is only worth
               // anything if something stops the click that follows it.
               !confirmSnapshot ? (
-                <button
-                  onClick={() => setConfirmSnapshot(true)}
-                  className="text-warning border-warning/30 bg-warning/10 hover:bg-warning/15 border-hairline text-1xs rounded py-1 transition-colors"
-                >
-                  Install snapshot…
-                </button>
+                <Button onClick={() => setConfirmSnapshot(true)}>Install snapshot…</Button>
               ) : (
                 <div className="flex gap-1.5">
-                  <button
-                    onClick={() => runInstall(checkState.info)}
-                    className="text-warning border-warning/30 bg-warning/10 hover:bg-warning/15 border-hairline text-1xs flex-1 rounded py-1 transition-colors"
-                  >
+                  <Button variant="danger" onClick={() => runInstall(checkState.info)}>
                     Install it anyway
-                  </button>
-                  <button
-                    onClick={() => setConfirmSnapshot(false)}
-                    className="text-text-muted hover:text-text-secondary border-border-subtle border-hairline text-1xs rounded px-2 py-1 transition-colors"
-                  >
+                  </Button>
+                  <Button variant="quiet" onClick={() => setConfirmSnapshot(false)}>
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               )
             ) : (
-              <button
-                onClick={() => runInstall(checkState.info)}
-                className="text-accent border-accent/30 bg-accent/10 hover:bg-accent/15 border-hairline text-1xs rounded py-1 transition-colors"
-              >
-                Download &amp; Install
-              </button>
+              <Button onClick={() => runInstall(checkState.info)}>Download &amp; Install</Button>
             )}
-            <button
-              onClick={() => openRelease(checkState.info.releaseUrl)}
-              className="text-text-muted hover:text-text-secondary text-1xs transition-colors"
-            >
-              or open the release page ↗
-            </button>
+            <Button variant="quiet" onClick={() => openRelease(checkState.info.releaseUrl)}>
+              Open the release page
+            </Button>
           </div>
         )}
         {checkState.status === 'downloading' && (
-          <div className="border-border-subtle border-hairline flex flex-col gap-1.5 rounded p-2.5">
-            <span className="text-text-primary text-xs">
+          <div className="flex w-full flex-col gap-2">
+            <span className="text-text-primary">
               Downloading {checkState.info.latestVersion}… {checkState.percent}%
             </span>
-            <div className="bg-hover h-1.5 overflow-hidden rounded-full">
+            <div className="bg-active-surface h-1.5 overflow-hidden">
               <div
-                className="bg-accent h-full transition-all duration-300"
+                className="bg-text-primary h-full transition-all duration-300"
                 // eslint-disable-next-line no-restricted-syntax -- width is a live download-progress percent
                 style={{ width: `${checkState.percent}%` }}
               />
             </div>
-            <span className="text-text-muted text-1xs text-center">
+            <span className="text-text-muted">
               Konnekt will restart automatically once the download finishes.
             </span>
           </div>
         )}
         {checkState.status === 'installFailed' && (
-          <div className="border-border-subtle border-hairline flex flex-col gap-1.5 rounded p-2.5">
-            <span className="text-danger text-xs">Couldn&apos;t install automatically.</span>
-            <span className="text-text-muted text-1xs">{checkState.message}</span>
-            <button
-              onClick={() => openRelease(checkState.info.releaseUrl)}
-              className="text-accent border-accent/30 bg-accent/10 hover:bg-accent/15 border-hairline text-1xs rounded py-1 transition-colors"
-            >
-              Open release page ↗
-            </button>
+          <div className="flex flex-col items-start gap-2">
+            <span className="text-danger">Couldn&apos;t install automatically.</span>
+            <span className="text-text-muted break-words">{checkState.message}</span>
+            <Button onClick={() => openRelease(checkState.info.releaseUrl)}>
+              Open release page
+            </Button>
           </div>
         )}
       </div>
@@ -1155,22 +983,15 @@ function PackageUpdateSteps({
 }) {
   const rpm = info.assets.find((a) => a.name.endsWith('.rpm'))
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-text-muted text-1xs">
+    <div className="flex flex-col items-start gap-2">
+      <span className="text-text-muted">
         Installed from the .rpm package, so it updates through it. Download the new package, then
         run this from the folder it saved to:
       </span>
-      <code className="bg-hover text-text-secondary text-1xs rounded px-2 py-1 font-mono break-all select-all">
+      <code className="bg-canvas text-text-primary px-3 py-2 font-mono text-xs break-all select-all">
         sudo dnf install ./{rpm?.name ?? 'konnekt-*.x86_64.rpm'}
       </code>
-      {rpm && (
-        <button
-          onClick={() => onOpen(rpm.downloadUrl)}
-          className="text-accent border-accent/30 bg-accent/10 hover:bg-accent/15 border-hairline text-1xs rounded py-1 transition-colors"
-        >
-          Download the .rpm ↗
-        </button>
-      )}
+      {rpm && <Button onClick={() => onOpen(rpm.downloadUrl)}>Download the .rpm</Button>}
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import type { RefCallback } from 'react'
+import { flushSync } from 'react-dom'
 
 export interface ElementSize {
   width: number
@@ -21,7 +22,8 @@ export function useElementSize(): [RefCallback<HTMLElement>, ElementSize | null]
     if (!el || typeof ResizeObserver === 'undefined') return
     const measure = () => setSize({ width: el.clientWidth, height: el.clientHeight })
     measure()
-    const observer = new ResizeObserver(measure)
+    // Flushed so the new size is drawn in the frame that resized the element.
+    const observer = new ResizeObserver(() => flushSync(measure))
     observer.observe(el)
     return () => observer.disconnect()
   }, [])

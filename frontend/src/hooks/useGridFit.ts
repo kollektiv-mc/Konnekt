@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import type { RefCallback } from 'react'
+import { flushSync } from 'react-dom'
 
 /** A wrapping grid as laid out: its column count, one row's pitch and the room it has. */
 export interface GridBox {
@@ -63,7 +64,8 @@ export function useGridFit(count: number): [RefCallback<HTMLElement>, number | n
         )
       }
       measure()
-      const observer = new ResizeObserver(measure)
+      // Flushed so the new size is drawn in the frame that resized the element.
+      const observer = new ResizeObserver(() => flushSync(measure))
       observer.observe(el)
       if (el.firstElementChild) observer.observe(el.firstElementChild)
       return () => observer.disconnect()

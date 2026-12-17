@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 import { models } from '../../../../wailsjs/go/models'
 import { NodePanel, type PanelTab } from './NodePanel'
@@ -37,6 +37,7 @@ function setup(over: Partial<Parameters<typeof NodePanel>[0]> = {}) {
     onTab: vi.fn(),
     onChange: vi.fn(),
     getGraph: emptyGraph,
+    onOpenDocs: vi.fn(),
     onPreview: vi.fn().mockResolvedValue(models.NodePreview.createFrom({ attributes: [] })),
     ...over,
   }
@@ -48,64 +49,20 @@ function setup(over: Partial<Parameters<typeof NodePanel>[0]> = {}) {
 const panel = () => document.querySelector('.nokey') as HTMLElement
 
 describe('NodePanel', () => {
-  beforeEach(() => vi.useFakeTimers())
-  afterEach(() => vi.useRealTimers())
+  it('is not drawn without a selected node', () => {
+    const { container } = setup({ node: undefined, def: undefined })
+    expect(container.firstChild).toBeNull()
+  })
 
-  it('shows the config tab by default', () => {
+  it('titles itself with the block label', () => {
     setup()
-    expect(screen.getByText('alpha description')).toBeTruthy()
-    expect(screen.queryByText('Data preview')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'alpha' })).toBeTruthy()
   })
 
-  it('shows the data tab when it is the chosen one', async () => {
-    setup({ tab: 'data' })
-    await act(async () => {})
-    expect(screen.getByText('Data preview')).toBeTruthy()
-  })
-
-  describe('the data tab', () => {
-    it('lists the warnings of the node and its last-run error', async () => {
-      setup({ tab: 'data', warnings: ['Stops the server with no warning.'], failure: 'boom' })
-      await act(async () => {})
-      const warnings = screen.getByTestId('node-warnings')
-      expect(warnings.textContent).toContain('Stops the server with no warning.')
-      expect(screen.getByTestId('node-last-run').textContent).toContain('failed: boom')
-    })
-
-    it('says a failure with no text only failed', async () => {
-      setup({ tab: 'data', failure: '' })
-      await act(async () => {})
-      expect(screen.getByTestId('node-last-run').textContent).toBe('last runfailed')
-    })
-
-    it('has neither section for a node with nothing to report', async () => {
-      setup({ tab: 'data' })
-      await act(async () => {})
-      expect(screen.queryByTestId('node-warnings')).toBeNull()
-      expect(screen.queryByTestId('node-last-run')).toBeNull()
-    })
-  })
-
-  it('reports a tab click through onTab', () => {
-    const { props } = setup()
-    fireEvent.click(screen.getByRole('tab', { name: 'data' }))
-    expect(props.onTab).toHaveBeenCalledWith('data')
-  })
-
-  it('slides the tab highlight under the chosen tab', () => {
-    const { again } = setup()
-    const indicator = screen.getByTestId('node-panel-tab-indicator')
-    expect(indicator.className).toContain('translate-x-0')
-    expect(screen.getByRole('tab', { name: 'config' }).getAttribute('aria-selected')).toBe('true')
-    again({ tab: 'data' })
-    expect(indicator.className).toContain('translate-x-full')
-    expect(screen.getByRole('tab', { name: 'data' }).getAttribute('aria-selected')).toBe('true')
-  })
-
-  it('brings the data pane in from the right', async () => {
-    setup({ tab: 'data' })
-    await act(async () => {})
-    expect(screen.getByText('Data preview').closest('.node-panel-tab-in-data')).toBeTruthy()
+  it('is 320px wide with 16px of padding, on the right of the page', () => {
+    setup()
+    expect(panel().className).toContain('w-80')
+    expect(panel().className).toContain('p-4')
   })
 
   it('opts out of the graph key handler', () => {
@@ -113,37 +70,73 @@ describe('NodePanel', () => {
     expect(panel()).toBeTruthy()
   })
 
-  it('keeps the previous node on screen while it slides out', () => {
-    const { again } = setup()
-    again({ node: undefined, def: undefined })
-    expect(screen.getByText('alpha description')).toBeTruthy()
-    expect(panel().hasAttribute('inert')).toBe(true)
+  it('shows the config tab by default', () => {
+    setup()
+    expect(screen.getByText('No settings')).toBeTruthy()
+    expect(screen.queryByText('Attributes')).toBeNull()
+    expect(screen.getByRole('tab', { name: 'Config' }).getAttribute('aria-selected')).toBe('true')
   })
 
-  it('drops the contents once the exit is over', () => {
-    const { again } = setup()
-    again({ node: undefined, def: undefined })
-    act(() => {
-      vi.advanceTimersByTime(1000)
+  it('shows the data tab when it is the chosen one', async () => {
+    setup({ tab: 'data' })
+    await act(async () => {})
+    expect(screen.getByText('Attributes')).toBeTruthy()
+    expect(screen.getByText('Console')).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Data' }).getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('reports a tab click through onTab', () => {
+    const { props } = setup()
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }))
+    expect(props.onTab).toHaveBeenCalledWith('data')
+  })
+
+  it('opens the block docs from the button at the bottom', () => {
+    const { props } = setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Open docs' }))
+    expect(props.onOpenDocs).toHaveBeenCalledOnce()
+  })
+
+  describe('the data tab', () => {
+    it('lists the warnings of the node', async () => {
+      setup({ tab: 'data', warnings: ['Stops the server with no warning.'] })
+      await act(async () => {})
+      expect(screen.getByTestId('node-warnings').textContent).toContain(
+        'Stops the server with no warning.',
+      )
     })
-    expect(screen.queryByText('alpha description')).toBeNull()
-  })
 
-  it('crossfades only when one node replaces another', () => {
-    const { again, container } = setup()
-    expect(container.querySelector('.node-panel-swap')).toBeNull()
-    again({ node: node('n2', 'action.beta'), def: def('beta') })
-    expect(screen.getByText('beta description')).toBeTruthy()
-    expect(container.querySelector('.node-panel-swap')).not.toBeNull()
-  })
-
-  it('does not crossfade a node picked after the panel has left', () => {
-    const { again, container } = setup()
-    again({ node: undefined, def: undefined })
-    act(() => {
-      vi.advanceTimersByTime(1000)
+    it('has no warnings section for a node with nothing to report', async () => {
+      setup({ tab: 'data' })
+      await act(async () => {})
+      expect(screen.queryByTestId('node-warnings')).toBeNull()
     })
-    again({ node: node('n2', 'action.beta'), def: def('beta') })
-    expect(container.querySelector('.node-panel-swap')).toBeNull()
+  })
+
+  describe('the last run, on the config tab', () => {
+    it('shows result, duration and downtime', () => {
+      setup({ lastRun: { result: 'Done', failed: false, duration: '4s', downtime: '2m 10s' } })
+      const run = screen.getByTestId('node-last-run')
+      expect(run.textContent).toContain('Done')
+      expect(run.textContent).toContain('4s')
+      expect(run.textContent).toContain('2m 10s')
+    })
+
+    it('shows a failure in the danger colour, with its reason', () => {
+      setup({ lastRun: { result: 'Failed', failed: true, message: 'boom' } })
+      expect(screen.getByText('Failed').className).toContain('text-danger')
+      expect(screen.getByText('boom').className).toContain('text-danger')
+    })
+
+    it('is absent for a block that has not run', () => {
+      setup({ lastRun: null })
+      expect(screen.queryByTestId('node-last-run')).toBeNull()
+    })
+
+    it('is not on the data tab', async () => {
+      setup({ tab: 'data', lastRun: { result: 'Done', failed: false } })
+      await act(async () => {})
+      expect(screen.queryByTestId('node-last-run')).toBeNull()
+    })
   })
 })

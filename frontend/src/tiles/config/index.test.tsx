@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { act, render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import * as App from '../../../wailsjs/go/main/App'
 import { useUiStore } from '../../stores/useUiStore'
+import { TileShapeContext } from '../TileWrapper/useTileShape'
 import { ConfigTile } from './index'
 
 vi.mock('../../../wailsjs/go/main/App')
@@ -157,7 +158,11 @@ describe('the maximized config editor close guard', () => {
   })
 
   it('registers nothing for the compact face, and clears on unmount', () => {
-    const compact = render(<ConfigTile serverId="a" />)
+    const compact = render(
+      <TileShapeContext.Provider value="card">
+        <ConfigTile serverId="a" />
+      </TileShapeContext.Provider>,
+    )
     expect(useUiStore.getState().closeGuard).toBeNull()
     compact.unmount()
 

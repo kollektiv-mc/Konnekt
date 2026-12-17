@@ -202,7 +202,6 @@ describe('TunnelSection', () => {
   describe('the named tunnel form (#512)', () => {
     it('offers the three fields and Save only once they are filled', () => {
       const { onSaveNamed } = setup()
-      expect(screen.getByText(/Route the hostname to/)).toBeTruthy()
       expect(tokenInput().type).toBe('password')
       expect(saveButton().disabled).toBe(true)
       fireEvent.change(hostInput(), { target: { value: 'Dash.Example.net' } })

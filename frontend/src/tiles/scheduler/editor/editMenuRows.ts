@@ -66,7 +66,6 @@ export type EditRow =
       label: string
       shortcut?: string
       disabled: boolean
-      danger?: boolean
       onSelect: () => void
     }
   | {
@@ -151,14 +150,12 @@ export function editMenuRows(state: EditMenuState, actions: EditMenuActions): Ed
       disabled: !state.canPaste,
       onSelect: actions.paste,
     },
-    { kind: 'divider', id: 'd-clipboard' },
     {
       kind: 'item',
       id: 'delete',
-      label: state.deleteCount > 0 ? `Delete ${state.deleteCount}` : 'Delete',
+      label: state.deleteCount > 1 ? `Delete ${state.deleteCount}` : 'Delete',
       shortcut: 'Del',
       disabled: state.deleteCount === 0,
-      danger: true,
       onSelect: actions.deleteSelected,
     },
     { kind: 'divider', id: 'd-delete' },
@@ -205,4 +202,19 @@ export function editMenuRows(state: EditMenuState, actions: EditMenuActions): Ed
       onSelect: actions.openDocs,
     },
   ]
+}
+
+// What a right-click on a block offers, the Graph-Context board: what acts on
+// the selection, the select-by-type fly-out and the block's docs. Paste is
+// there while something is copied; undo, redo, select all and select by name
+// stay in the Edit menu.
+const NODE_MENU_IDS = ['cut', 'copy', 'duplicate', 'paste', 'delete', 'select-type', 'docs']
+const LINE_BEFORE = ['select-type', 'docs']
+
+export function nodeMenuRows(rows: EditRow[], state: Pick<EditMenuState, 'canPaste'>): EditRow[] {
+  return rows
+    .filter((r) => NODE_MENU_IDS.includes(r.id) && (r.id !== 'paste' || state.canPaste))
+    .flatMap((r): EditRow[] =>
+      LINE_BEFORE.includes(r.id) ? [{ kind: 'divider', id: `d-${r.id}` }, r] : [r],
+    )
 }

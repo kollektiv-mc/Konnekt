@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
-import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, act, waitFor } from '@testing-library/react'
 import { useRemoteStore } from '../stores/useRemoteStore'
 import type { RemoteAccessState } from '../stores/useRemoteStore'
 import { emitRequestNotification } from '../lib/notify'
@@ -7,23 +7,6 @@ import { LAYER, declaredLayer } from '../lib/layers'
 import { RemotePrompts } from './RemotePrompts'
 
 vi.mock('../lib/notify', () => ({ emitRequestNotification: vi.fn() }))
-
-// A stand-in for settings/PendingDeviceCard, so this file tests the prompt and
-// not the card (which has a test of its own).
-vi.mock('./settings/PendingDeviceCard', () => ({
-  PendingDeviceCard: (props: {
-    request: { code: string }
-    onApprove: (name: string) => Promise<void>
-    onDeny: () => Promise<void>
-  }) => (
-    <div>
-      <span>code {props.request.code}</span>
-      <input aria-label="Device name" />
-      <button onClick={() => void props.onApprove('My phone')}>Approve</button>
-      <button onClick={() => void props.onDeny()}>Deny device</button>
-    </div>
-  ),
-}))
 
 afterEach(() => {
   cleanup()
@@ -101,7 +84,7 @@ describe('RemotePrompts', () => {
     seed([approval()])
     render(<RemotePrompts />)
 
-    expect(screen.getByRole('alertdialog')).toBeTruthy()
+    expect(screen.getByRole('dialog')).toBeTruthy()
     expect(screen.getByText('Pixel wants to make a change')).toBeTruthy()
     expect(screen.getByText('SaveServerConfig')).toBeTruthy()
     expect(screen.getByText('It rewrites how the server launches.')).toBeTruthy()
@@ -187,10 +170,12 @@ describe('RemotePrompts', () => {
     expect((screen.getByRole('button', { name: 'Deny' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
-  it('moves focus to Deny, the safe default', () => {
+  it('moves focus to Deny, the safe default', async () => {
     seed([approval()])
     render(<RemotePrompts />)
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Deny' }))
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Deny' })),
+    )
   })
 
   it('counts down the seconds left and ticks once a second', () => {
@@ -217,7 +202,7 @@ describe('RemotePrompts', () => {
     render(<RemotePrompts />)
     expect(screen.getByText('Older wants to make a change')).toBeTruthy()
     expect(screen.queryByText('Newer wants to make a change')).toBeNull()
-    expect(screen.queryByText(/code K7QX2M/)).toBeNull()
+    expect(screen.queryByText('K7QX2M')).toBeNull()
   })
 
   it('says how many are waiting only when there is more than one', () => {
@@ -231,19 +216,25 @@ describe('RemotePrompts', () => {
     expect(screen.getByText('1 of 2 waiting')).toBeTruthy()
   })
 
-  it('renders a pending device through the card and approves it under the typed name', () => {
+  it('shows a pending device and approves it under the typed name', async () => {
     seed([], [pendingDevice()])
     render(<RemotePrompts />)
 
     expect(screen.getByText('A new device wants to connect')).toBeTruthy()
     expect(screen.getByText('Approve it only if this code is on your own screen.')).toBeTruthy()
-    expect(screen.getByText('code K7QX2M')).toBeTruthy()
-    expect(document.activeElement).toBe(screen.getByLabelText('Device name'))
+    expect(screen.getByText('K7QX2M')).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Device name')))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+    // A name is required before the approval.
+    const approve = screen.getByRole('button', { name: 'Approve' }) as HTMLButtonElement
+    expect(approve.disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText('Device name'), { target: { value: ' My phone ' } })
+    await act(async () => {
+      fireEvent.click(approve)
+    })
     expect(actions.approveDevice).toHaveBeenCalledWith('p1', 'My phone')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Deny device' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Deny' }))
     expect(actions.denyDevice).toHaveBeenCalledWith('p1')
   })
 
@@ -251,12 +242,12 @@ describe('RemotePrompts', () => {
     seed([approval()])
     render(<RemotePrompts />)
 
-    const backdrop = screen.getByRole('alertdialog').parentElement as HTMLElement
-    fireEvent.click(backdrop)
+    const backdrop = screen.getByRole('dialog').parentElement as HTMLElement
+    fireEvent.mouseDown(backdrop)
     fireEvent.keyDown(document, { key: 'Escape' })
-    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
-    expect(screen.getByRole('alertdialog')).toBeTruthy()
+    expect(screen.getByRole('dialog')).toBeTruthy()
     expect(actions.answerApproval).not.toHaveBeenCalled()
   })
 
@@ -285,7 +276,7 @@ describe('RemotePrompts', () => {
     seed([approval()])
     render(<RemotePrompts />)
     const layer = declaredLayer(
-      (screen.getByRole('alertdialog').closest('.fixed') as HTMLElement).className,
+      (screen.getByRole('dialog').closest('.fixed') as HTMLElement).className,
     )
     expect(layer).toBe('dialog')
     expect(LAYER.dialog).toBeGreaterThan(LAYER.modal)

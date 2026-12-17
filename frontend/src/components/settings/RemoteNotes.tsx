@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { isRemoteBrowser } from '../../lib/ipc'
+import { FadeText } from '../ui/FadeText'
 
 function RemoteNote({ children }: { children: ReactNode }) {
-  return <p className="text-text-muted text-1xs py-2">{children}</p>
+  return <p className="text-text-muted m-0 text-xs">{children}</p>
 }
 
 // The panes whose settings the page keeps in memory only, so a reload drops them.
@@ -21,5 +22,9 @@ export function UpdateFromDesktop() {
 
 /** About's data directory as text: opening it is a folder on the desktop. */
 export function PlainDataDir({ path }: { path: string | null }) {
-  return <span className="text-text-muted text-1xs max-w-56 truncate font-mono">{path ?? '—'}</span>
+  return (
+    <span className="text-text-primary max-w-60 min-w-0">
+      <FadeText>{path ?? '—'}</FadeText>
+    </span>
+  )
 }

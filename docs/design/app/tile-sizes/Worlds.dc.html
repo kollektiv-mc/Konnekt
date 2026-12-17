@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Worlds sizes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&amp;family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg-base:#05060a;--bg-surface:rgba(255,255,255,.025);--bg-elevated:rgba(18,20,30,.82);--bg-overlay:#10111a;--hover-surface:rgba(255,255,255,.05);--active-surface:rgba(255,255,255,.08);--border-subtle:rgba(255,255,255,.06);--border-hover:rgba(255,255,255,.12);--text-primary:#fff;--text-secondary:rgba(255,255,255,.6);--text-muted:rgba(255,255,255,.4);--text-faint:rgba(255,255,255,.25);--accent:#4ade80;--success:#22c55e;--warning:#f59e0b;--danger:#f87171;--danger-surface:rgba(248,113,113,.1);--text-1xs:11px;--text-xs:12px;--text-base:13px;--text-sm:14px;--text-xl:20px;--text-2xl:28px;--font-sans:'Schibsted Grotesk',sans-serif;--font-mono:'JetBrains Mono',monospace;--hairline:.5px}
+body{margin:0;background:var(--bg-base)}
+.e-pan{background:var(--bg-surface);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;flex:none}
+.e-hd{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px}
+.e-hd h2{margin:0;font-size:var(--text-base);font-weight:600}.e-hd span{color:var(--text-muted)}
+.e-bd{padding:4px 12px 12px;display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;overflow:hidden}
+.cap{margin:0 0 10px;color:var(--text-muted)}.cap b{color:var(--text-primary);font-weight:600;margin-right:8px}
+.fig{display:flex;flex-direction:column;gap:4px;min-width:0}.fig b{font-size:var(--text-2xl);font-weight:600;letter-spacing:-.02em;line-height:1;white-space:nowrap}.fig span{color:var(--text-muted)}
+.w{display:flex;align-items:center;gap:12px;height:36px;padding:0 8px;margin:0 -8px}
+.w span:first-child{flex:1;min-width:0}
+.mu{color:var(--text-muted)}
+.kv{display:flex;justify-content:space-between;gap:12px}.kv span:first-child{color:var(--text-muted)}
+.bar{height:4px;background:var(--active-surface)}.bar i{display:block;height:4px;background:var(--text-secondary)}
+</style>
+</helmet>
+<div style="width: 1520px; height: 810px; box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; gap: 40px; background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-base)">
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div>
+      <p class="cap"><b>Strip</b>4×2 · 472 × 136</p>
+      <section class="e-pan" style="width: 472px; height: 136px">
+        <div class="e-hd"><h2>Worlds</h2><span>3 worlds</span></div>
+        <div class="e-bd" style="padding-top: 12px; display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)); gap: 12px">
+          <div class="fig"><b>Overworld</b><span style="color: var(--accent)">Active</span></div>
+          <div class="fig"><b>4.21 GB</b><span>Size</span></div>
+          <div class="fig"><b>Normal</b><span>Difficulty</span></div>
+        </div>
+      </section>
+    </div>
+    <div>
+      <p class="cap"><b>Card</b>3×4 · 352 × 279, also Column and Tall</p>
+      <section class="e-pan" style="width: 352px; height: 279px">
+        <div class="e-hd"><h2>Worlds</h2><span>3 worlds</span></div>
+        <div class="e-bd" style="gap: 0">
+          <div class="w" style="background: var(--hover-surface)"><span>Overworld</span><span style="color: var(--accent)">Active</span><span class="mu" style="width: 64px; text-align: right">4.21 GB</span></div>
+          <div class="w"><span>Middleworld</span><span class="mu" style="width: 64px; text-align: right">1.84 GB</span></div>
+          <div class="w"><span>Underworld</span><span class="mu" style="width: 64px; text-align: right">822 MB</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div>
+    <p class="cap"><b>Wide</b>8×5 · 950 × 350</p>
+    <section class="e-pan" style="width: 950px; height: 350px">
+      <div class="e-hd"><h2>Worlds</h2><span>3 worlds</span></div>
+      <div class="e-bd" style="padding-top: 12px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px">
+        <div style="display: flex; flex-direction: column; gap: 20px">
+          <div style="display: flex; align-items: baseline; gap: 12px"><span style="font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.02em">Overworld</span><span style="color: var(--accent)">Active</span></div>
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; flex-direction: column; gap: 6px"><div class="kv"><span>Overworld</span><span>3.02 GB</span></div><div class="bar"><i style="width: 72%"></i></div></div>
+            <div style="display: flex; flex-direction: column; gap: 6px"><div class="kv"><span>Nether</span><span>880 MB</span></div><div class="bar"><i style="width: 21%"></i></div></div>
+            <div style="display: flex; flex-direction: column; gap: 6px"><div class="kv"><span>The End</span><span>340 MB</span></div><div class="bar"><i style="width: 8%"></i></div></div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+            <div style="display: flex; flex-direction: column; gap: 4px"><span class="mu">Seed</span><span style="white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent)">-4172144997902289642</span></div>
+            <div style="display: flex; flex-direction: column; gap: 4px"><span class="mu">Spawn</span><span>112, 68, -240</span></div>
+            <div style="display: flex; flex-direction: column; gap: 4px"><span class="mu">Difficulty</span><span>Normal</span></div>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column">
+          <div class="w mu" style="height: 28px"><span>World</span><span style="width: 80px; text-align: right">Played</span><span style="width: 64px; text-align: right">Size</span></div>
+          <div class="w" style="background: var(--hover-surface)"><span>Overworld</span><span class="mu" style="width: 80px; text-align: right">2 min ago</span><span class="mu" style="width: 64px; text-align: right">4.21 GB</span></div>
+          <div class="w"><span>Middleworld</span><span class="mu" style="width: 80px; text-align: right">4 days ago</span><span class="mu" style="width: 64px; text-align: right">1.84 GB</span></div>
+          <div class="w"><span>Underworld</span><span class="mu" style="width: 80px; text-align: right">23 days ago</span><span class="mu" style="width: 64px; text-align: right">822 MB</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1520,"height":810}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

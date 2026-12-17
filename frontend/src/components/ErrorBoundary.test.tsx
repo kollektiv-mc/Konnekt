@@ -35,7 +35,7 @@ describe('ErrorBoundary', () => {
         <Broken />
       </ErrorBoundary>,
     )
-    expect(screen.getByText('render error')).toBeTruthy()
+    expect(screen.getByText('Render error')).toBeTruthy()
     expect(screen.getByText('kaput')).toBeTruthy()
   })
 
@@ -46,7 +46,7 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>,
     )
     expect(screen.getByText('unavailable')).toBeTruthy()
-    expect(screen.queryByText('render error')).toBeNull()
+    expect(screen.queryByText('Render error')).toBeNull()
   })
 
   it('hands a function fallback the error', () => {

@@ -121,7 +121,9 @@ for (const [, name] of styleCss.matchAll(/--z-index-([a-z][a-z0-9-]*):/g)) add(`
 // `var(--border-hover)` reads as a use of a class called `border-hover`, and every
 // custom-property declaration in the tree becomes a false positive.
 const EDGE = '[^A-Za-z0-9_-]'
-const usePattern = (cls) => new RegExp(`(^|${EDGE})${cls}(${EDGE}|$)`)
+// Not followed by a colon: `font-display: swap` in an @font-face block is the
+// CSS descriptor, not the font-display class.
+const usePattern = (cls) => new RegExp(`(^|${EDGE})${cls}(?!:)(${EDGE}|$)`)
 const rulePattern = (cls) => new RegExp(`\\.${cls}(${EDGE}|$)`)
 
 async function filesUnder(dir, exts) {

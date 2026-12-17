@@ -7,7 +7,7 @@ order: 3
 summary: Warnings in chat, then a restart.
 facts:
   Duration: ~8 min
-  Requirements: A running server · An open Konnekt
+  Requirements: A running server
   Topics: Scheduler · Console
 related:
   - /docs/blocks/trigger-interval.html
@@ -18,9 +18,6 @@ related:
 
 ## Before you start
 
-- [ ] Konnekt left open
-      Graphs run only while Konnekt is open.
-      The 6-hour timer lives in memory, so closing Konnekt resets it.
 - [ ] The scheduler editor
       Maximize the Scheduler tile to open it.
 
@@ -57,6 +54,7 @@ Command: Restart Server
 > [!NOTE]
 > The first check that sees the graph on starts the timer.
 > The first restart comes 6 hours after that.
+> Closing Konnekt resets the timer.
 > For fixed times, use [Cron Schedule](/docs/blocks/trigger-cron.html) with `0 */6 * * *` instead.
 
 ```flow

@@ -115,7 +115,7 @@ describe('LoaderUpdateDialog', () => {
   it('opts into a full backup when asked', async () => {
     render(<LoaderUpdateDialog />)
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /Back up the whole server/ }))
+    fireEvent.click(screen.getByRole('switch', { name: /Back up the whole server/ }))
     fireEvent.click(screen.getByRole('button', { name: /Update to 21\.1\.209/ }))
 
     await waitFor(() =>

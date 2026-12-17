@@ -1,8 +1,17 @@
-import { describe, it, expect, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { useSortable } from './useSortable'
 
 afterEach(cleanup)
+
+// jsdom tracks no active pointers, so capturing one a test fired throws
+// NotFoundError. A WebView captures the pointer that pressed.
+beforeEach(() => {
+  vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {})
+  vi.spyOn(Element.prototype, 'releasePointerCapture').mockImplementation(() => {})
+  vi.spyOn(Element.prototype, 'hasPointerCapture').mockReturnValue(false)
+})
+afterEach(() => vi.restoreAllMocks())
 
 /** Three rows in a column, each 20px tall with a 4px gap, as a real list lays out. */
 function boxAt(i: number) {

@@ -471,8 +471,12 @@ describe('config editor on switch', () => {
 
   // A relPath only means something against the tree it came from. Keeping the
   // selection would show one server's file contents under another's list.
+  // The new server lists no server.properties here: the editor opens that file
+  // by itself where it exists, which would hide whether the old one was dropped.
   it('drops the open file on switch', async () => {
-    vi.mocked(App.ListConfigFiles).mockResolvedValue([file('server.properties')])
+    vi.mocked(App.ListConfigFiles).mockImplementation(async (id) =>
+      id === 'srv1' ? [file('server.properties')] : [],
+    )
     vi.mocked(App.ReadConfigFile).mockResolvedValue('motd=one')
     const { result, rerender } = renderHook(({ id }) => useConfigEditor(id), {
       initialProps: { id: 'srv1' },

@@ -86,7 +86,7 @@ describe('Toasts', () => {
     const { showToast } = useNotificationsStore.getState()
     showToast({ category: 'warnings', tone: 'warn', title: 'Low TPS', text: 'TPS 12' })
     render(<Toasts />)
-    const row = screen.getByText('Dismiss all').parentElement as HTMLElement
+    const row = screen.getByText('Dismiss all').closest('[inert]') as HTMLElement
     expect(row.className).toContain('opacity-0')
     expect(row.hasAttribute('inert')).toBe(true)
 
@@ -115,7 +115,7 @@ describe('Toasts', () => {
     expect(titles[1]).toContain('Run failed')
   })
 
-  it('slides a new bubble in from the right', () => {
+  it('fades a new bubble in, with nothing sliding', () => {
     render(<Toasts />)
     act(() =>
       useNotificationsStore
@@ -123,11 +123,6 @@ describe('Toasts', () => {
         .showToast({ category: 'warnings', tone: 'warn', title: 'Low TPS', text: 'TPS 12' }),
     )
     expect(screen.getByRole('status').className).toContain('toast-in')
-    // Clipped sideways, so the slide brings no horizontal scrollbar that lifts
-    // the card until it lands.
-    expect(screen.getByRole('region', { name: 'Notifications' }).className).toContain(
-      'overflow-x-hidden',
-    )
   })
 
   // jsdom lays nothing out, so each card is 100px tall at its place in the
@@ -167,7 +162,7 @@ describe('Toasts', () => {
       // they were, and the column gives that height up at the same pace, so
       // neither is clipped at its top on the way down.
       expect(animate.mock.calls.map((c) => c[0])).toEqual([
-        [{ paddingTop: '100px' }, { paddingTop: '0px' }],
+        [{ paddingTop: '100px' }, { paddingTop: '64px' }],
         [{ transform: 'translateY(-100px)' }, { transform: 'translateY(0)' }],
         [{ transform: 'translateY(-100px)' }, { transform: 'translateY(0)' }],
       ])

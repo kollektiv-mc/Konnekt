@@ -126,7 +126,7 @@
               </div>
               <div class="doc-fact">
                 <dt class="label">Requirements</dt>
-                <dd>A running server · An open Konnekt</dd>
+                <dd>A running server</dd>
               </div>
               <div class="doc-fact">
                 <dt class="label">Topics</dt>
@@ -181,15 +181,6 @@
                 </div>
                 <div class="doc-body">
                   <ul class="doc-checks">
-                    <li class="doc-check">
-                      <span class="doc-check-text"
-                        ><span>Konnekt left open</span
-                        ><span class="doc-check-desc"
-                          >Graphs run only while Konnekt is open.<br />
-                          The 6-hour timer lives in memory, so closing Konnekt resets it.</span
-                        ></span
-                      >
-                    </li>
                     <li class="doc-check">
                       <span class="doc-check-text"
                         ><span>The scheduler editor</span
@@ -297,6 +288,7 @@
                       <p>
                         The first check that sees the graph on starts the timer.<br />
                         The first restart comes 6 hours after that.<br />
+                        Closing Konnekt resets the timer.<br />
                         For fixed times, use
                         <a href="/docs/blocks/trigger-cron.html">Cron Schedule</a> with
                         <code>0 */6 * * *</code> instead.

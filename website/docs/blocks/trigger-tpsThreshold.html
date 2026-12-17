@@ -282,7 +282,13 @@
                         Without RCON it is estimated from the server's
                         <code>Can't keep up</code> warnings.
                       </li>
-                      <li>A value wired into <b>Threshold</b> or <b>Cooldown</b> is not read.</li>
+                      <li>While neither gives a TPS, the block does not fire.</li>
+                      <li>
+                        A value wired into <b>Threshold</b> or <b>Cooldown</b> replaces that field
+                        and is read each time the block is checked.<br />
+                        Only a data block such as <b>Constant</b>, <b>Math</b>,
+                        <b>Random Number</b> or <b>Read Attribute</b> can feed it.
+                      </li>
                       <li>The block fires only for the server the graph belongs to.</li>
                     </ul>
                     <div class="doc-note" data-tone="warn">

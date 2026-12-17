@@ -4,9 +4,8 @@ import type { Edge as FlowEdge } from '@xyflow/react'
 import type { models } from '../../../../wailsjs/go/models'
 import { NO_GRAPH_KEYS } from './blockMeta'
 import { clearClipboard, writeClipboard } from './clipboard'
-import { NO_SHORT_ID } from './graphId'
 import type { BlockFlowNode } from './graphMapping'
-import { Toolbar } from './Toolbar'
+import { Toolbar, type ViewOptions } from './Toolbar'
 
 vi.mock('../../../../wailsjs/go/main/App')
 
@@ -34,17 +33,29 @@ const defMap = new Map<string, models.BlockDef>([
   ['trigger.cron', { id: 'trigger.cron', label: 'Cron' } as models.BlockDef],
 ])
 
+function viewOptions(over: Partial<ViewOptions> = {}): ViewOptions {
+  return {
+    curvedEdges: true,
+    onToggleCurvedEdges: vi.fn(),
+    snapToGrid: false,
+    onToggleSnapToGrid: vi.fn(),
+    onZoomIn: vi.fn(),
+    onZoomOut: vi.fn(),
+    onFitView: vi.fn(),
+    blocksOpen: true,
+    onToggleBlocks: vi.fn(),
+    minimap: false,
+    onToggleMinimap: vi.fn(),
+    ...over,
+  }
+}
+
 function handlers() {
   return {
     onLoadGraph: vi.fn(),
     onNewGraph: vi.fn(),
     onAdd: vi.fn(),
-    view: {
-      curvedEdges: true,
-      onToggleCurvedEdges: vi.fn(),
-      snapToGrid: false,
-      onToggleSnapToGrid: vi.fn(),
-    },
+    view: viewOptions(),
     edit: {
       undo: vi.fn(),
       redo: vi.fn(),
@@ -75,7 +86,8 @@ const BASE = {
   graphId: 'g1',
   graphName: 'Nightly',
   graphEnabled: false,
-  dirty: false,
+  changes: 0,
+  lastRun: null,
   saving: false,
   nodes: [] as BlockFlowNode[],
   edges: [] as FlowEdge[],
@@ -95,8 +107,9 @@ function setup(overrides: Overrides = {}) {
 }
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement
-const openEdit = () => fireEvent.click(button('edit'))
+const openEdit = () => fireEvent.click(button('Edit'))
 const openOverflow = () => fireEvent.click(button('Graph actions'))
+const enabled = () => screen.getByRole('switch', { name: 'Enabled' })
 
 const warn = (nodeId: string, ...texts: string[]) =>
   texts.map((text) => ({ nodeId, text })) as models.GraphWarning[]
@@ -108,13 +121,13 @@ const canvas = [
 ]
 
 describe('the toolbar bar', () => {
-  it('shows the graph name with the unsaved dot beside it', () => {
-    setup({ dirty: true })
+  it('shows the graph name with the unsaved square beside it', () => {
+    setup({ changes: 2 })
     const picker = button(/Nightly/)
     expect(within(picker).getByLabelText('Unsaved changes')).toBeTruthy()
   })
 
-  it('has no dot on a clean graph', () => {
+  it('has no square on a clean graph', () => {
     setup()
     expect(screen.queryByLabelText('Unsaved changes')).toBeNull()
   })
@@ -126,31 +139,21 @@ describe('the toolbar bar', () => {
     expect(screen.queryByRole('textbox')).toBeNull()
   })
 
-  it('shows the graph short id in place of an icon', () => {
-    setup({ graphId: '3f9a0c7e12b4d5e6' })
-    expect(screen.getByTestId('graph-short-id').textContent).toBe('3f9a')
-    expect(button(/^Nightly$/)).toBeTruthy()
-  })
-
-  it('shows the id placeholder for an unsaved graph', () => {
-    setup({ graphId: '', graphName: 'Draft' })
-    expect(screen.getByTestId('graph-short-id').textContent).toBe(NO_SHORT_ID)
-  })
-
   it('says so when there is no graph', () => {
     setup({ graphs: [], graphId: null, graphName: '' })
-    expect(button(/no graphs/)).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'run' })).toBeNull()
+    expect(button(/No graphs/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Run now' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: 'Enabled' })).toBeNull()
   })
 
-  it('keeps run, the toggle, the warning count and the status in plain view', () => {
+  it('keeps run, switch, warnings and status on the bar', () => {
     const h = setup({
       graphEnabled: true,
       warnings: warn('a', 'stops the server', 'another'),
       runStatus: { text: 'run failed', failed: true, detail: 'why' },
     })
-    fireEvent.click(button('run'))
-    fireEvent.click(button('[on]'))
+    fireEvent.click(button('Run now'))
+    fireEvent.click(enabled())
     expect(button('2 warnings')).toBeTruthy()
     fireEvent.click(button('run failed'))
     expect(h.onRun).toHaveBeenCalledOnce()
@@ -160,93 +163,100 @@ describe('the toolbar bar', () => {
 
   it('shows a scheduler error in the same slot', () => {
     const h = setup({ schedulerError: 'save refused' })
-    fireEvent.click(button('scheduler error'))
+    fireEvent.click(button('Scheduler error'))
     expect(h.onErrorClick).toHaveBeenCalledOnce()
   })
 
-  it('puts the toggle left of the overflow button', () => {
+  it('saves from the bar', () => {
+    const h = setup()
+    fireEvent.click(button('Save'))
+    expect(h.onSave).toHaveBeenCalledOnce()
+  })
+
+  it('shows a save in progress and disables the button', () => {
+    setup({ saving: true })
+    expect(button('Saving…').disabled).toBe(true)
+  })
+
+  it('puts the switch left of the overflow button', () => {
     setup()
-    const toggle = button('[off]')
     const overflow = button('Graph actions')
-    expect(toggle.compareDocumentPosition(overflow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(
+      enabled().compareDocumentPosition(overflow) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 
   it('has no del button on the bar, with or without a selection', () => {
     setup({ nodes: canvas })
-    expect(screen.queryByRole('button', { name: /^del/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^del/i })).toBeNull()
+  })
+
+  it('reads On or Off beside the switch', () => {
+    setup({ graphEnabled: true })
+    expect(enabled().getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByText('On').className).not.toContain('invisible')
+    cleanup()
+    setup({ graphEnabled: false })
+    expect(screen.getByText('Off').className).not.toContain('invisible')
+  })
+
+  it('puts Edit, Add and View in that order', () => {
+    setup()
+    const order = [button('Edit'), button('Add'), button('View')]
+    for (let i = 1; i < order.length; i++) {
+      expect(
+        order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    }
   })
 })
 
-// The bar's geometry as classes: jsdom lays nothing out, so what can be pinned
-// is that each segment states its own width and that the state does not change it.
-const segmentOf = (el: HTMLElement) => el.parentElement as HTMLElement
-const widthClass = (el: HTMLElement) => Array.from(el.classList).find((c) => /^w-\d+$/.test(c))
-
-describe('the bar does not shift', () => {
-  it('gives the picker one fixed width, dirty or clean, long name or short', () => {
-    setup()
-    const clean = widthClass(segmentOf(button(/Nightly/)))
-    expect(clean).toBe('w-60')
-    cleanup()
-    setup({ dirty: true, graphName: 'A graph name far longer than the picker could ever hold' })
-    expect(widthClass(segmentOf(button(/A graph name/)))).toBe(clean)
+describe('the status text', () => {
+  it('says how many edits are unsaved', () => {
+    setup({ changes: 3, lastRun: 'Last run 30 Nov, 04:00, done' })
+    expect(screen.getByText('3 unsaved changes')).toBeTruthy()
+    expect(screen.queryByText(/Last run/)).toBeNull()
   })
 
-  it('lays the unsaved dot over the name instead of beside it', () => {
-    setup({ dirty: true })
+  it('uses the singular for one edit', () => {
+    setup({ changes: 1 })
+    expect(screen.getByText('1 unsaved change')).toBeTruthy()
+  })
+
+  it('shows the last run when the graph is saved', () => {
+    setup({ lastRun: 'Last run 30 Nov, 04:00, done' })
+    expect(screen.getByText('Last run 30 Nov, 04:00, done')).toBeTruthy()
+  })
+
+  it('shows a run in progress over both', () => {
+    setup({ changes: 2, runStatus: { text: 'running…', failed: false } })
+    expect(screen.getByText('running…')).toBeTruthy()
+    expect(screen.queryByText(/unsaved/)).toBeNull()
+  })
+})
+
+// jsdom lays nothing out, so the bar's geometry is pinned as classes.
+describe('the bar geometry', () => {
+  it('makes the name panel as wide as the block crate', () => {
+    setup()
+    expect(button(/Nightly/).closest('[class*="w-[220px]"]')).not.toBeNull()
+  })
+
+  it('keeps the unsaved square out of the name text', () => {
+    setup({ changes: 1 })
     const dot = screen.getByLabelText('Unsaved changes')
-    expect(dot.classList).toContain('absolute')
-    // The name's field is a sibling that fades out, not a text node with the dot after it.
     const name = within(button(/Nightly/)).getByText('Nightly')
-    expect(name.className).toContain('mask-image')
     expect(name.contains(dot)).toBe(false)
   })
 
-  it('gives [on] and [off] the same width', () => {
-    setup({ graphEnabled: true })
-    const on = widthClass(segmentOf(button('[on]')))
-    cleanup()
-    setup({ graphEnabled: false })
-    expect(on).toBe('w-12')
-    expect(widthClass(segmentOf(button('[off]')))).toBe(on)
-  })
-
-  it('keeps a slot for the warning count when there are none', () => {
-    setup()
-    const quiet = screen.getByText('0')
-    const slot = widthClass(segmentOf(quiet))
-    expect(slot).toBeTruthy()
-    cleanup()
-    setup({ warnings: warn('a', 'one', 'two') })
-    expect(widthClass(segmentOf(button('2 warnings')))).toBe(slot)
-  })
-
-  it('puts the status outside the bars, right-aligned in the gap', () => {
-    setup({ runStatus: { text: 'running…', failed: false } })
-    const status = screen.getByText('running…')
-    expect(status.closest('[class*="border-hairline"]')).toBeNull()
-    expect(status.parentElement?.className).toContain('justify-end')
-  })
-
-  it('makes every segment the same height', () => {
-    setup({ graphEnabled: true, warnings: warn('a', 'x') })
-    const segs = [
-      button(/Nightly/),
-      button('add'),
-      button('edit'),
-      button('1 warning'),
-      button('run'),
-      button('[on]'),
-      button('Graph actions'),
-    ]
-    for (const b of segs) expect(b.classList).toContain('h-6')
-  })
-
-  it('shows no pointer cursor on the bar or in its menus', () => {
+  it('shows no pointer cursor on the menu buttons or their rows', () => {
     setup({ nodes: canvas })
     openEdit()
-    for (const b of screen.getAllByRole('button'))
-      expect(b.className).not.toContain('cursor-pointer')
+    const own = screen
+      .getAllByRole('button')
+      .filter((b) => /^(Edit|Add|View|Undo|Cut|Delete)/.test(b.textContent ?? ''))
+    expect(own.length).toBeGreaterThan(3)
+    for (const b of own) expect(b.className).not.toContain('cursor-pointer')
   })
 })
 
@@ -254,7 +264,7 @@ describe('the graph menu', () => {
   it('lists the graphs and loads the one picked', () => {
     const h = setup()
     fireEvent.click(button(/Nightly/))
-    fireEvent.click(button('Weekly'))
+    fireEvent.click(button(/^Weekly/))
     expect(h.onLoadGraph).toHaveBeenCalledWith(graphs[1])
   })
 
@@ -267,7 +277,7 @@ describe('the graph menu', () => {
 
   it('offers new graph when there are no graphs yet', () => {
     const h = setup({ graphs: [], graphId: null, graphName: '' })
-    fireEvent.click(button(/no graphs/))
+    fireEvent.click(button(/No graphs/))
     fireEvent.click(button('New graph'))
     expect(h.onNewGraph).toHaveBeenCalledOnce()
   })
@@ -278,96 +288,96 @@ describe('the graph menu', () => {
     // The picker itself, and the one row for the graph that is not saved yet.
     expect(screen.getAllByRole('button', { name: 'Fresh' })).toHaveLength(2)
   })
+
+  it('marks the current graph and shows the others by short id', () => {
+    setup({
+      graphs: [{ ...graphs[0], id: '3f9a0c7e' }, graphs[1]] as models.Graph[],
+      graphId: '3f9a0c7e',
+    })
+    fireEvent.click(button(/Nightly/))
+    expect(
+      screen.getAllByRole('button', { name: /^Nightly/ })[1].getAttribute('aria-current'),
+    ).toBe('true')
+    expect(button(/^Weekly/).textContent).toContain('g2')
+  })
 })
 
 describe('the view menu', () => {
-  const openView = () => fireEvent.click(button('view'))
-  const curved = () => screen.getByRole('switch', { name: 'Curved connectors' })
-
-  it('sits right after the edit button', () => {
-    setup()
-    expect(
-      button('edit').compareDocumentPosition(button('view')) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-  })
+  const openView = () => fireEvent.click(button('View'))
+  const sw = (name: string) => screen.getByRole('switch', { name })
 
   it('is closed until the button is pressed', () => {
     setup()
-    expect(screen.queryByRole('switch')).toBeNull()
+    expect(screen.queryByRole('switch', { name: 'Curved connectors' })).toBeNull()
     openView()
-    expect(curved()).toBeTruthy()
+    expect(sw('Curved connectors')).toBeTruthy()
   })
 
-  it('shows curved connectors on, with the mark visible', () => {
+  it('lists its rows in the board order', () => {
     setup()
     openView()
-    expect(curved().getAttribute('aria-checked')).toBe('true')
-    expect(curved().querySelector('svg')?.getAttribute('class')).toContain('opacity-100')
+    const labels = Array.from(document.querySelectorAll('button')).map((b) => b.textContent)
+    const view = labels.slice(labels.indexOf('Curved connectors'))
+    expect(view.slice(0, 7)).toEqual([
+      'Curved connectors',
+      'Snap to grid',
+      'Zoom in',
+      'Zoom out',
+      'Fit view',
+      'Blocks panel',
+      'Minimap',
+    ])
   })
 
-  it('shows curved connectors off, with the mark hidden', () => {
-    setup({
-      view: {
-        curvedEdges: false,
-        onToggleCurvedEdges: vi.fn(),
-        snapToGrid: false,
-        onToggleSnapToGrid: vi.fn(),
-      },
-    })
+  it('shows an option on with a check and off without one', () => {
+    setup({ view: viewOptions({ curvedEdges: true, snapToGrid: false }) })
     openView()
-    expect(curved().getAttribute('aria-checked')).toBe('false')
-    expect(curved().querySelector('svg')?.getAttribute('class')).toContain('opacity-0')
+    expect(sw('Curved connectors').getAttribute('aria-checked')).toBe('true')
+    expect(sw('Curved connectors').querySelector('svg')).not.toBeNull()
+    expect(sw('Snap to grid').getAttribute('aria-checked')).toBe('false')
+    expect(sw('Snap to grid').querySelector('svg')).toBeNull()
   })
 
   it('flips the preference and stays open for the next choice', () => {
-    const onToggleCurvedEdges = vi.fn()
-    setup({
-      view: {
-        curvedEdges: true,
-        onToggleCurvedEdges,
-        snapToGrid: false,
-        onToggleSnapToGrid: vi.fn(),
-      },
-    })
+    const view = viewOptions()
+    setup({ view })
     openView()
-    fireEvent.click(curved())
-    expect(onToggleCurvedEdges).toHaveBeenCalledOnce()
-    expect(curved()).toBeTruthy()
+    fireEvent.click(sw('Curved connectors'))
+    expect(view.onToggleCurvedEdges).toHaveBeenCalledOnce()
+    expect(sw('Curved connectors')).toBeTruthy()
   })
 
-  it('has snap to grid second, off until chosen', () => {
-    const view = { curvedEdges: true, onToggleCurvedEdges: vi.fn(), snapToGrid: false }
-    const onToggleSnapToGrid = vi.fn()
-    setup({ view: { ...view, onToggleSnapToGrid } })
+  it('wires snap to grid, the blocks panel and the minimap', () => {
+    const view = viewOptions({ minimap: true })
+    setup({ view })
     openView()
-    const rows = screen.getAllByRole('switch')
-    expect(rows.map((r) => r.textContent)).toEqual(['Curved connectors', 'Snap to grid'])
-    expect(rows[1].getAttribute('aria-checked')).toBe('false')
-    fireEvent.click(rows[1])
-    expect(onToggleSnapToGrid).toHaveBeenCalledOnce()
+    fireEvent.click(sw('Snap to grid'))
+    fireEvent.click(sw('Blocks panel'))
+    fireEvent.click(sw('Minimap'))
+    expect(view.onToggleSnapToGrid).toHaveBeenCalledOnce()
+    expect(view.onToggleBlocks).toHaveBeenCalledOnce()
+    expect(view.onToggleMinimap).toHaveBeenCalledOnce()
     expect(view.onToggleCurvedEdges).not.toHaveBeenCalled()
+    expect(sw('Minimap').getAttribute('aria-checked')).toBe('true')
   })
 
-  it('shows snap to grid on, with the mark visible', () => {
-    setup({
-      view: {
-        curvedEdges: true,
-        onToggleCurvedEdges: vi.fn(),
-        snapToGrid: true,
-        onToggleSnapToGrid: vi.fn(),
-      },
-    })
+  it('wires zoom in, zoom out and fit view', () => {
+    const view = viewOptions()
+    setup({ view })
     openView()
-    const snap = screen.getByRole('switch', { name: 'Snap to grid' })
-    expect(snap.getAttribute('aria-checked')).toBe('true')
-    expect(snap.querySelector('svg')?.getAttribute('class')).toContain('opacity-100')
+    fireEvent.click(button('Zoom in'))
+    fireEvent.click(button('Zoom out'))
+    fireEvent.click(button('Fit view'))
+    expect(view.onZoomIn).toHaveBeenCalledOnce()
+    expect(view.onZoomOut).toHaveBeenCalledOnce()
+    expect(view.onFitView).toHaveBeenCalledOnce()
   })
 })
 
 describe('the add menu', () => {
   it('opens the quick-add list at the corner under its button', () => {
     const h = setup()
-    fireEvent.click(button('add'))
+    fireEvent.click(button('Add'))
     expect(h.onAdd).toHaveBeenCalledOnce()
     const at = h.onAdd.mock.calls[0][0]
     expect(typeof at.x).toBe('number')
@@ -429,7 +439,7 @@ describe('the edit menu', () => {
   it('enables the clipboard rows once nodes are selected', () => {
     setup({ nodes: canvas })
     openEdit()
-    for (const name of [/^Cut/, /^Copy/, /^Duplicate/, /^Delete 1/, /^Deselect all/]) {
+    for (const name of [/^Cut/, /^Copy/, /^Duplicate/, /^Delete/, /^Deselect all/]) {
       expect(button(name).disabled).toBe(false)
     }
     // Nothing has been copied yet.
@@ -465,7 +475,7 @@ describe('the edit menu', () => {
     const edges = [{ id: 'e', source: 'a', target: 'b', selected: true }] as FlowEdge[]
     setup({ nodes: [node('a', 'action.command', 'Command')], edges })
     openEdit()
-    expect(button(/^Delete 1/).disabled).toBe(false)
+    expect(button(/^Delete/).disabled).toBe(false)
     expect(button(/^Cut/).disabled).toBe(true)
   })
 
@@ -483,7 +493,7 @@ describe('the edit menu', () => {
     [/^Cut/, 'cut'],
     [/^Copy/, 'copy'],
     [/^Duplicate/, 'duplicate'],
-    [/^Delete 1/, 'deleteSelected'],
+    [/^Delete/, 'deleteSelected'],
   ] as const)('wires %s to its handler and closes', (name, handler) => {
     const h = setup({ nodes: canvas })
     openEdit()
@@ -626,31 +636,31 @@ describe('switching and dismissing', () => {
   it('opens edit in one click with the graph list open', () => {
     setup({ nodes: canvas })
     press(button(/Nightly/))
-    expect(button('Weekly')).toBeTruthy()
-    press(button('edit'))
+    expect(button(/^Weekly/)).toBeTruthy()
+    press(button('Edit'))
     expect(button(/^Undo/)).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Weekly' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Weekly/ })).toBeNull()
   })
 
   it('opens the overflow menu in one click with edit open', () => {
     setup()
-    press(button('edit'))
+    press(button('Edit'))
     press(button('Graph actions'))
-    expect(button('Save')).toBeTruthy()
+    expect(button('Rename')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^Undo/ })).toBeNull()
   })
 
   it('closes a menu when its own button is pressed again', () => {
     setup()
-    press(button('edit'))
-    press(button('edit'))
+    press(button('Edit'))
+    press(button('Edit'))
     expect(screen.queryByRole('button', { name: /^Undo/ })).toBeNull()
   })
 
   it('closes any open menu when add opens the quick-add list', () => {
     const h = setup()
     openEdit()
-    fireEvent.click(button('add'))
+    fireEvent.click(button('Add'))
     expect(h.onAdd).toHaveBeenCalledOnce()
     expect(screen.queryByRole('button', { name: /^Undo/ })).toBeNull()
   })
@@ -711,7 +721,7 @@ describe('menus fade out', () => {
   it('keeps the rows, hidden from the tree, while the exit plays, then drops them', async () => {
     setup()
     openEdit()
-    fireEvent.click(button('edit'))
+    fireEvent.click(button('Edit'))
     // Out of the accessibility tree at once, still in the document.
     expect(screen.queryByRole('button', { name: /^Undo/ })).toBeNull()
     expect(screen.getByText('Undo').closest('[aria-hidden="true"]')).not.toBeNull()
@@ -722,25 +732,12 @@ describe('menus fade out', () => {
     setup()
     openEdit()
     fireEvent.click(button('Graph actions'))
-    expect(button('Save')).toBeTruthy()
+    expect(button('Rename')).toBeTruthy()
     expect(screen.getByText('Undo').closest('[aria-hidden="true"]')).not.toBeNull()
   })
 })
 
 describe('the overflow menu', () => {
-  it('saves', () => {
-    const h = setup()
-    openOverflow()
-    fireEvent.click(button('Save'))
-    expect(h.onSave).toHaveBeenCalledOnce()
-  })
-
-  it('shows a save in progress and disables the row', () => {
-    setup({ saving: true })
-    openOverflow()
-    expect(button('Saving...').disabled).toBe(true)
-  })
-
   it('renames in a row of its own, committing on Enter', () => {
     const h = setup()
     openOverflow()
@@ -795,8 +792,13 @@ describe('the overflow menu', () => {
     openOverflow()
     expect(button('Duplicate graph').disabled).toBe(true)
     expect(button('Delete graph').disabled).toBe(true)
-    expect(button('Save').disabled).toBe(false)
     expect(button('Rename').disabled).toBe(false)
+  })
+
+  it('holds no save row, which is on the bar', () => {
+    setup()
+    openOverflow()
+    expect(screen.getAllByRole('button', { name: 'Save' })).toHaveLength(1)
   })
 
   it('has no export or import rows yet', () => {

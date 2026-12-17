@@ -10,7 +10,8 @@
 - A restart from Konnekt fires **Stopped**, then **Started**.
 - The block has no data outputs.
 - The cooldown counts per block.
-- A value wired into **Cooldown** is not read.
+- A value wired into **Cooldown** replaces its field and is read each time the block is checked.
+  Only a data block such as **Constant**, **Math**, **Random Number** or **Read Attribute** can feed it.
 - The block fires only for the server the graph belongs to.
 
 > [!WARNING]

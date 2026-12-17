@@ -1,3 +1,4 @@
+import { PLUGIN_LOADERS } from './constants'
 /**
  * Display names for the loader strings `backend/models/server.go` stores.
  *
@@ -26,3 +27,7 @@ export const LOADER_LABELS: Record<string, string> = {
 export function loaderLabel(loader: string): string {
   return LOADER_LABELS[loader] ?? (loader || 'Unknown')
 }
+
+/** Paper-family servers read plugins; every other loader reads mods. */
+export const usesPlugins = (loader: string | undefined) =>
+  (PLUGIN_LOADERS as readonly string[]).includes(loader ?? '')

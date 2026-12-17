@@ -9,9 +9,17 @@ import { ContentCard } from './ContentCard'
 import { ModAboutBody } from './ModAboutBody'
 import { fmtCount, fmtBytes, relativeTime } from '../../lib/format'
 import { errMsg } from '../../lib/ipc'
-import { IconButton } from '../../components/ui/IconButton'
-import { X } from '../../lib/icons'
-import { Icon } from '../../components/ui/Icon'
+import { Button } from '../../components/ui/Button'
+import {
+  Field,
+  Fields,
+  GroupHeading,
+  Inspector,
+  InspectorActions,
+  InspectorTitle,
+} from '../../components/ui/Inspector'
+import { Segmented } from '../../components/ui/Segmented'
+import { ModIcon } from './ModIcon'
 
 interface Props {
   project: ModProject
@@ -33,6 +41,12 @@ interface Props {
 }
 
 type DetailTab = 'about' | 'gallery' | 'versions'
+
+const TABS = [
+  { value: 'about' as const, label: 'About' },
+  { value: 'gallery' as const, label: 'Gallery' },
+  { value: 'versions' as const, label: 'Versions' },
+]
 
 export function ContentDetailPanel({
   project,
@@ -79,7 +93,7 @@ export function ContentDetailPanel({
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && !e.defaultPrevented) onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -162,7 +176,7 @@ export function ContentDetailPanel({
   const shownError = actionError ?? installError
 
   return (
-    <>
+    <Inspector>
       <DependencyDialog
         primaryVersionId={pendingVersionId}
         dependencies={deps}
@@ -173,197 +187,48 @@ export function ContentDetailPanel({
         error={depError}
       />
 
-      <div className="flex h-full w-full flex-col overflow-hidden bg-[color-mix(in_srgb,var(--bg-base)_97%,white)]">
-        {/* Header */}
-        <div className="border-border-subtle border-b-hairline flex shrink-0 items-start gap-2.5 px-4 pt-4 pb-3">
-          {project.iconUrl ? (
-            <img
-              src={project.iconUrl}
-              alt=""
-              className="h-[42px] w-[42px] shrink-0 rounded object-cover"
+      <div className="flex min-w-0 items-center gap-3">
+        <ModIcon url={project.iconUrl} size={48} />
+        <div className="min-w-0 flex-1">
+          <InspectorTitle sub={project.author ? `by ${project.author}` : undefined}>
+            {project.title}
+          </InspectorTitle>
+        </div>
+      </div>
+      {project.clientOnly && (
+        <div>
+          <ClientOnlyBadge />
+        </div>
+      )}
+
+      <Fields>
+        {project.downloads > 0 && <Field label="Downloads">{fmtCount(project.downloads)}</Field>}
+        {project.follows > 0 && <Field label="Follows">{fmtCount(project.follows)}</Field>}
+        {project.dateModified && (
+          <Field label="Updated">{relativeTime(project.dateModified)}</Field>
+        )}
+        {(project.categories?.length ?? 0) > 0 && (
+          <Field label="Categories">{project.categories.join(', ')}</Field>
+        )}
+      </Fields>
+
+      <Segmented options={TABS} value={tab} onChange={setTab} label="Project" />
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {tab === 'about' && (
+          <>
+            <ModAboutBody
+              body={project.body}
+              description={project.description}
+              loading={projectLoading}
             />
-          ) : (
-            <div className="bg-border-subtle text-text-faint flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded font-mono text-xs">
-              &lt;&gt;
-            </div>
-          )}
-
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <div className="text-text-primary truncate text-sm font-semibold">
-                {project.title}
-              </div>
-              {project.clientOnly && <ClientOnlyBadge />}
-            </div>
-            {project.author && (
-              <div className="text-text-muted mt-0.5 truncate text-xs">by {project.author}</div>
-            )}
-            <div className="mt-1 flex flex-wrap items-center gap-3">
-              {project.downloads > 0 && (
-                <span className="text-text-faint text-2xs font-mono text-xs">
-                  ↓ {fmtCount(project.downloads)}
-                </span>
-              )}
-              {project.follows > 0 && (
-                <span className="text-text-faint text-2xs font-mono text-xs">
-                  ♥ {fmtCount(project.follows)}
-                </span>
-              )}
-              {project.dateModified && (
-                <span className="text-text-faint text-2xs font-mono text-xs">
-                  {relativeTime(project.dateModified)}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <IconButton onClick={onClose} label="Close">
-            <Icon icon={X} />
-          </IconButton>
-        </div>
-
-        {/* Install button */}
-        <div className="border-border-subtle border-b-hairline shrink-0 px-4 py-2.5">
-          <button
-            onClick={handleInstallClick}
-            disabled={isInstalling && !manual}
-            aria-label={manual ? `Download on CurseForge. ${MANUAL_DOWNLOAD_REASON}` : undefined}
-            className={`bg-accent text-canvas w-full rounded py-1.5 text-xs font-semibold transition-opacity ${
-              isInstalling && !manual ? 'opacity-60' : 'opacity-100'
-            }`}
-          >
-            {manual ? 'Download on CurseForge ↗' : isInstalling ? 'Installing…' : 'Install'}
-          </button>
-          {manualUrl && <ManualDownloadLink url={manualUrl} className="mt-1.5" />}
-          {shownError && (
-            <div role="alert" className="text-danger mt-1.5 text-xs">
-              {shownError}
-            </div>
-          )}
-        </div>
-
-        {/* Sub-tabs */}
-        <div className="border-border-subtle border-b-hairline flex shrink-0 items-center gap-1 px-3 py-1.5">
-          {(['about', 'gallery', 'versions'] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`rounded px-2.5 py-1 text-xs capitalize transition-colors ${
-                tab === t
-                  ? 'text-accent bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] font-semibold'
-                  : 'text-text-muted bg-transparent font-normal'
-              }`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-
-        {/* Content */}
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {/* About */}
-          {tab === 'about' && (
-            <div className="px-4 py-3">
-              <ModAboutBody
-                body={project.body}
-                description={project.description}
-                loading={projectLoading}
-              />
-            </div>
-          )}
-
-          {/* Gallery */}
-          {tab === 'gallery' && (
-            <div className="px-4 py-3">
-              {project.gallery && project.gallery.length > 0 ? (
-                <>
-                  <img
-                    src={project.gallery[galleryIdx]?.url}
-                    alt={project.gallery[galleryIdx]?.title ?? ''}
-                    className="mb-3 max-h-[220px] w-full rounded-lg object-contain"
-                  />
-                  {project.gallery.length > 1 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {project.gallery.map((img, i) => (
-                        <button
-                          key={i}
-                          onClick={() => setGalleryIdx(i)}
-                          className={`h-[44px] w-[44px] overflow-hidden rounded outline-offset-1 ${
-                            i === galleryIdx ? 'outline-accent outline-2' : 'outline-none'
-                          }`}
-                        >
-                          <img src={img.url} alt="" className="h-full w-full object-cover" />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="text-text-muted text-xs">No gallery images.</div>
-              )}
-            </div>
-          )}
-
-          {/* Versions */}
-          {tab === 'versions' && (
-            <div>
-              {versionsLoading && (
-                <div className="text-text-muted animate-pulse px-4 py-3 text-xs">
-                  Loading versions…
-                </div>
-              )}
-              {!versionsLoading && versionsError && (
-                <div className="text-danger px-4 py-3 text-xs">
-                  Could not load versions: {versionsError}
-                </div>
-              )}
-              {!versionsLoading && !versionsError && versions.length === 0 && (
-                <div className="text-text-muted px-4 py-3 text-xs">
-                  No versions match this server{'\u2019'}s Minecraft version and loader.
-                </div>
-              )}
-              {versions.map((v) => (
-                <VersionRow
-                  key={v.id}
-                  version={v}
-                  onInstall={() => handleVersionInstall(v)}
-                  installing={isInstalling}
-                />
-              ))}
-              {/* Not gated on there being versions to widen: an empty filtered
-                  list is exactly when someone needs to see the unfiltered one,
-                  and hiding the button there left no way out of a server
-                  described with the wrong Minecraft version. */}
-              {!showAllVersions && !versionsLoading && (
-                <button
-                  onClick={() => {
-                    setShowAllVersions(true)
-                    onGetAllVersions(project.id)
-                  }}
-                  className="text-text-muted border-border-subtle border-t-hairline w-full py-2 text-center font-mono text-xs transition-colors"
-                  onMouseEnter={(e) => {
-                    ;(e.currentTarget as HTMLButtonElement).style.color = 'var(--text-secondary)'
-                  }}
-                  onMouseLeave={(e) => {
-                    ;(e.currentTarget as HTMLButtonElement).style.color = 'var(--text-muted)'
-                  }}
-                >
-                  Show all versions
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* More by author */}
-          {tab === 'about' && moreByAuthorProjects.length > 0 && (
-            <div className="px-4 pb-4">
-              <div className="text-text-secondary border-border-subtle border-t-hairline mb-3 pt-3 text-xs font-semibold">
-                More by {project.author}
-              </div>
-              <div className="flex flex-col gap-2">
+            {moreByAuthorProjects.length > 0 && (
+              <div className="mt-4 flex flex-col">
+                <GroupHeading>More by {project.author}</GroupHeading>
                 {moreByAuthorProjects.map((p) => (
                   <ContentCard
                     key={p.id}
+                    compact
                     project={p}
                     installing={isInstalling}
                     alreadyInstalled={installedProjectIds?.has(p.id)}
@@ -373,11 +238,96 @@ export function ContentDetailPanel({
                   />
                 ))}
               </div>
+            )}
+          </>
+        )}
+
+        {tab === 'gallery' &&
+          (project.gallery && project.gallery.length > 0 ? (
+            <div className="flex flex-col gap-3">
+              <img
+                src={project.gallery[galleryIdx]?.url}
+                alt={project.gallery[galleryIdx]?.title ?? ''}
+                className="max-h-56 w-full object-contain"
+              />
+              {project.gallery.length > 1 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {project.gallery.map((img, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setGalleryIdx(i)}
+                      aria-label={`Image ${i + 1}`}
+                      className={`size-11 cursor-pointer overflow-hidden bg-transparent p-0 transition-opacity ${
+                        i === galleryIdx ? 'opacity-100' : 'opacity-50 hover:opacity-80'
+                      }`}
+                    >
+                      <img src={img.url} alt="" className="size-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          ) : (
+            <p className="text-text-muted m-0">No gallery images.</p>
+          ))}
+
+        {tab === 'versions' && (
+          <div className="flex flex-col">
+            {versionsLoading && <p className="text-text-muted m-0">Loading versions…</p>}
+            {!versionsLoading && versionsError && (
+              <p className="text-danger m-0">Could not load versions: {versionsError}</p>
+            )}
+            {!versionsLoading && !versionsError && versions.length === 0 && (
+              <p className="text-text-muted m-0">
+                No versions match this server{'\u2019'}s Minecraft version and loader.
+              </p>
+            )}
+            {versions.map((v) => (
+              <VersionRow
+                key={v.id}
+                version={v}
+                onInstall={() => handleVersionInstall(v)}
+                installing={isInstalling}
+              />
+            ))}
+            {/* Not gated on there being versions to widen: an empty filtered
+                list is exactly when someone needs to see the unfiltered one,
+                and hiding the button there left no way out of a server
+                described with the wrong Minecraft version. */}
+            {!showAllVersions && !versionsLoading && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAllVersions(true)
+                  onGetAllVersions(project.id)
+                }}
+                className="text-text-muted hover:text-text-secondary mt-2 cursor-pointer self-start bg-transparent p-0 transition-colors"
+              >
+                Show all versions
+              </button>
+            )}
+          </div>
+        )}
       </div>
-    </>
+
+      <InspectorActions>
+        {manualUrl && <ManualDownloadLink url={manualUrl} />}
+        {shownError && (
+          <p role="alert" className="text-danger m-0">
+            {shownError}
+          </p>
+        )}
+        <Button
+          size="lg"
+          onClick={handleInstallClick}
+          disabled={isInstalling && !manual}
+          aria-label={manual ? `Download on CurseForge. ${MANUAL_DOWNLOAD_REASON}` : undefined}
+        >
+          {manual ? 'Download on CurseForge' : isInstalling ? 'Installing…' : 'Install'}
+        </Button>
+      </InspectorActions>
+    </Inspector>
   )
 }
 
@@ -390,50 +340,34 @@ function VersionRow({
   onInstall: () => void
   installing: boolean
 }) {
-  const typeColorClass =
-    version.versionType === 'release'
-      ? 'text-accent'
-      : version.versionType === 'beta'
-        ? 'text-warning'
-        : version.versionType === 'alpha'
-          ? 'text-danger'
-          : 'text-text-muted'
+  const tone =
+    version.versionType === 'beta'
+      ? 'text-warning'
+      : version.versionType === 'alpha'
+        ? 'text-danger'
+        : 'text-text-muted'
 
   return (
-    <div className="border-border-subtle border-b-hairline flex items-start gap-2 px-4 py-2.5">
+    <div className="flex items-start gap-2 py-2">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-text-primary text-xs font-medium">{version.versionNumber}</span>
-          <span
-            className={`text-2xs rounded bg-white/[0.06] px-1.5 py-px font-mono text-xs ${typeColorClass}`}
-          >
-            {version.versionType}
-          </span>
+          <span>{version.versionNumber}</span>
+          <span className={tone}>{version.versionType}</span>
           {version.clientOnly && <ClientOnlyBadge />}
         </div>
-        <div className="text-text-faint text-2xs mt-0.5 font-mono text-xs">
+        <div className="text-text-muted text-xs">
           {version.gameVersions?.slice(0, 3).join(', ')}
           {(version.gameVersions?.length ?? 0) > 3 ? '…' : ''}
           {version.fileSize ? ' · ' + fmtBytes(version.fileSize) : ''}
+          {version.datePublished ? ' · ' + relativeTime(version.datePublished) : ''}
         </div>
-        {version.datePublished && (
-          <div className="text-text-faint text-2xs mt-0.5 font-mono text-xs">
-            {relativeTime(version.datePublished)}
-          </div>
-        )}
       </div>
       {isManualOnly(version) ? (
-        <ManualDownloadLink url={version.pageUrl} label="Download" className="shrink-0 py-1" />
+        <ManualDownloadLink url={version.pageUrl} label="Download" />
       ) : (
-        <button
-          onClick={onInstall}
-          disabled={installing}
-          className={`text-accent border-hairline shrink-0 rounded border-[color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] px-2.5 py-1 text-xs font-medium transition-opacity ${
-            installing ? 'opacity-50' : 'opacity-100'
-          }`}
-        >
+        <Button size="sm" onClick={onInstall} disabled={installing}>
           Install
-        </button>
+        </Button>
       )}
     </div>
   )

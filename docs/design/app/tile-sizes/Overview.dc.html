@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Overview sizes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&amp;family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg-base:#05060a;--bg-surface:rgba(255,255,255,.025);--bg-elevated:rgba(18,20,30,.82);--bg-overlay:#10111a;--hover-surface:rgba(255,255,255,.05);--active-surface:rgba(255,255,255,.08);--border-subtle:rgba(255,255,255,.06);--border-hover:rgba(255,255,255,.12);--text-primary:#fff;--text-secondary:rgba(255,255,255,.6);--text-muted:rgba(255,255,255,.4);--text-faint:rgba(255,255,255,.25);--accent:#4ade80;--success:#22c55e;--warning:#f59e0b;--danger:#f87171;--danger-surface:rgba(248,113,113,.1);--text-1xs:11px;--text-xs:12px;--text-base:13px;--text-sm:14px;--text-xl:20px;--text-2xl:28px;--font-sans:'Schibsted Grotesk',sans-serif;--font-mono:'JetBrains Mono',monospace;--hairline:.5px}
+body{margin:0;background:var(--bg-base)}
+.e-pan{background:var(--bg-surface);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;flex:none}
+.e-hd{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px}
+.e-hd h2{margin:0;font-size:var(--text-base);font-weight:600}
+.e-bd{padding:4px 12px 12px;display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;overflow:hidden}
+.cap{margin:0 0 10px;color:var(--text-muted)}.cap b{color:var(--text-primary);font-weight:600;margin-right:8px}
+.fig{display:flex;flex-direction:column;gap:4px}.fig b{font-size:var(--text-2xl);font-weight:600;letter-spacing:-.02em;line-height:1}.fig span{color:var(--text-muted)}
+.kv{display:flex;justify-content:space-between;gap:12px}.kv span:first-child{color:var(--text-muted)}
+.bar{height:4px;background:var(--active-surface)}.bar i{display:block;height:4px;background:var(--text-secondary)}
+.lg{display:inline-block;width:10px;height:2px;vertical-align:middle;margin-right:6px}
+</style>
+</helmet>
+<div style="width: 1520px; height: 960px; box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; gap: 40px; background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-base)">
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div>
+      <p class="cap"><b>Card</b>3×3 · 352 × 208</p>
+      <section class="e-pan" style="width: 352px; height: 208px">
+        <div class="e-hd"><h2>Overview</h2><span style="color: var(--accent)">Running, 3 h 12 min</span></div>
+        <div class="e-bd" style="padding-top: 12px; gap: 20px; justify-content: space-between">
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+            <div class="fig"><b>5</b><span>Players</span></div>
+            <div class="fig"><b>19.8</b><span>TPS</span></div>
+            <div class="fig"><b>31%</b><span>CPU</span></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div class="kv"><span>Memory</span><span>4.3 of 6.1 GB</span></div>
+            <div class="bar"><i style="width: 70%"></i></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div>
+      <p class="cap"><b>Strip</b>6×2 · 711 × 136</p>
+      <section class="e-pan" style="width: 711px; height: 136px">
+        <div class="e-hd"><h2>Overview</h2><span style="color: var(--accent)">Running, 3 h 12 min</span></div>
+        <div class="e-bd" style="padding-top: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+          <div class="fig"><b>5</b><span>Players</span></div>
+          <div class="fig"><b>19.8</b><span>TPS</span></div>
+          <div class="fig"><b>31%</b><span>CPU</span></div>
+          <div class="fig"><b>4.3 GB</b><span>Memory</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div>
+      <p class="cap"><b>Tall</b>3×8 · 352 × 564</p>
+      <section class="e-pan" style="width: 352px; height: 564px">
+        <div class="e-hd"><h2>Overview</h2><span style="color: var(--accent)">Running, 3 h 12 min</span></div>
+        <div class="e-bd" style="padding-top: 12px; gap: 24px">
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+            <div class="fig"><b>5</b><span>Players</span></div>
+            <div class="fig"><b>19.8</b><span>TPS</span></div>
+            <div class="fig"><b>31%</b><span>CPU</span></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div class="kv"><span>Memory</span><span>4.3 of 6.1 GB</span></div>
+            <div class="bar"><i style="width: 70%"></i></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0">
+            <div class="kv"><span>Performance</span><span style="color: var(--text-muted)">Steady</span></div>
+            <svg viewBox="0 0 300 80" preserveAspectRatio="none" style="width: 100%; flex: 1; min-height: 0" aria-hidden="true">
+              <polyline fill="none" stroke="currentColor" style="color: var(--text-muted)" stroke-width="1.5" points="0,62 40,58 80,57 120,52 160,54 200,44 240,47 270,36 300,39"></polyline>
+              <polyline fill="none" stroke="currentColor" style="color: var(--accent)" stroke-width="1.5" points="0,10 50,9 100,10 150,11 200,10 240,10 255,30 268,12 300,10"></polyline>
+            </svg>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <div class="kv"><span>Next run</span><span>BlueMap Message, 12:00</span></div>
+            <div class="kv"><span>Last backup</span><span>1 h ago</span></div>
+            <div class="kv"><span>World</span><span>Overworld, 4.21 GB</span></div>
+            <div class="kv"><span>Version</span><span>NeoForge 1.21.1</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div>
+      <p class="cap"><b>Wide</b>8×4 · 950 × 279</p>
+      <section class="e-pan" style="width: 950px; height: 279px">
+        <div class="e-hd"><h2>Overview</h2><span style="color: var(--accent)">Running, 3 h 12 min</span></div>
+        <div class="e-bd" style="padding-top: 12px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 40px">
+          <div style="display: flex; flex-direction: column; gap: 20px; min-height: 0">
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+              <div class="fig"><b>5</b><span>Players</span></div>
+              <div class="fig"><b>19.8</b><span>TPS</span></div>
+              <div class="fig"><b>31%</b><span>CPU</span></div>
+              <div class="fig"><b>4.3 GB</b><span>Memory of 6.1</span></div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0">
+              <div style="display: flex; gap: 16px; color: var(--text-secondary)"><span><span class="lg" style="background: var(--accent)"></span>TPS</span><span><span class="lg" style="background: var(--text-muted)"></span>CPU</span><span style="margin-left: auto; color: var(--text-muted)">Steady</span></div>
+              <svg viewBox="0 0 300 120" preserveAspectRatio="none" style="width: 100%; flex: 1; min-height: 0" aria-hidden="true">
+                <polyline fill="none" stroke="currentColor" style="color: var(--text-muted)" stroke-width="1.5" points="0,92 40,88 80,86 120,80 160,82 200,70 240,74 270,58 300,62"></polyline>
+                <polyline fill="none" stroke="currentColor" style="color: var(--accent)" stroke-width="1.5" points="0,16 50,15 100,16 150,17 200,16 240,16 255,44 268,18 300,16"></polyline>
+              </svg>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-rows: repeat(6, minmax(0, 1fr)); min-height: 0">
+            <div class="kv" style="align-items: center"><span>Next run</span><span>BlueMap Message, 12:00</span></div>
+            <div class="kv" style="align-items: center"><span>Last backup</span><span>1 h ago</span></div>
+            <div class="kv" style="align-items: center"><span>World</span><span>Overworld, 4.21 GB</span></div>
+            <div class="kv" style="align-items: center"><span>Version</span><span>NeoForge 1.21.1</span></div>
+            <div class="kv" style="align-items: center"><span>Mods</span><span>84, 3 updates</span></div>
+            <div class="kv" style="align-items: center"><span>Address</span><span>play.example.gg</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1520,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

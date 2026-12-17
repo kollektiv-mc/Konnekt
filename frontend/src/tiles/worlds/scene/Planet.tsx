@@ -347,7 +347,7 @@ export function Planet({
   function handleClick(e: { stopPropagation: () => void }) {
     e.stopPropagation()
     if (focused && onSelectDimension) {
-      // When already zoomed in, clicking the planet opens the overworld HUD
+      // When already zoomed in, clicking the planet closes in on its overworld
       onSelectDimension('overworld')
       return
     }

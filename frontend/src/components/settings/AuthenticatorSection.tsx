@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import qrcode from 'qrcode-generator'
 import { errMsg } from '../../lib/ipc'
 import type { AuthenticatorSetup } from '../../stores/useRemoteStore'
-import { Toggle } from '../ui/Toggle'
+import { Button } from '../ui/Button'
+import { ListRow, SettingGroup, ToggleRow } from '../ui/SettingRow'
+import { TextInput } from '../ui/TextInput'
 import { CopyButton } from './CopyButton'
-import { ACCENT_BUTTON, DANGER_BUTTON, QUIET_BUTTON, TEXT_INPUT } from './controls'
 
 const CODE_LENGTH = 6
 /** Scanners need four modules of light around the code. */
@@ -40,7 +41,7 @@ function QrCode({ value }: { value: string }) {
       aria-label="QR code for the authenticator"
       viewBox={`0 0 ${size} ${size}`}
       shapeRendering="crispEdges"
-      className="size-40 shrink-0 rounded"
+      className="size-40 shrink-0"
     >
       <rect width={size} height={size} className="fill-white" />
       <path d={path} className="fill-black" />
@@ -69,44 +70,38 @@ function SetupForm({ setup, disabled, onConfirm, onCancel }: SetupFormProps) {
   }
 
   return (
-    <div className="mt-3 flex flex-col gap-3">
+    <div className="flex flex-col gap-3 py-3">
       <div className="flex items-center gap-4">
         <QrCode value={setup.uri} />
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-text-secondary text-xs">Key</span>
+        <div className="flex min-w-0 flex-col items-start gap-1.5">
+          <span className="text-text-secondary">Key</span>
           <span className="text-text-primary font-mono text-xs break-all">
             {groupedKey(setup.secret)}
           </span>
-          <div>
-            <CopyButton text={setup.secret} />
-          </div>
+          <CopyButton text={setup.secret} />
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <input
+        <TextInput
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={CODE_LENGTH}
-          aria-label="Code from the app"
+          label="Code from the app"
           placeholder="6-digit code"
           value={code}
           disabled={disabled}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-          className={`${TEXT_INPUT} w-32 font-mono`}
+          className="w-32 py-1.5"
         />
-        <button
-          disabled={disabled || code.length !== CODE_LENGTH}
-          onClick={() => void confirm()}
-          className={ACCENT_BUTTON}
-        >
+        <Button disabled={disabled || code.length !== CODE_LENGTH} onClick={() => void confirm()}>
           Confirm
-        </button>
-        <button disabled={disabled} onClick={onCancel} className={QUIET_BUTTON}>
+        </Button>
+        <Button variant="quiet" disabled={disabled} onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
       {error && (
-        <p role="alert" className="text-danger font-mono text-xs">
+        <p role="alert" className="text-danger m-0 font-mono text-xs">
           {error}
         </p>
       )}
@@ -149,47 +144,40 @@ export function AuthenticatorSection({
   }
 
   return (
-    <div className="border-border-subtle border-b-hairline py-3">
-      <span className="text-text-primary text-sm">Authenticator</span>
-      <p className="text-text-muted mt-0.5 text-xs">
-        A browser can approve its own changes with the password and a code from an authenticator
-        app.
-      </p>
-      <p className="text-text-muted text-xs">
-        If the phone you approve from also holds the authenticator, that phone and the password are
-        enough.
-      </p>
-      {enrolled ? (
-        <div className="mt-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Toggle
-              label="Approve by code"
-              checked={stepUp}
-              disabled={disabled}
-              onChange={onStepUp}
-            />
-            <span className="text-text-secondary text-xs">Approve by code</span>
-          </div>
-          <button disabled={disabled} onClick={onRemove} className={DANGER_BUTTON}>
+    <SettingGroup title="Authenticator">
+      {enrolled && (
+        <ToggleRow
+          label="Approve by code"
+          checked={stepUp}
+          disabled={disabled}
+          onChange={onStepUp}
+        />
+      )}
+      <ListRow label="Authenticator app">
+        {enrolled ? (
+          <Button disabled={disabled} onClick={onRemove}>
             Remove
-          </button>
-        </div>
-      ) : setup ? (
+          </Button>
+        ) : (
+          !setup && (
+            <Button disabled={disabled} onClick={() => void onBegin().then(setSetup)}>
+              Set up
+            </Button>
+          )
+        )}
+      </ListRow>
+      {!enrolled && setup && (
         <SetupForm
           setup={setup}
           disabled={disabled}
           onConfirm={confirm}
           onCancel={() => setSetup(null)}
         />
-      ) : (
-        <button
-          disabled={disabled}
-          onClick={() => void onBegin().then(setSetup)}
-          className={`${ACCENT_BUTTON} mt-3`}
-        >
-          Set up
-        </button>
       )}
-    </div>
+      <p className="text-text-muted m-0 py-2 text-xs">
+        If the phone you approve from also holds the authenticator, that phone and the password are
+        enough.
+      </p>
+    </SettingGroup>
   )
 }

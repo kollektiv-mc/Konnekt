@@ -1,16 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useRemoteClient } from '../hooks/useRemoteClient'
 import { cancelStepUp, submitStepUp } from '../lib/remoteRuntime'
-
-const CARD =
-  'bg-canvas border-border-subtle border-hairline flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-4 rounded-xl p-5'
-const INPUT =
-  'bg-surface border-border-subtle text-text-primary focus:border-border-hover border-hairline w-full min-w-0 rounded px-2 py-1.5 font-mono text-base transition-colors outline-none'
-const BUTTON =
-  'border-border-subtle text-text-muted hover:bg-hover border-hairline rounded px-3 py-1.5 text-xs transition-colors disabled:opacity-40'
-const PRIMARY =
-  'text-accent border-accent/30 hover:bg-accent/10 border-hairline rounded px-3 py-1.5 text-xs transition-colors disabled:opacity-40'
+import { useDialogFocus } from '../hooks/useDialogFocus'
+import { Button } from './ui/Button'
+import { Dialog, DialogActions } from './ui/Dialog'
+import { FormField } from './ui/FormField'
+import { TextInput } from './ui/TextInput'
 
 /** `SaveServerConfig` as "Save server config". */
 function humanizeMethod(method: string): string {
@@ -41,24 +37,11 @@ function Form({ method }: { method: string }) {
   const [ended, setEnded] = useState(false)
   const [closed, setClosed] = useState(false)
   const [approved, setApproved] = useState(false)
-  const passwordRef = useRef<HTMLInputElement>(null)
+  const form = useRef<HTMLFormElement>(null)
+  useDialogFocus(form, 'input', method)
 
-  useEffect(() => {
-    passwordRef.current?.focus()
-  }, [])
-
-  useEffect(() => {
-    if (closed) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      if (ended) setClosed(true)
-      else cancelStepUp()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [closed, ended])
-
-  if (closed) return null
+  // Escape and a click outside end it the way its own button does.
+  const dismiss = () => (ended ? setClosed(true) : cancelStepUp())
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -81,80 +64,72 @@ function Form({ method }: { method: string }) {
   }
 
   return (
-    <div className="z-dialog fixed inset-0 flex items-center justify-center bg-[rgba(0,0,0,0.6)]">
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="step-up-title"
-        onSubmit={(e) => void submit(e)}
-        className={CARD}
-      >
-        <span id="step-up-title" className="text-text-primary text-sm font-medium">
-          {humanizeMethod(method)}
-        </span>
+    <Dialog
+      open={!closed}
+      onClose={dismiss}
+      title={humanizeMethod(method)}
+      layer="z-dialog"
+      size="sm"
+    >
+      <form ref={form} onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         {!ended && (
           <>
-            <label className="text-text-muted flex flex-col gap-1 text-xs">
-              Password
-              <input
-                ref={passwordRef}
+            <FormField label="Password">
+              <TextInput
+                label="Password"
                 type="password"
                 autoComplete="current-password"
                 value={password}
                 disabled={busy || approved}
                 onChange={(e) => setPassword(e.target.value)}
-                className={INPUT}
               />
-            </label>
-            <label className="text-text-muted flex flex-col gap-1 text-xs">
-              Authenticator code
-              <input
-                type="text"
+            </FormField>
+            <FormField label="Authenticator code">
+              <TextInput
+                label="Authenticator code"
+                mono
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={6}
                 value={code}
                 disabled={busy || approved}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                className={INPUT}
               />
-            </label>
-            <span className="text-text-faint text-2xs">
+            </FormField>
+            <span className="text-text-muted text-xs">
               You can also approve this on the desktop.
             </span>
           </>
         )}
         {error !== '' && (
-          <span role="alert" className="text-danger text-xs">
+          <span role="alert" className="text-danger">
             {error}
           </span>
         )}
         {approved && (
-          <span role="status" className="text-success text-xs">
+          <span role="status" className="text-success">
             Approved.
           </span>
         )}
-        <div className="flex justify-end gap-2">
+        <DialogActions>
           {ended ? (
-            <button type="button" className={BUTTON} onClick={() => setClosed(true)}>
-              Close
-            </button>
+            <Button onClick={() => setClosed(true)}>Close</Button>
           ) : (
             <>
-              <button type="button" className={BUTTON} disabled={approved} onClick={cancelStepUp}>
+              <Button disabled={approved} onClick={cancelStepUp}>
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
-                className={PRIMARY}
+                variant="accent"
                 disabled={busy || approved || password === '' || code.length !== 6}
               >
                 Approve
-              </button>
+              </Button>
             </>
           )}
-        </div>
+        </DialogActions>
       </form>
-    </div>
+    </Dialog>
   )
 }

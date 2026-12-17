@@ -116,13 +116,15 @@ describe('ClaudeSection', () => {
     it('waits for a password', () => {
       draw({ passwordSet: false, connectors: { url: 'https://mc.example.com/mcp' } })
       expect(connectorsToggle().disabled).toBe(true)
-      expect(screen.getByText(/Set the password below first\./)).toBeTruthy()
+      expect(screen.getByText(/Set the password first\./)).toBeTruthy()
     })
 
     it('waits for a named tunnel', () => {
       draw({})
       expect(connectorsToggle().disabled).toBe(true)
-      expect(screen.getByText(/Set up your own address under Tunnel first\./)).toBeTruthy()
+      expect(
+        screen.getByText(/Set up your own address under Reach it from anywhere first\./),
+      ).toBeTruthy()
     })
 
     it('switches on with an address and a password, and off regardless', () => {
@@ -136,7 +138,7 @@ describe('ClaudeSection', () => {
       expect(connectorsToggle().disabled).toBe(false)
       fireEvent.click(connectorsToggle())
       expect(handlers.onConnectors).toHaveBeenLastCalledWith(false)
-      expect(screen.getByText(/No address yet/)).toBeTruthy()
+      expect(screen.getByText(/Set up your own address under Reach it from anywhere$/)).toBeTruthy()
     })
 
     it('shows the connector URL and the Claude Code line while on', () => {
@@ -165,13 +167,12 @@ describe('ClaudeSection', () => {
           ],
         },
       })
-      // "Claude Code" is also the setup line's label, so match the whole row's text.
-      const rows = screen.getAllByRole('listitem').map((li) => li.textContent ?? '')
-      expect(rows[0]).toContain('Claude Code via localhost')
-      expect(rows[1]).toContain('Claude via claude.ai')
-      expect(screen.getByText('Sees servers, players, console and schedules')).toBeTruthy()
-      expect(screen.getByText('Sees and operates servers')).toBeTruthy()
-      expect(screen.getByText(/Connected 3d ago\. Last used 1m ago\./)).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Revoke Claude Code' })).toBeTruthy()
+      expect(screen.getByText(/Via localhost\./)).toBeTruthy()
+      expect(screen.getByText(/Via claude\.ai\./)).toBeTruthy()
+      expect(screen.getByText(/^Sees servers, players, console and schedules\./)).toBeTruthy()
+      expect(screen.getByText(/^Sees and operates servers\./)).toBeTruthy()
+      expect(screen.getByText(/Connected 3 days ago\. Last used 1 min ago\./)).toBeTruthy()
       expect(screen.getByText(/Not used yet\./)).toBeTruthy()
     })
 
@@ -183,7 +184,7 @@ describe('ClaudeSection', () => {
           grants: [grant(), grant({ id: 'g2', client: 'Claude' })],
         },
       })
-      fireEvent.click(screen.getAllByRole('button', { name: 'Revoke' })[1])
+      fireEvent.click(screen.getByRole('button', { name: 'Revoke Claude' }))
       expect(handlers.onRevoke).toHaveBeenCalledWith('g2')
       fireEvent.click(screen.getByRole('button', { name: 'Revoke all' }))
       expect(handlers.onRevokeAll).toHaveBeenCalledTimes(1)

@@ -3,7 +3,7 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { ReactFlowProvider, type Edge, type NodeProps } from '@xyflow/react'
 import { models } from '../../../../wailsjs/go/models'
 import { BlockNode } from './BlockNode'
-import { SchedulerCtx, type SchedulerCtxValue } from './schedulerContext'
+import { SchedulerCtx, type NodeRunState, type SchedulerCtxValue } from './schedulerContext'
 import type { BlockFlowNode } from './graphMapping'
 
 vi.mock('../../../../wailsjs/go/main/App')
@@ -41,13 +41,15 @@ function renderNode(
   warning?: string,
   onToggleCollapse: (id: string) => void = () => {},
   flags: { advice?: string[]; failure?: string } = {},
+  selected = false,
+  runState?: NodeRunState,
 ): HTMLElement {
   const ctx: SchedulerCtxValue = {
     blockDefs: new Map([commandDef, declaringDef].map((d) => [d.id, d])),
     edges,
     collapsed: new Set(),
     onToggleCollapse,
-    nodeRunState: new Map(),
+    nodeRunState: runState === undefined ? new Map() : new Map([['n1', runState]]),
     nodeDowntimeMs: downtimeMs === undefined ? new Map() : new Map([['n1', downtimeMs]]),
     nodeWarning: warning === undefined ? new Map() : new Map([['n1', warning]]),
     nodeAdvice: flags.advice === undefined ? new Map() : new Map([['n1', flags.advice]]),
@@ -62,7 +64,7 @@ function renderNode(
   const props = {
     id: 'n1',
     data: { id: 'n1', blockType, config, label: blockType },
-    selected: false,
+    selected,
   } as unknown as NodeProps<BlockFlowNode>
   const { container } = render(
     <ReactFlowProvider>
@@ -153,7 +155,7 @@ describe('the warning triangle in the header', () => {
     renderNode('action.command', { command: '__stop__' }, [], undefined, undefined, undefined, {
       advice: [ADVICE],
     })
-    expect(flag()?.className).toContain('text-text-faint')
+    expect(flag()?.className).toContain('text-text-muted')
     expect(flag()?.className).not.toContain('text-danger')
     expect(flag()?.getAttribute('aria-label')).toBe(ADVICE)
     expect(flag()?.getAttribute('aria-label')).toBe(ADVICE)
@@ -164,7 +166,7 @@ describe('the warning triangle in the header', () => {
       failure: 'bucket unreachable',
     })
     expect(flag()?.className).toContain('text-danger')
-    expect(flag()?.className).not.toContain('text-text-faint')
+    expect(flag()?.className).not.toContain('text-text-muted')
     expect(flag()?.getAttribute('aria-label')).toBe('Failed in the last run: bucket unreachable')
   })
 
@@ -221,8 +223,8 @@ describe('the tooltip on the server-stopping icon', () => {
   it('adds the measured downtime when the last run reported one', () => {
     renderNode('action.declares', {}, [], 130_000)
     const icon = stopIcon()
-    expect(icon?.getAttribute('aria-label')).toBe('Stops the server; last downtime 2m 10s')
-    expect(icon?.getAttribute('aria-label')).toBe('Stops the server; last downtime 2m 10s')
+    expect(icon?.getAttribute('aria-label')).toBe('Stops the server; last downtime 2 min 10 s')
+    expect(icon?.getAttribute('aria-label')).toBe('Stops the server; last downtime 2 min 10 s')
   })
 
   it('does not change the node height', () => {
@@ -260,16 +262,16 @@ describe('the collapse chevron', () => {
 describe('the warning a node reports after its work is done', () => {
   const WARNING = 'Prune skipped: s3 ListObjects dh/snapshots/: status 403 AccessDenied'
 
-  it('shows muted, prefixed, on a node that stops nothing', () => {
+  it('shows in the warning colour, with its prefix', () => {
     renderNode('action.command', { command: 'save-all' }, [], undefined, WARNING)
-    const line = screen.getByText(`warning: ${WARNING}`)
-    expect(line.className).toContain('text-text-muted')
+    const line = screen.getByText(`Warning: ${WARNING}`)
+    expect(line.closest('.text-warning')).not.toBeNull()
     expect(stopIcon()).toBeNull()
   })
 
   it('is absent when the last run reported none', () => {
     renderNode('action.command', { command: 'save-all' })
-    expect(screen.queryByText(/warning:/)).toBeNull()
+    expect(screen.queryByText(/^Warning:/)).toBeNull()
   })
 
   it('makes the node taller by exactly the status line, once', () => {
@@ -286,24 +288,64 @@ describe('the warning a node reports after its work is done', () => {
     const both = renderNode('action.declares', {}, [], 45_000, WARNING)
     expect(parseFloat(both.style.height) - stoppingH).toBe(20)
     expect(stopIcon()).toBeTruthy()
-    expect(screen.getByText(`warning: ${WARNING}`)).toBeTruthy()
+    expect(screen.getByText(`Warning: ${WARNING}`)).toBeTruthy()
   })
 })
 
-describe('the cursor glow', () => {
-  it('is on a plain node, in the category colour', () => {
+describe('the ring round the node', () => {
+  it('is a shadow, not a border, so the box never moves', () => {
     const root = renderNode('action.command', { command: 'save-all' })
-    expect(root.className).toContain('node-glow')
-    expect(root.style.getPropertyValue('--node-glow')).toMatch(/^#|^rgb/)
+    expect(root.className).toContain('hover:shadow-[0_0_0_1px_var(--border-hover)]')
+    expect(root.className).not.toMatch(/(^| )border( |$)/)
   })
 
-  it('draws its ring beside the node, not inside it', () => {
-    const root = renderNode('action.command', { command: 'save-all' })
-    const ring = root.nextElementSibling as HTMLElement
-    expect(ring.className).toContain('node-glow-ring')
-    expect(ring.style.getPropertyValue('--node-glow')).toBe(
-      root.style.getPropertyValue('--node-glow'),
+  it('is white while the node is selected', () => {
+    const root = renderNode(
+      'action.command',
+      { command: 'save-all' },
+      [],
+      undefined,
+      undefined,
+      undefined,
+      {},
+      true,
     )
-    expect(root.querySelector('.node-glow-ring')).toBeNull()
+    expect(root.className).toContain('shadow-[0_0_0_1px_var(--text-primary)]')
+  })
+
+  it('has no pulsing ring on a node that is not running', () => {
+    const root = renderNode('action.command', { command: 'save-all' })
+    expect(root.querySelector('.node-running-ring')).toBeNull()
+  })
+
+  it('takes the run result colour over the selection', () => {
+    const root = renderNode(
+      'action.command',
+      { command: 'save-all' },
+      [],
+      undefined,
+      undefined,
+      undefined,
+      {},
+      true,
+      'failed',
+    )
+    expect(root.className).toContain('var(--danger)')
+    expect(root.className).not.toContain('var(--text-primary)')
+  })
+
+  it('pulses an overlay, not the node itself, while it runs', () => {
+    const root = renderNode(
+      'action.command',
+      { command: 'save-all' },
+      [],
+      undefined,
+      undefined,
+      undefined,
+      {},
+      false,
+      'running',
+    )
+    expect(root.querySelector('.node-running-ring')).not.toBeNull()
   })
 })

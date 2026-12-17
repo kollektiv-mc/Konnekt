@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scheduler sizes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&amp;family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg-base:#05060a;--bg-surface:rgba(255,255,255,.025);--bg-elevated:rgba(18,20,30,.82);--bg-overlay:#10111a;--hover-surface:rgba(255,255,255,.05);--active-surface:rgba(255,255,255,.08);--border-subtle:rgba(255,255,255,.06);--border-hover:rgba(255,255,255,.12);--text-primary:#fff;--text-secondary:rgba(255,255,255,.6);--text-muted:rgba(255,255,255,.4);--text-faint:rgba(255,255,255,.25);--accent:#4ade80;--success:#22c55e;--warning:#f59e0b;--danger:#f87171;--danger-surface:rgba(248,113,113,.1);--text-1xs:11px;--text-xs:12px;--text-base:13px;--text-sm:14px;--text-xl:20px;--text-2xl:28px;--font-sans:'Schibsted Grotesk',sans-serif;--font-mono:'JetBrains Mono',monospace;--hairline:.5px}
+body{margin:0;background:var(--bg-base)}
+.e-pan{background:var(--bg-surface);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;flex:none}
+.e-hd{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px}
+.e-hd h2{margin:0;font-size:var(--text-base);font-weight:600}.e-hd span{color:var(--text-muted)}
+.e-bd{padding:4px 12px 12px;display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;overflow:hidden}
+.cap{margin:0 0 10px;color:var(--text-muted)}.cap b{color:var(--text-primary);font-weight:600;margin-right:8px}
+.chain{display:flex;align-items:center;min-width:0;overflow:hidden;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+.chain span{background:var(--active-surface);padding:3px 8px;font-size:var(--text-xs);flex:none}
+.chain i{width:10px;height:1px;background:var(--border-hover);flex:none}
+.mu{color:var(--text-muted)}
+.sc{display:flex;flex-direction:column;gap:8px;padding:8px 0}
+.inf{display:flex;gap:12px;align-items:baseline}.inf b{font-weight:600}
+.wr{display:grid;grid-template-columns:minmax(0,1fr) 150px 110px 130px;column-gap:24px;align-items:center;height:44px}
+</style>
+</helmet>
+<div style="width: 1520px; height: 880px; box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; gap: 40px; background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-base)">
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div>
+      <p class="cap"><b>Strip</b>4×2 · 472 × 136, Column the same with more rows</p>
+      <section class="e-pan" style="width: 472px; height: 136px">
+        <div class="e-hd"><h2>Scheduler</h2><span>Next 24 h</span></div>
+        <div class="e-bd">
+          <div style="display: flex; gap: 12px"><span class="mu" style="width: 48px">12:00</span><span>BlueMap Message</span></div>
+          <div style="display: flex; gap: 12px"><span class="mu" style="width: 48px">23:00</span><span>Nightly backup</span></div>
+          <div style="display: flex; gap: 12px"><span class="mu" style="width: 48px">05:00</span><span>Auto Restart</span></div>
+        </div>
+      </section>
+    </div>
+    <div>
+      <p class="cap"><b>Card</b>4×5 · 472 × 350, also Tall</p>
+      <section class="e-pan" style="width: 472px; height: 350px">
+        <div class="e-hd"><h2>Scheduler</h2><span>4 on, 1 off</span></div>
+        <div class="e-bd" style="gap: 4px">
+          <div class="sc">
+            <div class="chain"><span>Cron</span><i></i><span>DH Snapshot</span><i></i><span>Publish DH Snapshot</span><i></i><span>HTTP Request</span></div>
+            <div class="inf"><b>Distant Horizons</b><span class="mu">Sun 04:00</span><span class="mu" style="margin-left: auto">612 MB sent</span></div>
+          </div>
+          <div class="sc">
+            <div class="chain"><span>Time of Day</span><i></i><span>Save All</span><i></i><span>Create Backup</span><i></i><span>Upload to Bucket</span></div>
+            <div class="inf"><b>Nightly backup</b><span class="mu">23:00</span><span class="mu" style="margin-left: auto">101.24 GB</span></div>
+          </div>
+          <div class="sc">
+            <div class="chain"><span>Time of Day</span><i></i><span>RCON Command</span><i></i><span>Delay</span><i></i><span>Restart Server</span></div>
+            <div class="inf"><b>Auto Restart</b><span class="mu">05:00</span><span class="mu" style="margin-left: auto">Down 48 s</span></div>
+          </div>
+          <div class="sc">
+            <div class="chain"><span>Interval</span><i></i><span>RCON Command</span></div>
+            <div class="inf"><b>BlueMap Message</b><span class="mu">12:00</span><span class="mu" style="margin-left: auto">Sent</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div>
+    <p class="cap"><b>Wide</b>8×5 · 950 × 350</p>
+    <section class="e-pan" style="width: 950px; height: 350px">
+      <div class="e-hd"><h2>Scheduler</h2><span>4 on, 1 off</span></div>
+      <div class="e-bd" style="gap: 0">
+        <div class="wr">
+          <div class="chain"><span>Cron</span><i></i><span>DH Snapshot</span><i></i><span>Publish DH Snapshot</span><i></i><span>HTTP Request</span></div>
+          <b style="font-weight: 600">Distant Horizons</b><span class="mu">Sun 04:00</span><span class="mu" style="text-align: right">612 MB sent</span>
+        </div>
+        <div class="wr">
+          <div class="chain"><span>Time of Day</span><i></i><span>Save All</span><i></i><span>Create Backup</span><i></i><span>Upload to Bucket</span></div>
+          <b style="font-weight: 600">Nightly backup</b><span class="mu">23:00</span><span class="mu" style="text-align: right">101.24 GB</span>
+        </div>
+        <div class="wr">
+          <div class="chain"><span>Time of Day</span><i></i><span>RCON Command</span><i></i><span>Delay</span><i></i><span>Restart Server</span></div>
+          <b style="font-weight: 600">Auto Restart</b><span class="mu">05:00</span><span class="mu" style="text-align: right">Down 48 s</span>
+        </div>
+        <div class="wr">
+          <div class="chain"><span>Interval</span><i></i><span>RCON Command</span></div>
+          <b style="font-weight: 600">BlueMap Message</b><span class="mu">12:00</span><span class="mu" style="text-align: right">Sent</span>
+        </div>
+        <div class="wr" style="color: var(--text-muted)">
+          <div class="chain"><span>TPS Below Threshold</span><i></i><span>Notify</span></div>
+          <span>Lag Watch</span><span>Off</span><span></span>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1520,"height":880}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

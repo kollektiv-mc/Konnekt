@@ -1,67 +1,49 @@
+import { useCallback, useState } from 'react'
+import { Button } from './ui/Button'
+import { Dialog, DialogActions } from './ui/Dialog'
 import { useServerConfigStore } from '../stores/useServerConfigStore'
 import { useUiStore } from '../stores/useUiStore'
 
 /**
- * Confirms removing a server from Konnekt.
- *
- * Raised from the server manager, and rendered from App rather than inside it:
- * a fixed overlay nested in another overlay's subtree cannot escape that
- * overlay's stacking context. Above the manager (z-modal) as z-dialog, per
- * lib/layers.ts. Before the manager existed the same call was raised from the
- * sidebar, where an overlay carrying the same z-50 as the maximized-tile
- * overlay lost the tie on document order and opened underneath an open tile;
- * the scale is what replaced that tie.
+ * Confirms removing a server from Konnekt. Rendered from App rather than
+ * inside the page that raised it: an overlay nested in another overlay's
+ * subtree cannot escape that overlay's stacking context.
  */
 export function DisconnectConfirm() {
   const { configs, deleteConfig } = useServerConfigStore()
   const { pendingDisconnect, setPendingDisconnect } = useUiStore()
 
-  if (!pendingDisconnect) return null
+  // Kept through the closing fade, when the id is already null.
+  const [shownId, setShownId] = useState(pendingDisconnect)
+  if (pendingDisconnect && pendingDisconnect !== shownId) setShownId(pendingDisconnect)
+  const close = useCallback(() => setPendingDisconnect(null), [setPendingDisconnect])
 
-  const name = configs.find((c) => c.id === pendingDisconnect)?.name ?? 'this server'
+  const name = configs.find((c) => c.id === shownId)?.name ?? 'this server'
 
   const confirm = async () => {
+    if (!pendingDisconnect) return
     try {
       await deleteConfig(pendingDisconnect)
     } catch {
-      // Leave the dialog open — the server is still connected, and the store's
-      // `error` renders under the sidebar list.
+      // Leave the dialog open: the server is still connected, and the store's
+      // `error` says why.
       return
     }
-    setPendingDisconnect(null)
+    close()
   }
 
   return (
-    <div
-      className="z-dialog fixed inset-0 flex items-center justify-center bg-[rgba(0,0,0,0.6)]"
-      onClick={() => setPendingDisconnect(null)}
-    >
-      <div
-        className="bg-canvas border-border-subtle border-hairline flex w-72 flex-col gap-4 rounded-xl p-5"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex flex-col gap-1">
-          <span className="text-text-primary text-sm font-medium">Disconnect server?</span>
-          <span className="text-text-muted text-xs">
-            <span className="text-text-secondary">{name}</span> will be removed from Konnekt. Your
-            server files and data will not be affected.
-          </span>
-        </div>
-        <div className="flex justify-end gap-2">
-          <button
-            onClick={() => setPendingDisconnect(null)}
-            className="text-text-muted hover:text-text-primary rounded px-3 py-1.5 text-xs transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={confirm}
-            className="border-danger/20 bg-danger/10 text-danger hover:bg-danger/20 border-hairline rounded px-3 py-1.5 text-xs transition-colors"
-          >
-            Disconnect
-          </button>
-        </div>
-      </div>
-    </div>
+    <Dialog open={pendingDisconnect !== null} onClose={close} title="Disconnect server?" size="sm">
+      <p className="text-text-secondary m-0">
+        <span className="text-text-primary">{name}</span> will be removed from Konnekt. Your server
+        files and data stay where they are.
+      </p>
+      <DialogActions>
+        <Button onClick={close}>Cancel</Button>
+        <Button variant="danger" onClick={confirm}>
+          Disconnect
+        </Button>
+      </DialogActions>
+    </Dialog>
   )
 }

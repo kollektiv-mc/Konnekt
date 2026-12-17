@@ -1,55 +1,38 @@
-import { truncateStart } from '../lib/format'
 import { loaderLabel } from '../lib/loaders'
+import { Field, Fields } from './ui/Inspector'
 import type { ServerSummary } from '../types'
-
-const PATH_MAX_CHARS = 34
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <span className="text-text-faint text-3xs shrink-0 tracking-wider uppercase">{label}</span>
-      <span className="text-text-secondary text-2xs truncate font-mono">{children}</span>
-    </div>
-  )
-}
 
 interface Props {
   summary: ServerSummary | null
-  /** Viewport coordinates of the hovered row, from getBoundingClientRect(). */
+  /** Viewport coordinates of the hovered tab, from getBoundingClientRect(). */
   anchor: { top: number; left: number }
 }
 
 /**
- * Hover card for a sidebar server row. Fixed-positioned because the sidebar is
- * only 12rem wide and clips its own overflow — the card has to escape it.
- * z-popover because the navbar stays hoverable while a tile is maximized, so
- * the card has to clear the maximize overlay (lib/layers.ts).
+ * Hover card for a server tab. Fixed-positioned under the tab, and z-popover
+ * because the top bar stays hoverable while a tile is maximized, so the card
+ * has to clear the maximize overlay (lib/layers.ts).
  */
 export function ServerTooltip({ summary, anchor }: Props) {
   if (!summary) return null
 
-  const loader = loaderLabel(summary.loader)
-
   return (
     <div
-      className="border-border-subtle bg-overlay border-hairline z-popover pointer-events-none fixed flex w-60 flex-col gap-1.5 rounded-lg px-3 py-2.5"
-      // eslint-disable-next-line no-restricted-syntax -- anchored to the hovered row's measured viewport position
+      className="bg-overlay shadow-overlay z-popover pointer-events-none fixed w-72 p-3"
+      // eslint-disable-next-line no-restricted-syntax -- anchored to the hovered tab's measured viewport position
       style={{ top: anchor.top, left: anchor.left }}
       role="tooltip"
     >
-      <Row label="Version">{summary.mcVersion || '—'}</Row>
-      <Row label="Type">{loader}</Row>
-      {summary.loaderVersion && <Row label="Build">{summary.loaderVersion}</Row>}
-      <Row label="Path">{truncateStart(summary.workingDir, PATH_MAX_CHARS) || '—'}</Row>
-      <Row label="Launch">{summary.launchFile || '—'}</Row>
-      <div className="border-border-subtle border-t-hairline flex items-center gap-1.5 pt-1.5">
-        <span
-          className={`h-1.5 w-1.5 shrink-0 rounded-full ${summary.running ? 'bg-accent' : 'bg-text-faint'}`}
-        />
-        <span className={`text-2xs ${summary.running ? 'text-accent' : 'text-text-muted'}`}>
-          {summary.running ? 'Running' : 'Stopped'}
-        </span>
-      </div>
+      <Fields>
+        <Field label="Version">{summary.mcVersion || '—'}</Field>
+        <Field label="Type">{loaderLabel(summary.loader)}</Field>
+        {summary.loaderVersion && <Field label="Build">{summary.loaderVersion}</Field>}
+        <Field label="Path">{summary.workingDir || '—'}</Field>
+        <Field label="Launch">{summary.launchFile || '—'}</Field>
+        <Field label="Status">
+          {summary.running ? <span className="text-accent">Running</span> : 'Stopped'}
+        </Field>
+      </Fields>
     </div>
   )
 }

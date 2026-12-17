@@ -39,9 +39,11 @@ import sys
 
 # Each type, and what the notes do with it. `bug` is accepted beside `fix`
 # because the label is `type:bug` and whoever has just applied it will reach
-# for the same word.
+# for the same word. `feat` is accepted beside `feature` because it is the
+# Conventional Commits word and agents write it by habit.
 TYPES = {
     "feature": "feature",
+    "feat": "feature",
     "fix": "fix",
     "bug": "fix",
     "chore": "chore",

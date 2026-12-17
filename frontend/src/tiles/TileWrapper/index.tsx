@@ -1,174 +1,206 @@
-import { useState, type ReactNode } from 'react'
-import type { LucideIcon } from '../../lib/icons'
-import { IconButton } from '../../components/ui/IconButton'
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal, flushSync } from 'react-dom'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
-import { Maximize2, Minimize2, X } from '../../lib/icons'
+import { Button } from '../../components/ui/Button'
+import { ContextMenu } from '../../components/ui/ContextMenu'
+import { FadeText } from '../../components/ui/FadeText'
 import { Icon } from '../../components/ui/Icon'
-import { TileContextMenu } from './LayoutMenu'
-import type { TileLayout } from '../../types'
+import { IconButton } from '../../components/ui/IconButton'
+import { GripVertical, X } from '../../lib/icons'
+import { tileShape, type TileShape } from '../../lib/tileShape'
+import { TileShapeContext } from './useTileShape'
 
-interface TileWrapperProps {
-  id: string
-  label: string
-  icon: LucideIcon
-  onRemove: (id: string) => void
-  children: ReactNode
-  maximizable?: boolean
-  maximized?: boolean
-  flash?: boolean
-  onToggleMaximize?: (id: string) => void
-  /**
-   * The in-tile layout the compact face is on, for a tile that honours one
-   * (`TileDefinition.layouts`). With both this and `onSetLayout` set, the
-   * header's right-click menu carries a Layout entry.
-   */
-  layout?: TileLayout
-  onSetLayout?: (id: string, layout: TileLayout) => void
+const MetaSlot = createContext<HTMLElement | null>(null)
+
+/**
+ * The one line a tile's face puts at the right of its header: "5 of 20",
+ * "Running, 3 h 12 min", "Next 24 h". Rendered by the face, shown in the
+ * header, so the header needs to know nothing about any tile.
+ */
+export function TileMeta({ children }: { children: ReactNode }) {
+  const slot = useContext(MetaSlot)
+  return slot ? createPortal(<FadeText>{children}</FadeText>, slot) : null
 }
 
-export function TileWrapper({
+interface TilePanelProps {
+  id: string
+  label: string
+  children: ReactNode
+  /** Layout editing: the grip, the remove button and the resize mark show. */
+  editing: boolean
+  /** Adding a server: the tile is its block alone, with no title and no face. */
+  blank: boolean
+  /** An open page is over the dashboard: the tile goes blank and back without a fade. */
+  covered: boolean
+  /** The tile is being carried to another place: it is opaque and casts the overlay shadow. */
+  lifted: boolean
+  onOpen: (id: string) => void
+  onRemove: (id: string) => void
+  onEditLayout: () => void
+  onMoveStart: (id: string, e: React.MouseEvent) => void
+  onResizeStart: (id: string, e: React.MouseEvent) => void
+}
+
+/**
+ * A tile on the dashboard: a square, borderless panel with a 36px header and
+ * the tile's face under it (docs/design/app/Main.dc.html). Clicking the header
+ * opens the tile full size. While the layout is being edited the header is a
+ * drag handle instead, and the panel gains a hairline frame, a remove button
+ * and a resize mark (Layout-Edit.dc.html).
+ *
+ * The panel is two layers: its block, which is the colour and the frame, and
+ * its face over that, which is everything else. `hooks/useGridMotion` sizes
+ * the block and uncovers the face when the tile changes size, so the face is
+ * laid out once and never stretched.
+ */
+export function TilePanel({
   id,
   label,
-  icon,
-  onRemove,
   children,
-  maximizable,
-  maximized,
-  flash,
-  onToggleMaximize,
-  layout,
-  onSetLayout,
-}: TileWrapperProps) {
-  // Bumped by the fallback's Retry. The boundary is keyed on it, so a bump
-  // unmounts the failed subtree and mounts the tile again from scratch —
-  // fresh state, fresh effects — rather than asking the same instance to try
-  // once more with whatever it had when it threw.
+  editing: editRequested,
+  blank,
+  covered,
+  lifted,
+  onOpen,
+  onRemove,
+  onEditLayout,
+  onMoveStart,
+  onResizeStart,
+}: TilePanelProps) {
+  const editing = editRequested && !blank
+  // Faded rather than unmounted, so the faces keep their data and come back
+  // as they were when the dialog closes. Under a page there is no fade: the
+  // page fading out over tiles that fade too would show them half way.
+  const fade = `${covered ? '' : 'duration-fast transition-opacity'} ${
+    blank ? 'opacity-0' : 'opacity-100'
+  }`
   const [attempt, setAttempt] = useState(0)
-  // The header's context menu, on the canvas copy only: the maximized copy
-  // has no Remove and ignores the layout, so it would offer nothing. Where
-  // the right-click landed, in viewport coordinates; null while closed.
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
-  const hasMenu = !maximized
-  const hasLayouts = layout !== undefined && onSetLayout !== undefined
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  // The face is picked by the tile's own size, measured before the first
+  // paint so no face is drawn and then swapped.
+  const panel = useRef<HTMLDivElement>(null)
+  const [shape, setShape] = useState<TileShape | null>(null)
+  useLayoutEffect(() => {
+    const el = panel.current
+    if (!el) return
+    const measure = () => setShape(tileShape(el.clientWidth, el.clientHeight))
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    // Flushed, so a tile resized by a layout switch draws its new face in the
+    // same frame rather than the old face once at the new size.
+    const observer = new ResizeObserver(() => flushSync(measure))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   return (
-    <div className={`relative h-full ${maximized ? '' : 'tile-outer'}`}>
-      {flash && <div className="tile-flash-ring" />}
+    <div className="relative h-full min-h-0 min-w-0">
       <div
-        className="tile-wrapper border-border-subtle bg-canvas border-hairline duration-fast flex h-full flex-col overflow-hidden rounded-[10px] bg-[linear-gradient(var(--bg-surface),var(--bg-surface))] transition-colors"
-        onMouseEnter={
-          maximized
-            ? undefined
-            : (e) => {
-                ;(e.currentTarget as HTMLDivElement).style.borderColor = 'var(--border-hover)'
-              }
-        }
-        onMouseLeave={
-          maximized
-            ? undefined
-            : (e) => {
-                ;(e.currentTarget as HTMLDivElement).style.borderColor = 'var(--border-subtle)'
-              }
-        }
+        data-tile-block
+        className={`duration-panel absolute top-0 left-0 size-full transition-shadow ${
+          lifted
+            ? 'bg-surface-solid ring-hairline-raised'
+            : `bg-surface in-data-gliding:bg-surface-solid ${editing ? 'ring-hairline' : ''}`
+        }`}
+      />
+      <div
+        ref={panel}
+        data-tile-face
+        inert={blank}
+        className="relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden"
       >
         <div
-          className={`drag-handle border-border-subtle border-b-hairline flex shrink-0 items-center justify-between px-3 py-2 select-none ${
-            maximized ? 'cursor-default' : 'cursor-grab'
+          className={`flex h-9 shrink-0 items-center gap-2 px-3 select-none ${fade} ${
+            editing ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
           }`}
-          onDoubleClick={maximizable ? () => onToggleMaximize?.(id) : undefined}
-          onContextMenu={
-            hasMenu
-              ? (e) => {
-                  e.preventDefault()
-                  setMenuAt({ x: e.clientX, y: e.clientY })
-                }
-              : undefined
-          }
+          onClick={editing ? undefined : () => onOpen(id)}
+          onMouseDown={editing ? (e) => onMoveStart(id, e) : undefined}
+          onContextMenu={(e) => {
+            e.preventDefault()
+            setMenuAt({ x: e.clientX, y: e.clientY })
+          }}
         >
-          <div className="flex items-center gap-2">
-            <Icon icon={icon} size="sm" className="text-text-muted" />
-            <span className="text-text-secondary font-title text-xs font-medium">{label}</span>
-          </div>
-          <div className="flex items-center gap-1">
-            {/* stopPropagation: these sit on the drag handle, so without it a
-                press on one starts dragging the tile. */}
-            {maximizable && (
-              <IconButton
-                onClick={() => onToggleMaximize?.(id)}
-                onMouseDown={(e) => e.stopPropagation()}
-                label={maximized ? 'Restore tile' : 'Maximize tile'}
+          {editing && <Icon icon={GripVertical} size="sm" className="text-text-muted" />}
+          <h2 className="m-0 shrink-0 text-base font-semibold">
+            {editing ? (
+              label
+            ) : (
+              // The header's click is the pointer's; this is the keyboard's.
+              <button
+                type="button"
+                className="cursor-pointer bg-transparent p-0 font-semibold text-inherit"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onOpen(id)
+                }}
               >
-                {maximized ? <Icon icon={Minimize2} /> : <Icon icon={Maximize2} />}
-              </IconButton>
+                {label}
+              </button>
             )}
-            {!maximized && (
-              <IconButton
-                onClick={() => onRemove(id)}
-                onMouseDown={(e) => e.stopPropagation()}
-                label="Remove tile"
-              >
-                <Icon icon={X} />
-              </IconButton>
-            )}
-          </div>
+          </h2>
+          <span ref={setSlot} className="text-text-muted ml-auto min-w-0" />
+          {editing && (
+            <IconButton
+              className="-mr-1.5"
+              onClick={() => onRemove(id)}
+              onMouseDown={(e) => e.stopPropagation()}
+              label={`Remove ${label}`}
+            >
+              <Icon icon={X} size="sm" />
+            </IconButton>
+          )}
         </div>
-        {/* A sibling of the header, not a child: the menu is a portal, and
-            React bubbles a portal's events to its React parent, so inside
-            the header its backdrop's right-click reopened it (its own
-            handler stops that too; this keeps the tree honest). Eager rather
-            than lazy: a chunk fetched on the first right-click was a visible
-            pause before anything appeared, for about a kilobyte. */}
-        {hasMenu && menuAt && (
-          <TileContextMenu
-            at={menuAt}
-            layout={hasLayouts ? layout : undefined}
-            onChoose={hasLayouts ? (next) => onSetLayout(id, next) : undefined}
-            onMaximize={maximizable ? () => onToggleMaximize?.(id) : undefined}
-            onRemove={() => onRemove(id)}
-            onClose={() => setMenuAt(null)}
-          />
-        )}
-        {/* The boundary sits inside the frame and around the content only.
-            Every tile renders through this slot — the canvas copy and the
-            maximized copy alike (Dashboard.tsx) — so this one boundary is what
-            keeps a tile that throws, or a lazy chunk that fails to load, from
-            reaching the app-level boundary in main.tsx and replacing the whole
-            dashboard with "render error". The header stays live above it, so
-            Remove and Maximize/Restore still work on a failed tile; the
-            fallback adds Retry. */}
-        <div className="tile-body min-h-0 flex-1 overflow-hidden">
+        <div
+          className={`flex min-h-0 flex-1 flex-col gap-2 overflow-hidden px-3 pt-1 pb-3 ${fade}`}
+        >
           <ErrorBoundary
             key={attempt}
             fallback={(error) => (
               <TileFallback error={error} onRetry={() => setAttempt((n) => n + 1)} />
             )}
           >
-            {children}
+            <MetaSlot.Provider value={slot}>
+              {shape && (
+                <TileShapeContext.Provider value={shape}>{children}</TileShapeContext.Provider>
+              )}
+            </MetaSlot.Provider>
           </ErrorBoundary>
         </div>
+        {editing && (
+          <div
+            role="separator"
+            aria-label={`Resize ${label}`}
+            onMouseDown={(e) => onResizeStart(id, e)}
+            className="absolute right-0 bottom-0 flex size-5 cursor-se-resize items-end justify-end p-[5px]"
+          >
+            <span className="border-text-muted size-[9px] border-r-2 border-b-2" />
+          </div>
+        )}
+        {menuAt && (
+          <ContextMenu
+            at={menuAt}
+            label={label}
+            onClose={() => setMenuAt(null)}
+            items={[
+              { id: 'open', label: 'Open', onSelect: () => onOpen(id) },
+              ...(editing ? [] : [{ id: 'edit', label: 'Edit layout', onSelect: onEditLayout }]),
+              { id: 'remove', label: 'Remove', onSelect: () => onRemove(id) },
+            ]}
+          />
+        )}
       </div>
     </div>
   )
 }
 
-/**
- * What a tile shows in place of content that threw. The header above it still
- * names the tile, so this says what happened and what can be done about it,
- * in the same lowercase mono register as the app's other unavailable states
- * ("unavailable" in an Overview section, "render error" at app level).
- */
-function TileFallback({ error, onRetry }: { error: Error; onRetry: () => void }) {
+/** What a tile shows in place of its face or page when rendering it threw. */
+export function TileFallback({ error, onRetry }: { error: Error; onRetry: () => void }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center font-mono text-xs">
-      <div className="text-danger">tile failed to render</div>
-      <div className="text-text-faint max-w-full break-all">{error.message}</div>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="border-border-subtle text-text-faint hover:text-text-secondary border-hairline rounded px-3 py-1 transition-colors"
-      >
-        Retry
-      </button>
+    <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
+      <div className="text-danger">This tile could not be shown</div>
+      <div className="text-text-muted max-w-full font-mono text-xs break-all">{error.message}</div>
+      <Button onClick={onRetry}>Retry</Button>
     </div>
   )
 }

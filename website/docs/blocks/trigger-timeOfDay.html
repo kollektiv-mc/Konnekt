@@ -252,7 +252,12 @@
                     </ol>
                     <ul class="doc-points">
                       <li>It fires at most once per calendar day.</li>
-                      <li>A value wired into <b>Time</b> is not read.</li>
+                      <li>
+                        A value wired into <b>Time</b> replaces its field and is read each time the
+                        block is checked.<br />
+                        Only a data block such as <b>Constant</b>, <b>Math</b>,
+                        <b>Random Number</b> or <b>Read Attribute</b> can feed it.
+                      </li>
                       <li>The run acts on the server the graph belongs to.</li>
                     </ul>
                     <div class="doc-note" data-tone="warn">

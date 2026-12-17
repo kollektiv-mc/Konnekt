@@ -6,8 +6,7 @@ import { useInstallStore } from '../../stores/useInstallStore'
 import { useLoaderStore } from '../../stores/useLoaderStore'
 import { useServerConfigStore } from '../../stores/useServerConfigStore'
 import { useUiStore } from '../../stores/useUiStore'
-import { ServerManager } from './index'
-import { NEW_SERVER } from './ServerList'
+import { NEW_SERVER, ServerManager } from './index'
 import type { ServerConfig } from '../../types'
 import { isRemoteBrowser } from '../../lib/ipc'
 
@@ -69,13 +68,21 @@ describe('ServerManager', () => {
 
   it('renders nothing when closed', () => {
     renderManager({ open: false })
-    expect(screen.queryByText('Servers')).toBeNull()
+    expect(screen.queryByRole('dialog', { hidden: true })).toBeNull()
   })
 
-  it('lists every configured server', () => {
-    renderManager()
-    expect(screen.getByRole('button', { name: /alpha/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /beta/ })).toBeTruthy()
+  // The two states used to be set by two effects in one commit, and the later
+  // one put the active server's form where the empty one belonged.
+  it('opens the empty form for a new server, not the active one', async () => {
+    renderManager({ selection: NEW_SERVER })
+    expect(screen.getByRole('dialog', { name: 'Add server', hidden: true })).toBeTruthy()
+    expect(screen.getByPlaceholderText('My server')).toHaveProperty('value', '')
+    expect(screen.queryByDisplayValue('/srv/alpha')).toBeNull()
+  })
+
+  it('titles an existing server with its name', () => {
+    renderManager({ selection: 'beta' })
+    expect(screen.getByRole('dialog', { name: 'beta', hidden: true })).toBeTruthy()
   })
 
   // The build, and where it was read from, is the whole point of the panel:
@@ -95,40 +102,13 @@ describe('ServerManager', () => {
     expect(screen.getByText(/install not readable/)).toBeTruthy()
   })
 
-  it('switching servers in the list re-seeds the editor', async () => {
+  it('choosing another server re-seeds the editor', async () => {
     renderManager()
     await waitFor(() => expect(screen.getByDisplayValue('/srv/alpha')).toBeTruthy())
 
-    fireEvent.click(screen.getByRole('button', { name: /beta/ }))
+    act(() => useUiStore.setState({ serverManagerSelection: 'beta' }))
 
     await waitFor(() => expect(screen.getByDisplayValue('/srv/beta')).toBeTruthy())
-  })
-
-  describe('Make active', () => {
-    beforeEach(() => {
-      vi.mocked(App.SetActiveServerID).mockResolvedValue(undefined)
-      useUiStore.setState({ closeGuard: null })
-    })
-
-    it('switches and stays open when nothing is guarding', async () => {
-      renderManager({ selection: 'beta' })
-      fireEvent.click(await screen.findByRole('button', { name: 'Make active' }))
-
-      expect(App.SetActiveServerID).toHaveBeenCalledWith('beta')
-      expect(useUiStore.getState().serverManagerOpen).toBe(true)
-    })
-
-    // The maximized tile asks its question in a dialog that sits below this
-    // modal (lib/layers.ts), so a held switch has to close the manager or the
-    // question would be asked where nobody can see it (#450).
-    it('closes the manager when the maximized tile holds the switch', async () => {
-      useUiStore.setState({ closeGuard: () => true })
-      renderManager({ selection: 'beta' })
-      fireEvent.click(await screen.findByRole('button', { name: 'Make active' }))
-
-      expect(App.SetActiveServerID).not.toHaveBeenCalled()
-      expect(useUiStore.getState().serverManagerOpen).toBe(false)
-    })
   })
 
   it('saves an edit through the store', async () => {
@@ -259,18 +239,15 @@ describe('ServerManager', () => {
     expect(App.DeleteServerConfig).not.toHaveBeenCalled()
   })
 
-  // Confirming leaves `selected` pointing at a config that is gone, and the
-  // add-server form is what the panel renders for a selection it cannot
-  // resolve — so without the fallback a removal silently becomes "add a
-  // server", with the removed name still in the header until it repaints.
-  it('falls back to the active server when the selected one is disconnected', async () => {
+  // Confirming removes the config the panel is about. The top bar reads the
+  // same flag and would keep a tab selected that is gone.
+  it('closes when the server it shows is disconnected', async () => {
     renderManager({ selection: 'beta' })
     await waitFor(() => expect(screen.getByDisplayValue('/srv/beta')).toBeTruthy())
 
-    useServerConfigStore.setState({ configs: [cfg('alpha')] })
+    act(() => useServerConfigStore.setState({ configs: [cfg('alpha')] }))
 
-    await waitFor(() => expect(screen.getByDisplayValue('/srv/alpha')).toBeTruthy())
-    expect(screen.queryByText('Add a server')).toBeNull()
+    await waitFor(() => expect(useUiStore.getState().serverManagerOpen).toBe(false))
   })
 })
 
@@ -299,7 +276,7 @@ describe('ServerManager install summary', () => {
     renderManager({ selection: 'alpha' })
     await waitFor(() => expect(pending.has('alpha')).toBe(true))
 
-    fireEvent.click(screen.getByRole('button', { name: /beta/ }))
+    act(() => useUiStore.setState({ serverManagerSelection: 'beta' }))
     await waitFor(() => expect(pending.has('beta')).toBe(true))
 
     await act(async () => {
@@ -322,7 +299,7 @@ describe('ServerManager install summary', () => {
     await waitFor(() => expect(screen.getByText(/21\.1\.72/)).toBeTruthy())
 
     vi.mocked(App.GetServerSummary).mockImplementation(() => new Promise<Summary>(() => {}))
-    fireEvent.click(screen.getByRole('button', { name: /beta/ }))
+    act(() => useUiStore.setState({ serverManagerSelection: 'beta' }))
 
     await waitFor(() => expect(screen.getByText('Reading install…')).toBeTruthy())
     expect(screen.queryByText(/21\.1\.72/)).toBeNull()
@@ -342,14 +319,14 @@ describe('ServerManager Browse buttons', () => {
   it('offers both on the desktop', async () => {
     renderManager()
     await screen.findByDisplayValue('/srv/alpha')
-    expect(screen.getAllByLabelText('Browse')).toHaveLength(2)
+    expect(screen.getAllByLabelText(/^Browse/)).toHaveLength(2)
   })
 
   it('leaves the path inputs and drops both in a remote browser', async () => {
     vi.mocked(isRemoteBrowser).mockReturnValue(true)
     renderManager()
     await screen.findByDisplayValue('/srv/alpha')
-    expect(screen.queryAllByLabelText('Browse')).toHaveLength(0)
+    expect(screen.queryAllByLabelText(/^Browse/)).toHaveLength(0)
     expect(screen.getByPlaceholderText('Install folder')).toBeTruthy()
   })
 })

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown } from '../../lib/icons'
 import { Icon } from './Icon'
 import { Popover } from './Popover'
+import { FIELD_CLASS } from './TextInput'
 import { usePopover } from '../../hooks/usePopover'
 import { filterOptions, typeaheadIndex, type ComboboxOption } from '../../lib/combobox'
 
@@ -202,12 +203,7 @@ export function Combobox({
     else onChange(options[hit].value)
   }
 
-  // A border that answers hover and focus, which the control carried a
-  // transition-colors for without ever having a state to transition (#163).
-  // The config panel's FIELD_CLASS wears the same pair, so a preset field and a
-  // plain one stay the same control.
-  const controlClass =
-    'bg-surface border-border-subtle text-text-primary hover:border-border-hover focus:border-border-hover border-hairline w-full rounded px-2 py-1 text-left font-mono text-xs transition-colors outline-none'
+  const controlClass = `${FIELD_CLASS} w-full text-left`
 
   return (
     <div className="relative" onKeyDown={onKeyDown}>
@@ -275,17 +271,17 @@ export function Combobox({
           onClick={() => (open ? closeList() : openAt())}
           className={`${controlClass} flex cursor-pointer items-center justify-between gap-1`}
         >
-          <span className={selectedLabel ? '' : 'text-text-faint'}>
+          <span className={selectedLabel ? '' : 'text-text-muted'}>
             {selectedLabel || placeholder || '—'}
           </span>
-          <Icon icon={ChevronDown} size="xs" className="text-text-faint" />
+          <Icon icon={ChevronDown} size="xs" className="text-text-muted" />
         </button>
       )}
 
       <Popover open={open} onClose={closeList} align="left" width="100%" maxHeight={180}>
         <div ref={listRef} id={listId} role="listbox" aria-label={ariaLabel}>
           {visible.length === 0 ? (
-            <div className="text-text-faint px-2 py-1.5 font-mono text-xs">No matches</div>
+            <div className="text-text-muted px-3 py-2 text-base">No matches</div>
           ) : (
             visible.map((opt, i) => {
               const active = i === activeIndex
@@ -299,9 +295,9 @@ export function Combobox({
                   data-active={active}
                   onMouseEnter={() => setActiveIndex(i)}
                   onClick={() => commit(opt)}
-                  className={`flex w-full cursor-pointer items-center gap-2 px-2 py-1.5 text-left font-mono text-xs transition-colors ${
+                  className={`flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-base transition-colors ${
                     active ? 'bg-hover' : 'bg-transparent'
-                  } ${selected ? 'text-accent' : 'text-text-primary'}`}
+                  } text-text-primary`}
                 >
                   <Icon
                     icon={Check}

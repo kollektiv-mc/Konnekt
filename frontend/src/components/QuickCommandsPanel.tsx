@@ -1,214 +1,176 @@
-import { useCallback, useEffect, useState } from 'react'
-import { SendCommand } from '../../wailsjs/go/main/App'
-import { hasWailsBridge } from '../lib/ipc'
-import { Icon } from './ui/Icon'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { FadeText } from './ui/FadeText'
+import { FillList } from './ui/FillList'
 import { Tooltip } from './ui/Tooltip'
-import { Link2, TriangleAlert } from '../lib/icons'
-import { COMMAND_GRID, columnsFor } from '../lib/gridColumns'
-import { useElementSize } from '../hooks/useElementSize'
-import { useCommandsStore, type CommandButton } from '../stores/useCommandsStore'
-import { KickBanDialog, LifecycleConfirmDialog } from './commands/CommandDialogs'
-import { useLifecycle } from './commands/useLifecycle'
+import { TileMeta } from '../tiles/TileWrapper'
+import { useTileShape } from '../tiles/TileWrapper/useTileShape'
+import type { CommandButton } from '../stores/useCommandsStore'
+import { RunnerDialogs, RunnerStatus } from './commands/CommandDialogs'
+import { useCommandRunner } from './commands/useCommandRunner'
 
 interface QuickCommandsPanelProps {
   serverId: string
-  /**
-   * A fixed column count, for a host that knows its shape: the console's rail
-   * is a narrow strip and wants one. Left out, the grid chooses from the count
-   * of buttons and its own measured size (lib/gridColumns.ts).
-   */
-  columns?: number
 }
 
-/**
- * Tailwind has to see each class it emits, so the count maps to a literal
- * rather than being spliced into one. Six is `COMMAND_GRID.maxColumns`.
- */
-const COLUMN_CLASS: Record<number, string> = {
-  1: 'grid-cols-1',
-  2: 'grid-cols-2',
-  3: 'grid-cols-3',
-  4: 'grid-cols-4',
-  5: 'grid-cols-5',
-  6: 'grid-cols-6',
-}
+const ROW_HEIGHT = 32
+const CHIP_HEIGHT = 30
+const CHIP_GAP = 4
+
+/** The name column of a row, by shape: the Column face has no command beside it. */
+const ROW_COLUMNS = {
+  column: 'grid-cols-1',
+  card: 'grid-cols-[112px_minmax(0,1fr)]',
+  wide: 'grid-cols-[128px_minmax(0,1fr)]',
+} as const
 
 /**
- * The compact command grid: press a button, the command goes to the server.
+ * The face of the Commands tile (docs/design/app/tile-sizes/Commands.dc.html):
+ * press a command and it goes to the server. Adding, editing and reordering
+ * are the page's job.
  *
- * Shared rather than living under `tiles/quick-commands/` because the console
- * tile embeds it as its right-hand rail. The maximized half of the tile is a
- * separate, lazily-loaded component (`tiles/quick-commands/library/`); this one
- * stays deliberately small, since it renders inside a grid cell.
+ * Column and Card list the commands, the command text starting in one aligned
+ * column after the name. Wide splits the list into two columns that start and
+ * end on the same lines. Strip has no room for rows and wraps the names as
+ * chips.
  *
- * It fires, and that is all. Adding, removing and reordering commands live in
- * the library: a grid cell has no room to do any of it well, and the input,
- * presets menu and edit mode that used to sit here cost the grid a row of
- * buttons for actions taken once. What is left is the grid.
- *
- * The grid fills the tile, and shapes itself to it. Columns come from the
- * count of buttons and the measured box (lib/gridColumns.ts): one command is
- * one cell the size of the tile, two stack, three go two by two, and a wider
- * tile spreads into more columns. Rows share the height, so the default size
- * is filled, and scroll once there are more rows than fit at the minimum. A
- * button then sizes its text to its row and, given the room, shows the
- * command under the label; that half is CSS in `style.css` (`.cmd-button`),
- * because only the row knows its height.
- *
- * The button list itself lives in `useCommandsStore`, not here. Once the tile
- * became maximizable, Dashboard began rendering the maximized copy *in addition
- * to* the grid copy, so component-local state would have diverged between two
- * simultaneous mounts of this same component.
+ * The button list lives in `useCommandsStore`, not here: the page and the face
+ * are mounted at the same time and would otherwise hold two lists.
  */
-export function QuickCommandsPanel({ serverId, columns }: QuickCommandsPanelProps) {
-  const items = useCommandsStore((s) => s.items)
-  const hydrate = useCommandsStore((s) => s.hydrate)
-  const [measure, box] = useElementSize()
+export function QuickCommandsPanel({ serverId }: QuickCommandsPanelProps) {
+  const runner = useCommandRunner(serverId)
+  const { items, run, locked } = runner
+  const shape = useTileShape()
 
-  const [modal, setModal] = useState<'kick' | 'ban' | null>(null)
-
-  const lifecycle = useLifecycle(serverId)
-
-  useEffect(() => {
-    // Idempotent in the store, which is what lets this run from every mount —
-    // both copies of the tile plus the console's rail — without racing.
-    void hydrate()
-  }, [hydrate])
-
-  const send = useCallback(
-    (cmd: string) => {
-      // A write, so `hasWailsBridge()` rather than the `.catch()` alone (see
-      // lib/ipc.ts): with no bridge the binding throws inside the click
-      // handler before a promise exists (#185).
-      if (hasWailsBridge()) SendCommand(serverId, cmd).catch(console.error)
-    },
-    [serverId],
-  )
-
-  const run = useCallback(
-    (item: CommandButton) => {
-      if (item.kind === 'special') {
-        setModal(item.value as 'kick' | 'ban')
-      } else if (item.kind === 'lifecycle') {
-        lifecycle.request(item.value)
-      } else {
-        send(item.value)
-      }
-    },
-    [lifecycle, send],
-  )
-
-  // Before the first measurement (and under jsdom, forever) the count alone
-  // decides, which is the same rule with a square box: a serviceable first
-  // paint that the measured one replaces on the next frame.
-  const cols =
-    columns ??
-    (box
-      ? columnsFor(items.length, box, COMMAND_GRID)
-      : columnsFor(items.length, { width: 360, height: 360 }, COMMAND_GRID))
-  const grid = `grid h-full auto-rows-[minmax(2.25rem,1fr)] gap-1.5 ${
-    COLUMN_CLASS[Math.min(cols, COMMAND_GRID.maxColumns)] ?? 'grid-cols-1'
-  }`
+  let list: ReactNode
+  if (items.length === 0) {
+    list = <div className="text-text-muted">No commands</div>
+  } else if (shape === 'strip') {
+    list = <ChipList items={items} onRun={run} isLocked={locked} />
+  } else if (shape === 'wide') {
+    list = <TwoColumns items={items} onRun={run} isLocked={locked} />
+  } else {
+    list = (
+      <RowList
+        items={items}
+        columns={ROW_COLUMNS[shape === 'column' ? 'column' : 'card']}
+        {...{ onRun: run, isLocked: locked }}
+      />
+    )
+  }
 
   return (
-    <div className="flex h-full flex-col gap-2 p-3">
-      <div ref={measure} className="min-h-0 flex-1 overflow-y-auto">
-        {items.length === 0 ? (
-          <div className="text-text-faint flex h-full items-center justify-center text-xs">
-            No commands yet. Maximize the tile to add some.
-          </div>
-        ) : (
-          <div className={grid}>
-            {items.map((item) => (
-              <Tooltip key={item.id} text={item.kind === 'cmd' ? item.value : undefined}>
-                <button
-                  onClick={() => run(item)}
-                  disabled={
-                    item.kind === 'lifecycle' &&
-                    item.value !== 'force-stop' &&
-                    lifecycle.busy !== null
-                  }
-                  className="cmd-button border-border-subtle text-text-secondary hover:border-border-hover hover:bg-hover hover:text-text-primary flex min-w-0 flex-col justify-center gap-0.5 rounded border text-left transition-all disabled:opacity-40"
-                >
-                  <span className="flex items-center gap-1.5">
-                    <span className="cmd-button__label min-w-0 flex-1 truncate">{item.label}</span>
-                    {item.link && <LinkGlyph status={item.link.status} />}
-                  </span>
-                  {/* Only a plain command has text worth a second line: a
-                    lifecycle or dialog button's value is an internal token.
-                    Hidden from the accessible name, which stays the label; the
-                    command is the button's tooltip. */}
-                  {item.kind === 'cmd' && (
-                    <span
-                      aria-hidden
-                      className="cmd-button__value text-text-faint text-2xs truncate font-mono"
-                    >
-                      {item.value}
-                    </span>
-                  )}
-                </button>
-              </Tooltip>
-            ))}
-          </div>
-        )}
-      </div>
+    <>
+      <TileMeta>{items.length}</TileMeta>
+      {list}
+      <RunnerStatus runner={runner} />
+      <RunnerDialogs runner={runner} />
+    </>
+  )
+}
 
-      {(lifecycle.busy === 'stop' || lifecycle.busy === 'restart') && (
-        <div className="flex shrink-0 items-center justify-between gap-2 text-xs">
-          <span className="text-text-muted">
-            {lifecycle.busy === 'stop' ? 'Stopping…' : 'Restarting…'}
-          </span>
-          <button
-            onClick={() => lifecycle.setConfirmAction('force-stop')}
-            className="border-hairline text-danger border-danger/30 bg-danger/15 hover:bg-danger/25 rounded px-2 py-1 text-xs transition-colors"
-          >
-            Force stop
-          </button>
+interface ListProps {
+  items: readonly CommandButton[]
+  onRun: (item: CommandButton) => void
+  isLocked: (item: CommandButton) => boolean
+}
+
+function RowList({ items, columns, onRun, isLocked }: ListProps & { columns: string }) {
+  return (
+    <FillList items={items} rowHeight={ROW_HEIGHT} keyOf={(item) => item.id}>
+      {(item) => <Row item={item} columns={columns} onRun={onRun} isLocked={isLocked} />}
+    </FillList>
+  )
+}
+
+/**
+ * Wide: the first column takes as many rows as the tile has, the second the
+ * rest. Each is a `FillList`, so the second reads "N more" when it overflows.
+ */
+function TwoColumns({ items, onRun, isLocked }: ListProps) {
+  const [box, rows] = useRowsFit(ROW_HEIGHT, 0)
+  const first = items.slice(0, rows)
+  const second = items.slice(rows)
+  return (
+    <div ref={box} className="flex min-h-0 flex-1 gap-10">
+      {[first, second].map((half, i) => (
+        <div key={i} className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <FillList items={half} rowHeight={ROW_HEIGHT} keyOf={(item) => item.id}>
+            {(item) => (
+              <Row item={item} columns={ROW_COLUMNS.wide} onRun={onRun} isLocked={isLocked} />
+            )}
+          </FillList>
         </div>
-      )}
-      {lifecycle.error && (
-        <div role="alert" className="text-danger shrink-0 text-xs">
-          Action failed: {lifecycle.error}
-        </div>
-      )}
-
-      <LifecycleConfirmDialog
-        action={lifecycle.confirmAction}
-        busy={lifecycle.busy !== null}
-        onCancel={() => lifecycle.setConfirmAction(null)}
-        onConfirm={lifecycle.runConfirmed}
-      />
-
-      <KickBanDialog
-        type={modal}
-        onCancel={() => setModal(null)}
-        onSubmit={(cmd) => {
-          send(cmd)
-          setModal(null)
-        }}
-      />
+      ))}
     </div>
   )
 }
 
-/**
- * Where a button came from, at the grid's own scale: a link for a command that
- * follows Kommands, tinted when it has changed and not yet been acknowledged,
- * and a warning when its original is gone. The library says the same things in
- * words; a button in a grid cell has room for one glyph.
- */
-function LinkGlyph({ status }: { status: string }) {
-  if (status === 'broken') {
-    return (
-      <Icon icon={TriangleAlert} size="xs" className="text-warning" label="Unlinked in Kommands" />
-    )
-  }
-  return (
-    <Icon
-      icon={Link2}
-      size="xs"
-      className={status === 'changed' ? 'text-accent' : 'text-text-faint'}
-      label={status === 'changed' ? 'Updated in Kommands' : 'From Kommands'}
-    />
+function Row({
+  item,
+  columns,
+  onRun,
+  isLocked,
+}: { item: CommandButton; columns: string } & Pick<ListProps, 'onRun' | 'isLocked'>) {
+  const command = item.kind === 'cmd' ? item.value : null
+  const button = (
+    <button
+      type="button"
+      onClick={() => onRun(item)}
+      disabled={isLocked(item)}
+      className={`duration-fast enabled:hover:bg-hover -mx-2 grid h-full min-w-0 flex-1 cursor-pointer items-center gap-x-4 px-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${columns}`}
+    >
+      <FadeText>{item.label}</FadeText>
+      {command !== null && columns !== ROW_COLUMNS.column && (
+        <FadeText className="text-text-muted text-1xs font-mono">{command}</FadeText>
+      )}
+    </button>
   )
+  // Without the command beside it, the command is the hint.
+  return columns === ROW_COLUMNS.column ? <Tooltip text={command}>{button}</Tooltip> : button
+}
+
+/** Strip: the names wrapped as chips, as many whole lines as fit. */
+function ChipList({ items, onRun, isLocked }: ListProps) {
+  const [box, rows] = useRowsFit(CHIP_HEIGHT, CHIP_GAP)
+  return (
+    <div ref={box} className="min-h-0 flex-1">
+      <div
+        className="-ml-2 flex flex-wrap content-start gap-1 overflow-hidden"
+        // eslint-disable-next-line no-restricted-syntax -- whole chip lines only, from the measured room
+        style={{ height: rows * (CHIP_HEIGHT + CHIP_GAP) - CHIP_GAP }}
+      >
+        {items.map((item) => (
+          <Tooltip key={item.id} text={item.kind === 'cmd' ? item.value : null}>
+            <button
+              type="button"
+              onClick={() => onRun(item)}
+              disabled={isLocked(item)}
+              className="duration-fast enabled:hover:bg-hover h-[30px] cursor-pointer px-2 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {item.label}
+            </button>
+          </Tooltip>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** How many rows of `rowHeight` fit in the element the returned ref is put on. */
+function useRowsFit(rowHeight: number, gap: number) {
+  const box = useRef<HTMLDivElement>(null)
+  const [rows, setRows] = useState(0)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const measure = () =>
+      setRows(Math.max(0, Math.floor((el.clientHeight + gap) / (rowHeight + gap))))
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [rowHeight, gap])
+  return [box, rows] as const
 }

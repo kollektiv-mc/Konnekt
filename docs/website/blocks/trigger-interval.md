@@ -6,7 +6,8 @@
 4. The run starts at this block and leaves by **onComplete**.
 
 - The block has no cooldown: the interval spaces the runs.
-- A value wired into **Interval** is not read.
+- A value wired into **Interval** replaces its field and is read each time the block is checked.
+  Only a data block such as **Constant**, **Math**, **Random Number** or **Read Attribute** can feed it.
 - The run acts on the server the graph belongs to.
 
 > [!WARNING]

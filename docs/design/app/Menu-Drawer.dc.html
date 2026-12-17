@@ -84,7 +84,7 @@ button{font:inherit;cursor:pointer}
       <div class="e-hd"><h2>Commands</h2></div>
       <div class="e-bd" style="gap: 0">
         <sc-for list="{{ commands }}" as="c" hint-placeholder-count="5">
-          <button style="display: flex; align-items: baseline; gap: 16px; background: none; border: 0; padding: 8px 0; color: var(--text-primary); text-align: left"><span style="flex: none; white-space: nowrap">{{ c.name }}</span><span style="flex: 1; min-width: 0; text-align: right; font-family: var(--font-mono); font-size: var(--text-1xs); color: var(--text-muted); overflow: hidden; white-space: nowrap; -webkit-mask-image: {{ c.mask }}; mask-image: {{ c.mask }}">{{ c.cmd }}</span></button>
+          <button style="display: flex; align-items: baseline; gap: 16px; background: none; border: 0; padding: 8px 0; color: var(--text-primary); text-align: left"><span style="flex: none; width: 112px; white-space: nowrap; overflow: hidden">{{ c.name }}</span><span style="flex: 1; min-width: 0; text-align: left; font-family: var(--font-mono); font-size: var(--text-1xs); color: var(--text-muted); overflow: hidden; white-space: nowrap; -webkit-mask-image: {{ c.mask }}; mask-image: {{ c.mask }}">{{ c.cmd }}</span></button>
         </sc-for>
       </div>
     </section>

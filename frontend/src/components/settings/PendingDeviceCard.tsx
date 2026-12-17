@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { RemotePendingDevice } from '../../stores/useRemoteStore'
-import { ACCENT_BUTTON, DANGER_BUTTON, TEXT_INPUT } from './controls'
+import { Button } from '../ui/Button'
+import { TextInput } from '../ui/TextInput'
 
 interface Props {
   request: RemotePendingDevice
@@ -34,30 +35,31 @@ export function PendingDeviceCard({ request, onApprove, onDeny }: Props) {
   }
 
   return (
-    <div className="border-border-subtle border-hairline my-3 flex flex-col gap-2 rounded p-3">
-      <span className="text-text-primary text-sm">A browser is waiting to be approved</span>
-      <span className="text-accent font-mono text-lg tracking-widest">{request.code}</span>
+    <div className="flex flex-col gap-2">
+      <h3 className="m-0 text-base font-semibold">A browser is waiting to be approved</h3>
+      <span className="text-text-primary text-xl font-semibold tracking-widest">
+        {request.code}
+      </span>
       {request.userAgent && (
         <span className="text-text-muted text-xs break-words">{request.userAgent}</span>
       )}
       <div className="flex items-center gap-2">
-        <input
-          aria-label="Device name"
+        <TextInput
+          label="Device name"
           placeholder="Name this device"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className={`${TEXT_INPUT} flex-1`}
+          className="flex-1"
         />
-        <button
+        <Button
           disabled={trimmed === '' || busy}
           onClick={() => void run(() => onApprove(trimmed))}
-          className={ACCENT_BUTTON}
         >
           Approve
-        </button>
-        <button disabled={busy} onClick={() => void run(onDeny)} className={DANGER_BUTTON}>
+        </Button>
+        <Button variant="danger" disabled={busy} onClick={() => void run(onDeny)}>
           Deny
-        </button>
+        </Button>
       </div>
     </div>
   )

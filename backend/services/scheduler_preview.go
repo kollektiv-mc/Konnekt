@@ -72,6 +72,9 @@ func (s *SchedulerService) PreviewNode(g models.Graph, nodeID string) (models.No
 			continue
 		}
 		for _, m := range reAttrRef.FindAllStringSubmatch(sv, -1) {
+			if targetSelectors[m[1]] && !scope.Knows(m[1]) {
+				continue
+			}
 			refNames[m[1]] = true
 		}
 	}
@@ -110,6 +113,11 @@ func (s *SchedulerService) PreviewNode(g models.Graph, nodeID string) (models.No
 	}
 	return preview, nil
 }
+
+// targetSelectors are the Java Edition target selector names
+// (minecraft.wiki/w/Target_selectors). The resolver leaves them as typed, so
+// the preview does not list them as unknown attributes.
+var targetSelectors = map[string]bool{"a": true, "p": true, "e": true, "r": true, "s": true, "n": true}
 
 // attrRow resolves a single attribute against the scope for the spreadsheet.
 func attrRow(name string, scope *AttrScope) models.AttrValue {

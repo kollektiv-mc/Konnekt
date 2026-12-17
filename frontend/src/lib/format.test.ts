@@ -68,9 +68,9 @@ describe('fmtBytes', () => {
   })
 
   it('renders KB at the 1024 boundary', () => {
-    expect(fmtBytes(1024)).toBe('1.0 KB')
-    expect(fmtBytes(1536)).toBe('1.5 KB')
-    expect(fmtBytes(1024 * 1024 - 1)).toBe('1024.0 KB')
+    expect(fmtBytes(1024)).toBe('1 KB')
+    expect(fmtBytes(1536)).toBe('2 KB')
+    expect(fmtBytes(1024 * 1024 - 1)).toBe('1024 KB')
   })
 
   it('renders MB at the 1024*1024 boundary', () => {
@@ -98,23 +98,23 @@ describe('relativeTime', () => {
   })
 
   it('renders minutes ago', () => {
-    expect(relativeTime('2026-07-02T11:55:00.000Z')).toBe('5m ago')
+    expect(relativeTime('2026-07-02T11:55:00.000Z')).toBe('5 min ago')
   })
 
   it('renders hours ago', () => {
-    expect(relativeTime('2026-07-02T09:00:00.000Z')).toBe('3h ago')
+    expect(relativeTime('2026-07-02T09:00:00.000Z')).toBe('3 h ago')
   })
 
   it('renders days ago', () => {
-    expect(relativeTime('2026-06-29T12:00:00.000Z')).toBe('3d ago')
+    expect(relativeTime('2026-06-29T12:00:00.000Z')).toBe('3 days ago')
   })
 
   it('renders months ago', () => {
-    expect(relativeTime('2026-04-02T12:00:00.000Z')).toBe('3mo ago')
+    expect(relativeTime('2026-04-02T12:00:00.000Z')).toBe('3 months ago')
   })
 
   it('renders years ago', () => {
-    expect(relativeTime('2024-07-02T12:00:00.000Z')).toBe('2y ago')
+    expect(relativeTime('2024-07-02T12:00:00.000Z')).toBe('2 years ago')
   })
 })
 
@@ -124,7 +124,7 @@ describe('fmtBytes at gigabyte scale', () => {
   const GB = 1024 ** 3
 
   it('switches to GB at exactly one gigabyte', () => {
-    expect(fmtBytes(GB - 1)).toBe('1024.0 MB')
+    expect(fmtBytes(GB - 1)).toBe('1024 MB')
     expect(fmtBytes(GB)).toBe('1.00 GB')
   })
 
@@ -149,15 +149,15 @@ describe('relativeMs / untilMs', () => {
 
   it('reads a past timestamp backwards', () => {
     expect(relativeMs(NOW.getTime() - 30_000)).toBe('just now')
-    expect(relativeMs(NOW.getTime() - 12 * MIN)).toBe('12m ago')
-    expect(relativeMs(NOW.getTime() - 3 * HOUR)).toBe('3h ago')
-    expect(relativeMs(NOW.getTime() - 50 * HOUR)).toBe('2d ago')
+    expect(relativeMs(NOW.getTime() - 12 * MIN)).toBe('12 min ago')
+    expect(relativeMs(NOW.getTime() - 3 * HOUR)).toBe('3 h ago')
+    expect(relativeMs(NOW.getTime() - 50 * HOUR)).toBe('2 days ago')
   })
 
   it('reads a future timestamp forwards', () => {
-    expect(untilMs(NOW.getTime() + 5 * MIN)).toBe('in 5m')
-    expect(untilMs(NOW.getTime() + 6 * HOUR)).toBe('in 6h')
-    expect(untilMs(NOW.getTime() + 72 * HOUR)).toBe('in 3d')
+    expect(untilMs(NOW.getTime() + 5 * MIN)).toBe('in 5 min')
+    expect(untilMs(NOW.getTime() + 6 * HOUR)).toBe('in 6 h')
+    expect(untilMs(NOW.getTime() + 72 * HOUR)).toBe('in 3 days')
   })
 
   // A next-run time the backend has not recomputed yet is in the past, and
@@ -170,8 +170,8 @@ describe('relativeMs / untilMs', () => {
   // untilMs rounds where relativeMs floors: a countdown reading "in 59m" when
   // it is 59 minutes 40 seconds out is precise about the wrong thing.
   it('rounds the countdown to the coarser unit', () => {
-    expect(untilMs(NOW.getTime() + 59.7 * MIN)).toBe('in 1h')
-    expect(relativeMs(NOW.getTime() - 59.7 * MIN)).toBe('59m ago')
+    expect(untilMs(NOW.getTime() + 59.7 * MIN)).toBe('in 1 h')
+    expect(relativeMs(NOW.getTime() - 59.7 * MIN)).toBe('59 min ago')
   })
 })
 
@@ -209,17 +209,17 @@ describe('fmtDate', () => {
 
 describe('fmtDowntime', () => {
   it('spells seconds, minutes and hours', () => {
-    expect(fmtDowntime(0)).toBe('0s')
-    expect(fmtDowntime(45_000)).toBe('45s')
-    expect(fmtDowntime(59_400)).toBe('59s')
-    expect(fmtDowntime(60_000)).toBe('1m 0s')
-    expect(fmtDowntime(130_000)).toBe('2m 10s')
-    expect(fmtDowntime(3_725_000)).toBe('1h 2m')
+    expect(fmtDowntime(0)).toBe('0 s')
+    expect(fmtDowntime(45_000)).toBe('45 s')
+    expect(fmtDowntime(59_400)).toBe('59 s')
+    expect(fmtDowntime(60_000)).toBe('1 min 0 s')
+    expect(fmtDowntime(130_000)).toBe('2 min 10 s')
+    expect(fmtDowntime(3_725_000)).toBe('1 h 2 min')
   })
 
   it('rounds to the second and never goes negative', () => {
-    expect(fmtDowntime(1_499)).toBe('1s')
-    expect(fmtDowntime(1_500)).toBe('2s')
-    expect(fmtDowntime(-5_000)).toBe('0s')
+    expect(fmtDowntime(1_499)).toBe('1 s')
+    expect(fmtDowntime(1_500)).toBe('2 s')
+    expect(fmtDowntime(-5_000)).toBe('0 s')
   })
 })

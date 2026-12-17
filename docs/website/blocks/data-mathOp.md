@@ -25,5 +25,5 @@ Condition: A > 20
 | `Δ` difference | The gap between A and B, which is not negative. |
 
 > [!WARNING]
-> Dividing, or taking the remainder, with B at `0` sets no output, and no error is shown.
+> Dividing with B at `0`, or taking the remainder with B between `-1` and `1`, sets no output, and no error is shown.
 > The block that would use the result uses its own field instead.

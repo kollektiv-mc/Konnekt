@@ -7,6 +7,9 @@
 - Neither port is an error.
 - **Result** carries the outcome as `1` for true and `0` for false, so it can feed another **Condition**.
 
+> [!TIP]
+> Fields can read live values, sums and trigger values, as on [Values in fields](/docs/field-values.html).
+
 ```flow
 Cron Schedule: 0 4 * * *
 [onComplete]

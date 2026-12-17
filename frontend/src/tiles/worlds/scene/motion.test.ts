@@ -28,16 +28,16 @@ describe('clampDelta', () => {
 
 describe('dampFactor', () => {
   it('is 0 for no time and approaches 1 for a long one', () => {
-    expect(dampFactor(MOTION.HUD_LAMBDA, 0)).toBe(0)
-    expect(dampFactor(MOTION.HUD_LAMBDA, 100)).toBeCloseTo(1, 10)
+    expect(dampFactor(MOTION.ZOOM_LAMBDA, 0)).toBe(0)
+    expect(dampFactor(MOTION.ZOOM_LAMBDA, 100)).toBeCloseTo(1, 10)
   })
 
   it('matches 1 - e^(-lambda dt)', () => {
-    expect(dampFactor(4.5, 0.016)).toBeCloseTo(1 - Math.exp(-4.5 * 0.016), 12)
+    expect(dampFactor(3.2, 0.016)).toBeCloseTo(1 - Math.exp(-3.2 * 0.016), 12)
   })
 
   it('is bounded for a clamped delta, so one frame cannot overshoot', () => {
-    expect(dampFactor(MOTION.HUD_LAMBDA, clampDelta(5))).toBeLessThan(0.2)
+    expect(dampFactor(MOTION.ZOOM_LAMBDA, clampDelta(5))).toBeLessThan(0.2)
   })
 })
 

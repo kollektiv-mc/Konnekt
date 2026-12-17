@@ -47,6 +47,20 @@ describe('useUiStore closeGuard', () => {
     expect(first).not.toHaveBeenCalled()
   })
 
+  // A page being left unmounts after the next page has set its own guard.
+  it('clears a guard only while it is still the one set', () => {
+    const left = () => true
+    const next = () => true
+    useUiStore.getState().setCloseGuard(left)
+    useUiStore.getState().setCloseGuard(next)
+
+    useUiStore.getState().clearCloseGuard(left)
+    expect(useUiStore.getState().closeGuard?.(() => {})).toBe(true)
+
+    useUiStore.getState().clearCloseGuard(next)
+    expect(useUiStore.getState().closeGuard).toBeNull()
+  })
+
   // A component subscribed to the whole store keeps the snapshot it last
   // rendered. Its guard must not still reach the tile that set it (#767).
   it('lets go of a cleared guard held in an older snapshot', () => {
@@ -69,5 +83,25 @@ describe('useUiStore closeGuard', () => {
 
     expect(useUiStore.getState().closeGuard?.(proceed)).toBe(true)
     expect(proceed).toHaveBeenCalledOnce()
+  })
+})
+
+describe('useUiStore settings', () => {
+  beforeEach(() => {
+    useUiStore.setState({ settingsOpen: false, settingsSection: undefined, drawerOpen: true })
+  })
+
+  it('opens on the section asked for and closes the drawer', () => {
+    useUiStore.getState().openSettings('remote')
+    const s = useUiStore.getState()
+    expect(s.settingsOpen).toBe(true)
+    expect(s.settingsSection).toBe('remote')
+    expect(s.drawerOpen).toBe(false)
+  })
+
+  it('closes again', () => {
+    useUiStore.getState().openSettings()
+    useUiStore.getState().closeSettings()
+    expect(useUiStore.getState().settingsOpen).toBe(false)
   })
 })

@@ -5,6 +5,7 @@ import { useServerStore } from '../../stores/useServerStore'
 import { useConsoleStore } from '../../stores/useConsoleStore'
 import { useSettingsStore } from '../../stores/useSettingsStore'
 import type { ServerStatus } from '../../types'
+import { TileShapeContext } from '../TileWrapper/useTileShape'
 import { ConsoleTile } from './index'
 
 vi.mock('../../../wailsjs/go/main/App')
@@ -28,12 +29,19 @@ const ONLINE: ServerStatus = {
   tps: 20,
 }
 
-const sendButton = () => screen.getByRole('button', { name: 'Send' })
+const submit = () => fireEvent.submit(commandInput().closest('form') as HTMLFormElement)
 const commandInput = () => screen.getByLabelText('Server command') as HTMLInputElement
 
 // Vitest runs with `globals: false`, so RTL cannot register its own auto-cleanup
 // afterEach and a previous test's DOM would still be mounted.
 afterEach(cleanup)
+
+// A face reads its shape from the tile around it.
+const face = () => (
+  <TileShapeContext.Provider value="card">
+    <ConsoleTile serverId="srv1" />
+  </TileShapeContext.Provider>
+)
 
 // With no lines this tile used to render an empty <div>: an unreachable server,
 // a stopped one and a server that had simply not logged yet were the same blank
@@ -51,47 +59,45 @@ describe('ConsoleTile offline state', () => {
   })
 
   it('shows an empty pane for a stopped server', () => {
-    render(<ConsoleTile serverId="srv1" />)
+    render(face())
     expect(screen.queryByText('Server offline — start it to see output.')).toBeNull()
-    expect(screen.queryByText('Server unreachable — no output.')).toBeNull()
+    expect(screen.queryByText('Server unreachable. No output.')).toBeNull()
   })
 
   it('still says so when the backend is unreachable', () => {
     useServerStore.setState({ status: OFFLINE, reachable: false })
-    render(<ConsoleTile serverId="srv1" />)
-    expect(screen.getByText('Server unreachable — no output.')).toBeTruthy()
+    render(face())
+    expect(screen.getByText('Server unreachable. No output.')).toBeTruthy()
     expect(screen.queryByText('Server offline — start it to see output.')).toBeNull()
   })
 
   it('shows an empty pane when the server is up but has not logged yet', () => {
     useServerStore.setState({ status: ONLINE, reachable: true })
-    render(<ConsoleTile serverId="srv1" />)
+    render(face())
     expect(screen.queryByText('Waiting for output…')).toBeNull()
-    expect(screen.queryByText('Server unreachable — no output.')).toBeNull()
+    expect(screen.queryByText('Server unreachable. No output.')).toBeNull()
   })
 
   it('keeps the offline placeholder on the command input', () => {
-    render(<ConsoleTile serverId="srv1" />)
+    render(face())
     expect(commandInput().placeholder).toBe('Server offline')
   })
 
-  it('disables the command input and Send while the server is down', () => {
-    render(<ConsoleTile serverId="srv1" />)
-    expect((sendButton() as HTMLButtonElement).disabled).toBe(true)
+  it('disables the command input while the server is down', () => {
+    render(face())
     expect(commandInput().disabled).toBe(true)
   })
 
-  it('enables them once the server is running', () => {
+  it('enables it once the server is running', () => {
     useServerStore.setState({ status: ONLINE, reachable: true })
-    render(<ConsoleTile serverId="srv1" />)
-    expect((sendButton() as HTMLButtonElement).disabled).toBe(false)
+    render(face())
     expect(commandInput().disabled).toBe(false)
   })
 
   it('never calls SendCommand while the server is down', () => {
-    render(<ConsoleTile serverId="srv1" />)
+    render(face())
     fireEvent.change(commandInput(), { target: { value: 'list' } })
-    fireEvent.click(sendButton())
+    submit()
     expect(App.SendCommand).not.toHaveBeenCalled()
   })
 })
@@ -105,9 +111,9 @@ describe('ConsoleTile command failures', () => {
   })
 
   it('sends the command and clears the input on success', async () => {
-    render(<ConsoleTile serverId="srv1" />)
+    render(face())
     fireEvent.change(commandInput(), { target: { value: 'list' } })
-    fireEvent.click(sendButton())
+    submit()
 
     expect(App.SendCommand).toHaveBeenCalledWith('srv1', 'list')
     await waitFor(() => expect(commandInput().value).toBe(''))
@@ -118,20 +124,18 @@ describe('ConsoleTile command failures', () => {
   // exactly like one the server accepted and did not reply to.
   it('shows the failure and restores the command for a retry', async () => {
     vi.mocked(App.SendCommand).mockRejectedValue(new Error('rcon closed'))
-    render(<ConsoleTile serverId="srv1" />)
+    render(face())
     fireEvent.change(commandInput(), { target: { value: 'stop' } })
-    fireEvent.click(sendButton())
+    submit()
 
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('rcon closed'))
     expect(commandInput().value).toBe('stop')
   })
 })
 
-// #113: Konnekt's own narration has to read apart from server output, and the
-// level filter is a *server log level* filter, so manager lines belong under
-// All rather than being swept into Warn or Error. The narration is now boxed
-// with a status dot rather than tinted, and carries no "[Konnekt] " tag: the
-// block says who is speaking and the dot says how it went.
+// #113: Konnekt's own narration reads apart from server output by being muted,
+// and a failure turns red. The level filter is a server log level filter, so
+// manager lines belong under All rather than under Warn or Error.
 describe('ConsoleTile manager lines', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -148,49 +152,29 @@ describe('ConsoleTile manager lines', () => {
     ])
   })
 
-  // highlightQuery wraps the text in its own span, so the styling sits on the
-  // parent; the manager block is one level up again from that.
-  const managerBlock = (text: string) =>
-    screen.getByText(text).parentElement?.parentElement as HTMLElement
+  // highlightQuery wraps the text in its own span, so the colour sits one up.
+  const colourOf = (text: string) => screen.getByText(text).parentElement?.className
 
-  it('boxes a manager line instead of tinting it like a server level', () => {
-    render(<ConsoleTile serverId="srv1" />)
-
-    const block = managerBlock('Backing up the server')
-    expect(block.className).toContain('border-hairline')
-    expect(block.className).toContain('rounded-md')
-
-    const serverLine = screen.getByText('[12:00:01] [Server thread/ERROR]: boom').parentElement
-    expect(serverLine?.className).toContain('text-red-400')
-    expect(serverLine?.className).not.toContain('border-hairline')
+  it('mutes a manager line and says who spoke to assistive tech', () => {
+    render(<ConsoleTile serverId="srv1" maximized />)
+    expect(colourOf('Backing up the server')).toContain('text-text-muted')
+    expect(screen.getByText('Konnekt, in progress:')).toBeTruthy()
   })
 
-  // The dot is the only thing naming the outcome, so it has to be reachable to
-  // a screen reader rather than decorative.
-  it('names the outcome on the status dot', () => {
-    render(<ConsoleTile serverId="srv1" />)
-    expect(screen.getByRole('img', { name: 'Konnekt, in progress' })).toBeTruthy()
-  })
-
-  it('paints the dot and outline per outcome', () => {
+  it('turns a failed manager line red', () => {
     useConsoleStore.setState({ lines: [] })
-    useConsoleStore.getState().batchAppend([
-      { timestamp: '12:00:00', line: 'Backup finished', source: 'manager', outcome: 'ok' },
-      { timestamp: '12:00:01', line: 'Backup failed', source: 'manager', outcome: 'failed' },
-    ])
-    render(<ConsoleTile serverId="srv1" />)
-
-    expect(managerBlock('Backup finished').className).toContain('border-success/40')
-    expect(screen.getByRole('img', { name: 'Konnekt, finished' }).className).toContain('bg-success')
-
-    expect(managerBlock('Backup failed').className).toContain('border-danger/40')
-    expect(screen.getByRole('img', { name: 'Konnekt, failed' }).className).toContain('bg-danger')
+    useConsoleStore
+      .getState()
+      .batchAppend([
+        { timestamp: '12:00:01', line: 'Backup failed', source: 'manager', outcome: 'failed' },
+      ])
+    render(<ConsoleTile serverId="srv1" maximized />)
+    expect(colourOf('Backup failed')).toContain('text-danger')
   })
 
   it('keeps manager lines out of the server level filters', () => {
-    render(<ConsoleTile serverId="srv1" />)
-    fireEvent.click(screen.getByText('All'))
-    fireEvent.click(screen.getByRole('button', { name: 'Error' }))
+    render(<ConsoleTile serverId="srv1" maximized />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Error' }))
 
     expect(screen.getByText('[12:00:01] [Server thread/ERROR]: boom')).toBeTruthy()
     expect(screen.queryByText('Backing up the server')).toBeNull()
@@ -245,7 +229,7 @@ describe('ConsoleTile tail anchoring across geometry changes', () => {
   })
 
   const renderAndGetPane = () => {
-    render(<ConsoleTile serverId="srv1" />)
+    render(<ConsoleTile serverId="srv1" maximized />)
     const pane = StubResizeObserver.target
     expect(pane).not.toBeNull()
     return pane as HTMLElement
@@ -295,7 +279,7 @@ describe('ConsoleTile tail anchoring across geometry changes', () => {
   // The guard that keeps this renderable where ResizeObserver does not exist.
   it('renders without a ResizeObserver at all', () => {
     vi.unstubAllGlobals()
-    expect(() => render(<ConsoleTile serverId="srv1" />)).not.toThrow()
+    expect(() => render(<ConsoleTile serverId="srv1" maximized />)).not.toThrow()
   })
 })
 
@@ -318,20 +302,37 @@ describe('ConsoleTile quick-commands toggle', () => {
       settings: { ...s.settings, consoleQuickCommandsCollapsed: collapsed },
     }))
 
-  it('gives the close control the shared 24px box', () => {
-    setCollapsed(false)
-    render(<ConsoleTile serverId="srv1" maximized />)
-
-    const close = screen.getByRole('button', { name: 'Hide quick commands' })
-    expect(close.className).toContain('h-6')
-    expect(close.className).toContain('w-6')
-  })
-
   it('names the control that reopens the rail', () => {
     setCollapsed(true)
     render(<ConsoleTile serverId="srv1" maximized />)
 
     expect(screen.getByRole('button', { name: 'Show quick commands' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Hide quick commands' })).toBeNull()
+  })
+})
+
+describe('ConsoleTile page filters', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    useServerStore.setState({ status: ONLINE, reachable: true })
+    useConsoleStore.setState({ lines: [] })
+    useConsoleStore.getState().batchAppend([
+      { timestamp: '12:00:00', line: '[12:00:00] [Server thread/INFO]: Done' },
+      { timestamp: '12:00:01', line: '[12:00:01] [Server thread/WARN]: slow' },
+    ])
+  })
+
+  it('filters lines by the typed text and counts them', () => {
+    render(<ConsoleTile serverId="srv1" maximized />)
+    fireEvent.change(screen.getByLabelText('Filter lines'), { target: { value: 'slow' } })
+
+    expect(screen.queryByText(/Done/)).toBeNull()
+    expect(screen.getByText('1 of 2')).toBeTruthy()
+  })
+
+  it('says so when nothing matches', () => {
+    render(<ConsoleTile serverId="srv1" maximized />)
+    fireEvent.change(screen.getByLabelText('Filter lines'), { target: { value: 'zzz' } })
+    expect(screen.getByText('No matching lines')).toBeTruthy()
   })
 })

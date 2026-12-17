@@ -45,11 +45,8 @@ export const EVENTS = {
   REMOTE_STEPUP: 'remote:stepup',
 } as const
 
-export const COLS = 6
-export const ROW_HEIGHT = 40
-
 // Every tile the app registers, and the set a fresh install starts with (see
-// stores/useTileStore.ts). Kept as one list so the default tile set and the
+// stores/useLayoutStore.ts). Kept as one list so the default tile set and the
 // presets below that place every tile cannot drift apart.
 export const ALL_TILE_IDS = [
   'console',
@@ -68,85 +65,59 @@ export const ALL_TILE_IDS = [
   'mods',
 ] as const
 
-// The built-in layouts. Each is written out cell by cell, because each uses
-// the resize range on purpose, and each names exactly the tiles it puts on the
-// board: applying one also sets the tile set (components/LayoutPresets.tsx),
-// so a tile a layout leaves out goes back to the crate.
-//
-// The non-default ones are sized to fit 18 rows, one screen of a 1080p-class
-// window (ROW_HEIGHT plus the grid's 12px margin is 52px a row), so none of
-// them scrolls there. What each is for, by the tiles users reach for most:
-// Console, Commands, Overview, Performance and Players, with Notifications
-// when something is happening. Worlds, Scheduler, Backups, Config and Plugins
-// are read at a glance and worked on maximized, so they get the least room.
+// The built-in layouts, on the twelve-by-twelve grid of lib/grid.ts, as drawn
+// on the Layout boards in docs/design/app/tile-sizes. Each names exactly the
+// tiles it puts on the dashboard; a tile a layout leaves out stays in the
+// menu, marked there as not placed.
+const preset = (
+  name: string,
+  cells: Array<[id: string, x: number, y: number, w: number, h: number]>,
+) => ({
+  name,
+  layout: JSON.stringify({ grid: 12, items: cells.map(([i, x, y, w, h]) => ({ i, x, y, w, h })) }),
+})
+
 export const DEFAULT_LAYOUT_PRESETS = [
-  {
-    // Two columns, each packed top to bottom with no gaps. The left
-    // column gives console the full TILE_MAX height, because a log you cannot
-    // scroll far enough back in is the tile that gets resized first; the right
-    // column stacks the at-a-glance readouts (quick-commands, stats,
-    // performance) above the fold and the management tiles below them.
-    // Transcribed from a working arrangement. Unlike the others it runs past
-    // one screen, on purpose: it is the whole board, roomy.
-    name: 'Default',
-    layout: JSON.stringify([
-      { i: 'console', x: 0, y: 0, w: 3, h: 16 },
-      { i: 'notifications', x: 0, y: 16, w: 3, h: 4 },
-      { i: 'backups', x: 0, y: 20, w: 3, h: 7 },
-      { i: 'mods', x: 0, y: 27, w: 3, h: 13 },
-      { i: 'quick-commands', x: 3, y: 0, w: 3, h: 6 },
-      { i: 'stats', x: 3, y: 6, w: 3, h: 5 },
-      { i: 'performance', x: 3, y: 11, w: 3, h: 5 },
-      { i: 'players', x: 3, y: 16, w: 3, h: 8 },
-      { i: 'scheduler', x: 3, y: 24, w: 3, h: 5 },
-      { i: 'worlds', x: 3, y: 29, w: 3, h: 4 },
-      { i: 'server-config', x: 3, y: 33, w: 3, h: 8 },
-    ]),
-  },
-  {
-    // The console at two thirds of the width and the TILE_MAX height, with only
-    // what typing into it needs beside it: is the server up, the buttons, and
-    // who is online to kick, op or message.
-    name: 'Console Focus',
-    layout: JSON.stringify([
-      { i: 'console', x: 0, y: 0, w: 4, h: 16 },
-      { i: 'stats', x: 4, y: 0, w: 2, h: 4 },
-      { i: 'quick-commands', x: 4, y: 4, w: 2, h: 6 },
-      { i: 'players', x: 4, y: 10, w: 2, h: 6 },
-    ]),
-  },
-  {
-    // Every tile on one screen, in three columns. The console and the four
-    // readouts get the height; the glance tiles sit at the minimum.
-    name: 'Compact',
-    layout: JSON.stringify([
-      { i: 'console', x: 0, y: 0, w: 2, h: 10 },
-      { i: 'notifications', x: 0, y: 10, w: 2, h: 4 },
-      { i: 'server-config', x: 0, y: 14, w: 2, h: 4 },
-      { i: 'quick-commands', x: 2, y: 0, w: 2, h: 5 },
-      { i: 'stats', x: 2, y: 5, w: 2, h: 4 },
-      { i: 'performance', x: 2, y: 9, w: 2, h: 5 },
-      { i: 'players', x: 2, y: 14, w: 2, h: 4 },
-      { i: 'worlds', x: 4, y: 0, w: 2, h: 4 },
-      { i: 'scheduler', x: 4, y: 4, w: 2, h: 4 },
-      { i: 'backups', x: 4, y: 8, w: 2, h: 5 },
-      { i: 'mods', x: 4, y: 13, w: 2, h: 5 },
-    ]),
-  },
-  {
-    // The six tiles that matter and nothing else, on one screen: the three
-    // readouts across the top, then a wide console with the buttons and the
-    // notifications beside it.
-    name: 'Essentials',
-    layout: JSON.stringify([
-      { i: 'stats', x: 0, y: 0, w: 2, h: 6 },
-      { i: 'performance', x: 2, y: 0, w: 2, h: 6 },
-      { i: 'players', x: 4, y: 0, w: 2, h: 6 },
-      { i: 'console', x: 0, y: 6, w: 4, h: 12 },
-      { i: 'quick-commands', x: 4, y: 6, w: 2, h: 6 },
-      { i: 'notifications', x: 4, y: 12, w: 2, h: 6 },
-    ]),
-  },
+  preset('Default', [
+    ['console', 0, 0, 6, 7],
+    ['notifications', 0, 7, 6, 3],
+    ['backups', 0, 10, 3, 2],
+    ['mods', 3, 10, 3, 2],
+    ['quick-commands', 6, 0, 3, 4],
+    ['players', 6, 4, 3, 4],
+    ['server-config', 6, 8, 3, 4],
+    ['stats', 9, 0, 3, 3],
+    ['performance', 9, 3, 3, 3],
+    ['scheduler', 9, 6, 3, 3],
+    ['worlds', 9, 9, 3, 3],
+  ]),
+  preset('Console Focus', [
+    ['console', 0, 0, 8, 12],
+    ['stats', 8, 0, 4, 3],
+    ['quick-commands', 8, 3, 4, 5],
+    ['players', 8, 8, 4, 4],
+  ]),
+  preset('Compact', [
+    ['console', 0, 0, 4, 6],
+    ['notifications', 0, 6, 4, 3],
+    ['server-config', 0, 9, 4, 3],
+    ['quick-commands', 4, 0, 4, 3],
+    ['stats', 4, 3, 4, 3],
+    ['performance', 4, 6, 4, 3],
+    ['players', 4, 9, 4, 3],
+    ['worlds', 8, 0, 4, 3],
+    ['scheduler', 8, 3, 4, 3],
+    ['backups', 8, 6, 4, 3],
+    ['mods', 8, 9, 4, 3],
+  ]),
+  preset('Essentials', [
+    ['stats', 0, 0, 4, 4],
+    ['performance', 4, 0, 4, 4],
+    ['players', 8, 0, 4, 4],
+    ['console', 0, 4, 8, 8],
+    ['quick-commands', 8, 4, 4, 4],
+    ['notifications', 8, 8, 4, 4],
+  ]),
 ]
 
 // Mirrors loaderTargetFolder() in backend/services/modservice.go

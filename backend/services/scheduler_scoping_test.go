@@ -599,3 +599,28 @@ func TestGetRunHistoryIsScopedThroughTheGraph(t *testing.T) {
 		t.Errorf("A's history = %v, want r3 then r1", ids)
 	}
 }
+
+// The preview lists the attributes a block references. A target selector is
+// not one, so it stays out of the list, while a typo like @tsp stays visible.
+func TestPreviewNodeOmitsTargetSelectors(t *testing.T) {
+	s := newScopedScheduler(t, "a", "a")
+	g := models.Graph{
+		ID:       "g1",
+		ServerID: "a",
+		Nodes: []models.Node{{
+			ID:     "c1",
+			Type:   "action.command",
+			Config: map[string]interface{}{"command": "give @a[limit=1] diamond @tsp"},
+		}},
+	}
+	p, err := s.PreviewNode(g, "c1")
+	if err != nil {
+		t.Fatalf("PreviewNode: %v", err)
+	}
+	if len(p.Attributes) != 1 || p.Attributes[0].Name != "tsp" || p.Attributes[0].Type != "unknown" {
+		t.Errorf("attributes = %+v, want only tsp as unknown", p.Attributes)
+	}
+	if want := "would run: give @a[limit=1] diamond @tsp"; len(p.Console) != 1 || p.Console[0] != want {
+		t.Errorf("console = %q, want %q", p.Console, want)
+	}
+}

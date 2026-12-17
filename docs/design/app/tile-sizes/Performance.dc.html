@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Performance sizes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&amp;family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg-base:#05060a;--bg-surface:rgba(255,255,255,.025);--bg-elevated:rgba(18,20,30,.82);--bg-overlay:#10111a;--hover-surface:rgba(255,255,255,.05);--active-surface:rgba(255,255,255,.08);--border-subtle:rgba(255,255,255,.06);--border-hover:rgba(255,255,255,.12);--text-primary:#fff;--text-secondary:rgba(255,255,255,.6);--text-muted:rgba(255,255,255,.4);--text-faint:rgba(255,255,255,.25);--accent:#4ade80;--success:#22c55e;--warning:#f59e0b;--danger:#f87171;--danger-surface:rgba(248,113,113,.1);--text-1xs:11px;--text-xs:12px;--text-base:13px;--text-sm:14px;--text-xl:20px;--text-2xl:28px;--font-sans:'Schibsted Grotesk',sans-serif;--font-mono:'JetBrains Mono',monospace;--hairline:.5px}
+body{margin:0;background:var(--bg-base)}
+.e-pan{background:var(--bg-surface);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;flex:none}
+.e-hd{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px}
+.e-hd h2{margin:0;font-size:var(--text-base);font-weight:600}.e-hd span{color:var(--text-muted)}
+.e-bd{padding:4px 12px 12px;display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;overflow:hidden}
+.cap{margin:0 0 10px;color:var(--text-muted)}.cap b{color:var(--text-primary);font-weight:600;margin-right:8px}
+.fig{display:flex;flex-direction:column;gap:4px}.fig b{font-size:var(--text-2xl);font-weight:600;letter-spacing:-.02em;line-height:1}.fig span{color:var(--text-muted)}
+.ch{display:flex;flex-direction:column;gap:6px;min-height:0;flex:1}
+.ch div{display:flex;justify-content:space-between;gap:8px}.ch div span:first-child{color:var(--text-secondary)}.ch div span:last-child{color:var(--text-muted)}
+.ch svg{width:100%;flex:1;min-height:0}
+.lg{display:inline-block;width:10px;height:2px;vertical-align:middle;margin-right:6px}
+</style>
+</helmet>
+<div style="width: 1520px; height: 960px; box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; gap: 40px; background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-base)">
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div>
+      <p class="cap"><b>Card</b>3×3 · 352 × 208</p>
+      <section class="e-pan" style="width: 352px; height: 208px">
+        <div class="e-hd"><h2>Performance</h2><span>1 h</span></div>
+        <div class="e-bd">
+          <div style="display: flex; gap: 16px; color: var(--text-secondary)"><span><span class="lg" style="background: var(--accent)"></span>TPS 19.8</span><span><span class="lg" style="background: var(--text-muted)"></span>CPU 31%</span><span style="margin-left: auto; color: var(--text-muted)">Steady</span></div>
+          <svg viewBox="0 0 300 120" preserveAspectRatio="none" style="width: 100%; flex: 1; min-height: 0" aria-hidden="true">
+            <polyline fill="none" stroke="currentColor" style="color: var(--text-muted)" stroke-width="1.5" points="0,92 40,88 80,86 120,80 160,82 200,70 240,74 270,58 300,62"></polyline>
+            <polyline fill="none" stroke="currentColor" style="color: var(--accent)" stroke-width="1.5" points="0,16 50,15 100,16 150,17 200,16 240,16 255,44 268,18 300,16"></polyline>
+          </svg>
+        </div>
+      </section>
+    </div>
+    <div>
+      <p class="cap"><b>Strip</b>6×2 · 711 × 136</p>
+      <section class="e-pan" style="width: 711px; height: 136px">
+        <div class="e-hd"><h2>Performance</h2><span>Now</span></div>
+        <div class="e-bd" style="padding-top: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+          <div class="fig"><b>19.8</b><span>TPS, Steady</span></div>
+          <div class="fig"><b>31%</b><span>CPU, Normal</span></div>
+          <div class="fig"><b>4.3 GB</b><span>Memory, Normal</span></div>
+          <div class="fig"><b>5</b><span>Players, 15 slots free</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div>
+      <p class="cap"><b>Tall</b>3×8 · 352 × 564, also Column</p>
+      <section class="e-pan" style="width: 352px; height: 564px">
+        <div class="e-hd"><h2>Performance</h2><span>1 h</span></div>
+        <div class="e-bd" style="gap: 20px">
+          <div class="ch"><div><span>TPS 19.8</span><span>Steady</span></div><svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" style="color: var(--accent)" stroke-width="1.5" points="0,8 50,7 100,8 150,9 200,8 240,8 255,30 268,10 300,8"></polyline></svg></div>
+          <div class="ch"><div><span>CPU 31%</span><span>Normal</span></div><svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" style="color: var(--text-muted)" stroke-width="1.5" points="0,46 40,44 80,43 120,40 160,41 200,35 240,37 270,29 300,31"></polyline></svg></div>
+          <div class="ch"><div><span>Memory 4.3 GB</span><span>Normal</span></div><svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" style="color: var(--text-muted)" stroke-width="1.5" points="0,30 60,28 90,22 120,26 180,20 210,24 250,18 300,19"></polyline></svg></div>
+          <div class="ch"><div><span>Players 5</span><span>15 slots free</span></div><svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" style="color: var(--text-muted)" stroke-width="1.5" points="0,52 60,52 60,44 120,44 120,36 170,36 170,28 260,28 260,20 300,20"></polyline></svg></div>
+        </div>
+      </section>
+    </div>
+    <div>
+      <p class="cap"><b>Wide</b>8×3 · 950 × 208, wide and tall makes it 2 × 2</p>
+      <section class="e-pan" style="width: 950px; height: 208px">
+        <div class="e-hd"><h2>Performance</h2><span>1 h</span></div>
+        <div class="e-bd" style="flex-direction: row; gap: 24px">
+          <div class="ch"><div><span>TPS 19.8</span><span>Steady</span></div><svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" style="color: var(--accent)" stroke-width="1.5" points="0,8 50,7 100,8 150,9 200,8 240,8 255,30 268,10 300,8"></polyline></svg></div>
+          <div class="ch"><div><span>CPU 31%</span><span>Normal</span></div><svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" style="color: var(--text-muted)" stroke-width="1.5" points="0,46 40,44 80,43 120,40 160,41 200,35 240,37 270,29 300,31"></polyline></svg></div>
+          <div class="ch"><div><span>Memory 4.3 GB</span><span>Normal</span></div><svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" style="color: var(--text-muted)" stroke-width="1.5" points="0,30 60,28 90,22 120,26 180,20 210,24 250,18 300,19"></polyline></svg></div>
+          <div class="ch"><div><span>Players 5</span><span>15 slots free</span></div><svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" style="color: var(--text-muted)" stroke-width="1.5" points="0,52 60,52 60,44 120,44 120,36 170,36 170,28 260,28 260,20 300,20"></polyline></svg></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1520,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

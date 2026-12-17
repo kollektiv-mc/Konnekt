@@ -101,8 +101,7 @@ function LayoutScaleController({
       const key = `${live.fov}|${live.aspect}|${live.zoom}|${outerRX}|${outerRZ}|${bodyPad}`
       if (key !== fitKey.current) {
         fitKey.current = key
-        // The live camera's lens and aspect at the overview pose. Never given the
-        // HUD's view offset, which the overview does not have.
+        // The live camera's lens and aspect at the overview pose.
         const cam = fitCamera.current
         cam.fov = live.fov
         cam.aspect = live.aspect

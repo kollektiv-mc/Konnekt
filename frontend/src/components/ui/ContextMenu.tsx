@@ -31,14 +31,11 @@ interface Props {
   label: string
 }
 
-// w-44 on the spacing scale, so the clamp and the class agree.
-const PANEL_W = 176
-const ITEM_H = 34
+// w-48 on the spacing scale, so the clamp and the class agree.
+const PANEL_W = 192
+const ITEM_H = 36
 const EDGE = 8
-// The panel's inner padding, which is also what keeps the corners concentric:
-// the panel is radius-sm (3px) and a row sits 4px inside it, so the row's own
-// corner has to be 3 − 4, which is none. A rounded row inside a near-square
-// panel is the mismatch a nested radius always produces.
+// The panel's inner padding: a fly-out lines its first row up with the row that opened it.
 const PAD = 4
 
 /** Keeps a panel of `count` rows inside the viewport. */
@@ -50,21 +47,11 @@ function clamp(x: number, y: number, count: number): MenuPosition {
   }
 }
 
-// The suite's floating-layer surface, per kollektiv/design/README.md: opaque
-// `bg-overlay` (bg-elevated composited over the base, so it reads as the same
-// panel wherever it lands and stays legible over a busy tile), and no shadow
-// or blur. The suite has no shadow tokens, deliberately: elevation is the
-// surface. The README pairs that surface with a hairline border; this menu
-// goes without one, on purpose, since the opaque surface already separates it
-// from anything behind it and the line read as a bevel on a panel this small.
-// The near-square corner is radius-sm. The other floating panels (popover,
-// server tooltip, quick-add menu, select dropdown) share the surface and
-// keep their hairline border.
-//
-// Rows are inset from the panel edge on every side, so a hovered row is a
-// highlight inside the panel rather than a stripe that reaches its edge on
-// the sides and stops short of it at the top and bottom.
-const PANEL_SURFACE = 'bg-overlay overflow-hidden rounded-sm p-1'
+// The menu surface of docs/design/app: the opaque overlay colour, square, with
+// the one overlay shadow and no border. Rows are inset from the panel edge on
+// every side, so a hovered row is a highlight inside the panel rather than a
+// stripe that reaches its edge on the sides and stops short at top and bottom.
+const PANEL_SURFACE = 'bg-overlay shadow-overlay overflow-hidden p-1'
 const PANEL = `fixed z-popover ${PANEL_SURFACE}`
 
 function Row({
@@ -93,9 +80,7 @@ function Row({
         item.onSelect?.()
         onDone()
       }}
-      className={`hover:bg-hover flex w-full cursor-pointer items-center gap-2 px-2 py-1.5 text-left transition-colors ${
-        item.checked ? 'text-accent' : 'text-text-primary'
-      }`}
+      className={`hover:bg-hover flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left transition-colors ${'text-text-primary'}`}
     >
       {radio && (
         <Icon
@@ -105,8 +90,8 @@ function Row({
         />
       )}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-xs">{item.label}</span>
-        {item.hint && <span className="text-text-faint text-2xs">{item.hint}</span>}
+        <span className="text-base">{item.label}</span>
+        {item.hint && <span className="text-text-muted text-xs">{item.hint}</span>}
       </span>
       {parent && <Icon icon={ChevronRight} size="xs" className="text-text-faint" />}
     </button>
@@ -192,7 +177,7 @@ export function ContextMenu({ at, items, onClose, label }: Props) {
         ref={panelRef}
         role="menu"
         aria-label={label}
-        className={`${PANEL} w-44`}
+        className={`${PANEL} w-48`}
         // eslint-disable-next-line no-restricted-syntax -- left/top are viewport-computed positions (clamped against window dimensions)
         style={{ left: pos.x, top: pos.y }}
       >
@@ -214,7 +199,7 @@ export function ContextMenu({ at, items, onClose, label }: Props) {
         ))}
       </div>
       {child?.children && open && (
-        <Flyout anchor={open.anchor} label={child.label} className={`${PANEL_SURFACE} w-44`}>
+        <Flyout anchor={open.anchor} label={child.label} className={`${PANEL_SURFACE} w-48`}>
           {child.children.map((item) => (
             <Row key={item.id} item={item} onDone={onClose} />
           ))}

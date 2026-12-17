@@ -20,6 +20,9 @@
 > Kind **Error** uses **Errors**, and the other kinds use **Warnings and info**.
 > No switch in Settings applies to **Desktop**.
 
+> [!TIP]
+> Fields can read live values, sums and trigger values, as on [Values in fields](/docs/field-values.html).
+
 ```flow
 Cron Schedule: 0 4 * * *
 [onComplete]

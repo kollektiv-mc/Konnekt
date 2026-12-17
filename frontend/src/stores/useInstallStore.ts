@@ -37,7 +37,7 @@ interface InstallStore {
  * It lives here rather than in `ServerInstallModal` because the modal's own
  * docstring promises that closing never blocks, and that was only true of the
  * backend: closing used to destroy the log and the outcome with no way back.
- * With the state here the modal is a view, the sidebar's process row can
+ * With the state here the modal is a view, the top bar's process row can
  * reopen it, and nothing is lost by dismissing it.
  *
  * Its own domain rather than a corner of another store: this is the installer,

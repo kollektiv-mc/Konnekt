@@ -28,9 +28,11 @@ function tomlValueToField(key: string, value: unknown, path: (string | number)[]
   }
 
   if (Array.isArray(value)) {
-    // Flat arrays of primitives → chip list; arrays of objects → raw textarea
+    // An array of tables is shown read-only: applyTomlEdit replaces one
+    // `key = value` line, and neither [[table]] blocks nor an inline array of
+    // tables can be written back that way. The raw editor edits it.
     if (value.length > 0 && typeof value[0] === 'object') {
-      return { path, label, type: 'text', value: JSON.stringify(value, null, 2) }
+      return { path, label, type: 'json', value: JSON.stringify(value, null, 2), readOnly: true }
     }
     return { path, label, type: 'list', value: value as (string | number)[] }
   }

@@ -1,6 +1,7 @@
-import { describe, it, expect, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
+import { act, render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { KickBanDialog, LifecycleConfirmDialog } from './CommandDialogs'
+import { PAGE_MS } from '../../hooks/usePageFade'
 import { declaredLayer } from '../../lib/layers'
 
 afterEach(cleanup)
@@ -32,44 +33,37 @@ describe('command dialogs', () => {
     const { container } = render(
       <KickBanDialog type="kick" onCancel={() => {}} onSubmit={() => {}} />,
     )
-    const overlay = screen.getByPlaceholderText('Player name').closest('.fixed')
+    const overlay = screen.getByLabelText('Player name').closest('.fixed')
     expect(overlay).not.toBeNull()
     expect(container.contains(overlay)).toBe(false)
     expect(declaredLayer(overlay?.className ?? '')).toBe('dialog')
   })
 })
 
-// jsdom has no AnimationEvent, so React listens for the prefixed
-// `webkitAnimationEnd` there, and fireEvent.animationEnd (the unprefixed name)
-// reaches nothing. The event also needs its `animationName`, which is what
-// tells the dialog's own exit from any other animation ending inside it.
-function panelExitEnds(panel: Element | null) {
-  const ev = new Event('webkitAnimationEnd', { bubbles: true })
-  Object.defineProperty(ev, 'animationName', { value: 'modal-panel-out' })
-  fireEvent(panel as Element, ev)
-}
-
-// Closing is the entrance reversed (hooks/usePresence.ts): the dialog stays up,
-// inert, while its exit plays, and goes when the panel's animation ends.
+// Closing keeps the dialog up, inert, for the fade (components/ui/Dialog.tsx)
+// and unmounts it afterwards.
 describe('command dialogs closing', () => {
-  const kick = (type: 'kick' | 'ban' | null, onCancel = () => {}) => (
-    <KickBanDialog type={type} onCancel={onCancel} onSubmit={() => {}} />
+  const kick = (type: 'kick' | 'ban' | null) => (
+    <KickBanDialog type={type} onCancel={() => {}} onSubmit={() => {}} />
   )
+  const nameField = () => screen.getByLabelText('Player name') as HTMLInputElement
 
-  it('plays the exit before the kick dialog unmounts', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('plays the fade before the kick dialog unmounts', () => {
     const { rerender } = render(kick('kick'))
     rerender(kick(null))
 
-    const overlay = screen.getByPlaceholderText('Player name').closest('.fixed')
-    expect(overlay?.className).toContain('modal-overlay-out')
-    expect(overlay?.className).toContain('pointer-events-none')
-    expect(overlay?.hasAttribute('inert')).toBe(true)
+    expect(nameField().closest('.fixed')?.hasAttribute('inert')).toBe(true)
 
-    panelExitEnds(overlay?.firstElementChild ?? null)
-    expect(screen.queryByPlaceholderText('Player name')).toBeNull()
+    act(() => {
+      vi.advanceTimersByTime(PAGE_MS + 10)
+    })
+    expect(screen.queryByLabelText('Player name')).toBeNull()
   })
 
-  it('still draws the confirm it was closed from during the exit', () => {
+  it('still draws the confirm it was closed from during the fade', () => {
     const confirm = (action: 'force-stop' | null) => (
       <LifecycleConfirmDialog
         action={action}
@@ -83,15 +77,15 @@ describe('command dialogs closing', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
   })
 
-  it('opens with empty fields again after a full exit', () => {
+  it('opens with empty fields again after a full fade', () => {
     const { rerender } = render(kick('ban'))
-    fireEvent.change(screen.getByPlaceholderText('Player name'), { target: { value: 'Steve' } })
+    fireEvent.change(nameField(), { target: { value: 'Steve' } })
     rerender(kick(null))
-    panelExitEnds(
-      screen.getByPlaceholderText('Player name').closest('.fixed')?.firstElementChild ?? null,
-    )
+    act(() => {
+      vi.advanceTimersByTime(PAGE_MS + 10)
+    })
 
     rerender(kick('ban'))
-    expect((screen.getByPlaceholderText('Player name') as HTMLInputElement).value).toBe('')
+    expect(nameField().value).toBe('')
   })
 })
