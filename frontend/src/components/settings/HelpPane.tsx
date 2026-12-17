@@ -4,9 +4,9 @@ import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime'
 import { bugReportUrl } from '../../lib/bugReport'
 import { DOCS_URL } from '../../lib/docs'
 import { isRemoteBrowser } from '../../lib/ipc'
-import { SettingRow } from '../ui/SettingRow'
+import { Button } from '../ui/Button'
+import { ListRow, SettingGroup } from '../ui/SettingRow'
 import { CopyButton } from './CopyButton'
-import { QUIET_BUTTON } from './controls'
 
 function open(url: string) {
   try {
@@ -20,23 +20,21 @@ export function HelpPane({ version }: { version: string | null }) {
   const [copyError, setCopyError] = useState<string | null>(null)
 
   return (
-    <div className="flex flex-col">
-      <SettingRow label="Docs">
-        <button onClick={() => open(DOCS_URL)} className={QUIET_BUTTON}>
-          Open
-        </button>
-      </SettingRow>
-      <SettingRow label="Report an issue">
-        <button onClick={() => open(bugReportUrl(version))} className={QUIET_BUTTON}>
-          Open
-        </button>
-      </SettingRow>
-      {/* GetLogTail is desktop-only: the log names remote callers. */}
-      {!isRemoteBrowser() && (
-        <SettingRow label="Konnekt log" note={copyError ?? undefined}>
-          <CopyButton text={GetLogTail} onResult={setCopyError} />
-        </SettingRow>
-      )}
+    <div className="max-w-md">
+      <SettingGroup>
+        <ListRow label="Docs">
+          <Button onClick={() => open(DOCS_URL)}>Open</Button>
+        </ListRow>
+        <ListRow label="Report an issue">
+          <Button onClick={() => open(bugReportUrl(version))}>Open</Button>
+        </ListRow>
+        {/* GetLogTail is desktop-only: the log names remote callers. */}
+        {!isRemoteBrowser() && (
+          <ListRow label="Konnekt log" sub={copyError ?? undefined}>
+            <CopyButton text={GetLogTail} onResult={setCopyError} />
+          </ListRow>
+        )}
+      </SettingGroup>
     </div>
   )
 }

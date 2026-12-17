@@ -2,7 +2,8 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import * as App from '../../wailsjs/go/main/App'
 import { models } from '../../wailsjs/go/models'
-import { QuickCommandsPanel } from './QuickCommandsPanel'
+import { QuickCommandsPanel as Panel } from './QuickCommandsPanel'
+import { TileShapeContext } from '../tiles/TileWrapper/useTileShape'
 import { useCommandsStore } from '../stores/useCommandsStore'
 
 vi.mock('../../wailsjs/go/main/App')
@@ -21,6 +22,14 @@ const LIFECYCLE_ITEMS = models.CommandButtonSet.createFrom({
 // Vitest runs with `globals: false`, so RTL cannot register its own auto-cleanup
 // afterEach and a previous test's DOM would still be mounted.
 afterEach(cleanup)
+
+// The strip face wraps every name as a chip, so each is in the document even
+// where jsdom measures no room, which the row faces would report as none.
+const QuickCommandsPanel = ({ serverId }: { serverId: string }) => (
+  <TileShapeContext.Provider value="strip">
+    <Panel serverId={serverId} />
+  </TileShapeContext.Provider>
+)
 
 // The other half of #109's backend gate. A rejected power action used to
 // vanish into `.catch(console.error)`, so the gate's "another power action is

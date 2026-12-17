@@ -17,6 +17,9 @@
 > [!NOTE]
 > The block does not filter addresses, so a URL on the local network works.
 
+> [!TIP]
+> Fields can read live values, sums and trigger values, as on [Values in fields](/docs/field-values.html).
+
 ```flow
 Cron Schedule: 0 * * * *
 [onComplete]

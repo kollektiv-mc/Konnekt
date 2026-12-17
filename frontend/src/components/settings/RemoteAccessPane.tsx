@@ -3,19 +3,19 @@ import { useRemoteStore } from '../../stores/useRemoteStore'
 import type { RemoteDevice } from '../../stores/useRemoteStore'
 import { relativeMs } from '../../lib/format'
 import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime'
-import { SettingRow } from '../ui/SettingRow'
-import { Toggle } from '../ui/Toggle'
+import { Button } from '../ui/Button'
+import { FadeText } from '../ui/FadeText'
+import { ListRow, SettingGroup, ToggleRow } from '../ui/SettingRow'
+import { Tag } from '../ui/Tag'
+import { TextInput } from '../ui/TextInput'
 import { AuthenticatorSection } from './AuthenticatorSection'
 import { ClaudeSection } from './ClaudeSection'
-import { CopyButton } from './CopyButton'
 import { PendingDeviceCard } from './PendingDeviceCard'
 import { TunnelSection } from './TunnelSection'
-import { ACCENT_BUTTON, DANGER_BUTTON, QUIET_BUTTON, TEXT_INPUT } from './controls'
 
 // The listener binds loopback and serves plain HTTP; there is no TLS to name.
 const LISTENER_SCHEME = 'http:'
 const MIN_PASSWORD = 12
-const SECTION = 'border-border-subtle border-b-hairline py-3'
 
 /** "Nobody connected", "1 browser connected", "3 browsers connected". */
 function clientsLine(clients: number): string {
@@ -39,19 +39,14 @@ function AddressRow({ addr, clients }: { addr: string; clients: number }) {
   }
 
   return (
-    <div className={SECTION}>
-      <div className="flex items-center justify-between gap-4">
-        <span className="text-text-secondary text-xs">On this computer</span>
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="text-text-muted text-1xs truncate font-mono">{url}</span>
-          <CopyButton text={url} />
-          <button onClick={open} className={QUIET_BUTTON}>
-            Open ↗
-          </button>
-        </div>
-      </div>
-      <p className="text-text-muted mt-1.5 text-xs">{clientsLine(clients)}</p>
-    </div>
+    <ListRow label="This network" sub={clientsLine(clients)}>
+      <span className="text-text-primary max-w-56 min-w-0">
+        <FadeText copy={url} copyLabel="Copy address">
+          {addr}
+        </FadeText>
+      </span>
+      <Button onClick={open}>Open</Button>
+    </ListRow>
   )
 }
 
@@ -82,6 +77,7 @@ export function RemoteAccessPane() {
   } = useRemoteStore()
   const [busy, setBusy] = useState(false)
   const [password, setPasswordText] = useState('')
+  const [changingPassword, setChangingPassword] = useState(false)
 
   // Every action records a refusal in the store's `error`, shown in the banner
   // above, so the catch only stops the rejection going unhandled.
@@ -117,7 +113,10 @@ export function RemoteAccessPane() {
   }
 
   const submitPassword = async () => {
-    if (await run(() => setPassword(password))) setPasswordText('')
+    if (await run(() => setPassword(password))) {
+      setPasswordText('')
+      setChangingPassword(false)
+    }
   }
 
   const disabled = !loaded || busy
@@ -126,12 +125,11 @@ export function RemoteAccessPane() {
   const pending = access.pendingDevices
 
   return (
-    <div>
+    // The board spaces this pane's title 20px from its content, 4px under the
+    // pane's 24px gap.
+    <div className="-mt-1 flex flex-col gap-6">
       {error && (
-        <div
-          role="alert"
-          className="text-danger border-danger/20 bg-danger/10 border-hairline my-2 rounded px-3 py-2 font-mono text-xs"
-        >
+        <div role="alert" className="text-danger bg-danger/10 px-3 py-2 text-xs">
           Couldn&apos;t do that: {error}
         </div>
       )}
@@ -145,124 +143,122 @@ export function RemoteAccessPane() {
         />
       ))}
 
-      <SettingRow label="Remote access" note={passwordSet ? undefined : 'Set a password first.'}>
-        <Toggle
-          checked={access.running}
-          disabled={disabled || !passwordSet}
-          onChange={(on) => void run(on ? start : stop)}
-        />
-      </SettingRow>
-
-      {access.running && <AddressRow addr={access.addr} clients={access.clients} />}
-
-      <TunnelSection
-        tunnel={access.tunnel}
-        listening={access.running}
-        disabled={disabled}
-        onStart={() => void run(startTunnel)}
-        onStop={() => void run(stopTunnel)}
-        onSaveNamed={(hostname, port, token) => run(() => saveNamedTunnel(hostname, port, token))}
-        onForgetNamed={() => void run(forgetNamedTunnel)}
-      />
-
-      <ClaudeSection
-        local={access.localMcp}
-        connectors={access.connectors}
-        passwordSet={passwordSet}
-        disabled={disabled}
-        onLocal={(on) => void run(() => setLocalMCPEnabled(on))}
-        onConnectors={(on) => void run(() => setConnectorsEnabled(on))}
-        onRevoke={(id) => void run(() => revokeGrant(id))}
-        onRevokeAll={() => void run(revokeAllGrants)}
-      />
-
-      <div className={SECTION}>
-        <span className="text-text-primary text-sm">Password</span>
-        <p className="text-text-muted mt-0.5 mb-3 text-xs">
-          {passwordSet ? 'A password is set.' : 'No password yet.'}
-        </p>
-        <div className="flex items-center gap-2">
-          <input
-            type="password"
-            autoComplete="new-password"
-            aria-label="New password"
-            placeholder="At least 12 characters"
-            value={password}
-            disabled={disabled}
-            onChange={(e) => setPasswordText(e.target.value)}
-            className={`${TEXT_INPUT} flex-1`}
-          />
-          <button
-            disabled={disabled || password.length < MIN_PASSWORD}
-            onClick={() => void submitPassword()}
-            className={ACCENT_BUTTON}
-          >
-            {passwordSet ? 'Change password' : 'Set password'}
-          </button>
-        </div>
-        {passwordSet && (
-          <p className="text-text-muted mt-1.5 text-xs">Changing it signs every device out.</p>
-        )}
-      </div>
-
-      {passwordSet && (
-        <AuthenticatorSection
-          enrolled={access.authenticator.enrolled}
-          stepUp={access.authenticator.stepUp}
-          disabled={disabled}
-          onBegin={beginSetup}
-          onConfirm={confirmCode}
-          onStepUp={(on) => void run(() => setStepUp(on))}
-          onRemove={() => void run(removeAuthenticator)}
-        />
-      )}
-
-      <div className="py-3">
-        <span className="text-text-primary text-sm">Approved devices</span>
-        {devices.length === 0 ? (
-          <p className="text-text-muted mt-0.5 text-xs">
-            No device has been approved yet. Sign in from a browser and approve it here.
-          </p>
-        ) : (
-          <>
-            <ul className="mt-2 flex flex-col gap-2">
-              {devices.map((device) => (
-                <li key={device.id} className="flex items-center justify-between gap-3">
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-text-secondary flex items-center gap-2 text-xs">
-                      <span className="truncate">{device.name}</span>
-                      {device.sessions > 0 && (
-                        <span className="bg-hover text-text-faint border-border-subtle border-hairline text-2xs shrink-0 rounded px-1.5 py-0.5">
-                          signed in
-                        </span>
-                      )}
-                    </span>
-                    <span className="text-text-muted text-1xs">{lastSignedIn(device)}</span>
-                  </div>
-                  <button
-                    disabled={disabled}
-                    onClick={() => void run(() => removeDevice(device.id))}
-                    className={DANGER_BUTTON}
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-3 flex items-center gap-3">
-              <button
-                disabled={disabled}
-                onClick={() => void run(revokeSessions)}
-                className={QUIET_BUTTON}
+      <div className="grid grid-cols-2 items-start gap-8 max-lg:grid-cols-1">
+        <div className="flex min-w-0 flex-col gap-6">
+          <SettingGroup title="Access">
+            <ToggleRow
+              label="Remote access"
+              sub={passwordSet ? undefined : 'Set a password first.'}
+              checked={access.running}
+              disabled={disabled || !passwordSet}
+              onChange={(on) => void run(on ? start : stop)}
+            />
+            {access.running && <AddressRow addr={access.addr} clients={access.clients} />}
+            <ListRow label="Password">
+              {passwordSet && <span className="text-text-muted tracking-[2px]">••••••••••••</span>}
+              <Button disabled={disabled} onClick={() => setChangingPassword((v) => !v)}>
+                {passwordSet ? 'Change' : 'Set'}
+              </Button>
+            </ListRow>
+            {(changingPassword || !passwordSet) && (
+              <ListRow
+                label=""
+                sub={passwordSet ? 'Changing it signs every device out.' : undefined}
               >
-                Sign out everywhere
-              </button>
-              <span className="text-text-muted text-1xs">
-                Devices stay approved and sign in again with the password.
-              </span>
-            </div>
-          </>
-        )}
+                <TextInput
+                  type="password"
+                  autoComplete="new-password"
+                  label="New password"
+                  placeholder="At least 12 characters"
+                  value={password}
+                  disabled={disabled}
+                  onChange={(e) => setPasswordText(e.target.value)}
+                  className="w-56 py-1.5"
+                />
+                <Button
+                  disabled={disabled || password.length < MIN_PASSWORD}
+                  onClick={() => void submitPassword()}
+                >
+                  {passwordSet ? 'Change password' : 'Set password'}
+                </Button>
+              </ListRow>
+            )}
+          </SettingGroup>
+
+          <TunnelSection
+            tunnel={access.tunnel}
+            listening={access.running}
+            disabled={disabled}
+            onStart={() => void run(startTunnel)}
+            onStop={() => void run(stopTunnel)}
+            onSaveNamed={(hostname, port, token) =>
+              run(() => saveNamedTunnel(hostname, port, token))
+            }
+            onForgetNamed={() => void run(forgetNamedTunnel)}
+          />
+
+          {passwordSet && (
+            <AuthenticatorSection
+              enrolled={access.authenticator.enrolled}
+              stepUp={access.authenticator.stepUp}
+              disabled={disabled}
+              onBegin={beginSetup}
+              onConfirm={confirmCode}
+              onStepUp={(on) => void run(() => setStepUp(on))}
+              onRemove={() => void run(removeAuthenticator)}
+            />
+          )}
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-6">
+          <SettingGroup title="Approved devices">
+            {devices.length === 0 && (
+              <ListRow label="No device yet" sub="Sign in from a browser and approve it here" />
+            )}
+            {devices.map((device) => (
+              <ListRow
+                key={device.id}
+                label={
+                  <span className="flex items-center gap-2">
+                    {device.name}
+                    {device.sessions > 0 && <Tag>Signed in</Tag>}
+                  </span>
+                }
+                sub={lastSignedIn(device)}
+              >
+                <Button
+                  disabled={disabled}
+                  onClick={() => void run(() => removeDevice(device.id))}
+                  aria-label={`Remove ${device.name}`}
+                >
+                  Remove
+                </Button>
+              </ListRow>
+            ))}
+            {devices.length > 0 && (
+              <ListRow label="Sign out everywhere" sub="Devices stay approved">
+                <Button
+                  disabled={disabled}
+                  onClick={() => void run(revokeSessions)}
+                  aria-label="Sign out everywhere"
+                >
+                  Sign out
+                </Button>
+              </ListRow>
+            )}
+          </SettingGroup>
+
+          <ClaudeSection
+            local={access.localMcp}
+            connectors={access.connectors}
+            passwordSet={passwordSet}
+            disabled={disabled}
+            onLocal={(on) => void run(() => setLocalMCPEnabled(on))}
+            onConnectors={(on) => void run(() => setConnectorsEnabled(on))}
+            onRevoke={(id) => void run(() => revokeGrant(id))}
+            onRevokeAll={() => void run(revokeAllGrants)}
+          />
+        </div>
       </div>
     </div>
   )

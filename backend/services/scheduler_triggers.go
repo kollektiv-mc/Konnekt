@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"strconv"
@@ -127,7 +128,7 @@ func (s *SchedulerService) fireTypedEventTriggers(serverID, triggerType, configT
 				continue
 			}
 			cooldownKey := g.ID + ":" + node.ID
-			if !s.cooldownAllows(cooldownKey, node.Config) {
+			if !s.cooldownAllows(cooldownKey, s.triggerConfig(g, node)) {
 				continue
 			}
 			seed := map[string]map[string]interface{}{
@@ -159,7 +160,7 @@ func (s *SchedulerService) fireRoutedEventTriggers(serverID, triggerType string,
 				continue
 			}
 			cooldownKey := g.ID + ":" + node.ID
-			if !s.cooldownAllows(cooldownKey, node.Config) {
+			if !s.cooldownAllows(cooldownKey, s.triggerConfig(g, node)) {
 				continue
 			}
 			seed := map[string]map[string]interface{}{
@@ -189,22 +190,18 @@ func (s *SchedulerService) fireTPSTriggers(serverID string, snap models.StatsSna
 			if node.Type != "trigger.tpsThreshold" {
 				continue
 			}
+			cfg := s.triggerConfig(g, node)
 			threshold := 14.0
-			if v, ok := node.Config["threshold"]; ok {
-				switch n := v.(type) {
-				case float64:
-					threshold = n
-				case string:
-					if f, err := strconv.ParseFloat(n, 64); err == nil {
-						threshold = f
-					}
-				}
+			if n, ok := numberValue(cfg["threshold"]); ok {
+				threshold = n
 			}
-			if snap.TPS >= threshold {
+			// A negative TPS means it is not measured (CurrentTPS), which is
+			// not lag (#748).
+			if snap.TPS < 0 || snap.TPS >= threshold {
 				continue
 			}
 			cooldownKey := g.ID + ":" + node.ID
-			if !s.cooldownAllows(cooldownKey, node.Config) {
+			if !s.cooldownAllows(cooldownKey, cfg) {
 				continue
 			}
 			seed := map[string]map[string]interface{}{
@@ -263,15 +260,11 @@ func (s *SchedulerService) graphAnswersTo(g models.Graph, serverID string) bool 
 
 // cooldownAllows returns true if enough time has elapsed since this trigger last
 // fired. Default cooldown is 5 minutes; configurable via "cooldownSeconds".
+// config is the trigger's triggerConfig, read before cooldownMu is taken.
 func (s *SchedulerService) cooldownAllows(key string, config map[string]interface{}) bool {
 	cooldown := 5 * 60 * time.Second
-	if v, ok := config["cooldownSeconds"]; ok {
-		switch n := v.(type) {
-		case float64:
-			if n >= 0 {
-				cooldown = time.Duration(n) * time.Second
-			}
-		}
+	if n, ok := numberValue(config["cooldownSeconds"]); ok && n >= 0 {
+		cooldown = time.Duration(n * float64(time.Second))
 	}
 
 	s.cooldownMu.Lock()
@@ -282,6 +275,65 @@ func (s *SchedulerService) cooldownAllows(key string, config map[string]interfac
 	}
 	s.lastFired[key] = time.Now()
 	return true
+}
+
+// triggerConfigTimeout bounds pulling the values wired into one trigger. The
+// checks run one after another, so a Read Attribute that cannot reach the
+// server must not hold up the triggers after it for long.
+const triggerConfigTimeout = 5 * time.Second
+
+// triggerConfig is the config a trigger is checked with: its fields, overlaid
+// with the values wired into its data inputs, as executeNode overlays them for
+// every other block (port id == config key). A trigger fires before any run
+// exists, so the data blocks feeding it are pulled here, on every check. A
+// source that is not a pure data block, such as an action's output, yields
+// nothing and the field stands, as it does in a run.
+//
+// A node with no data edge into it gets node.Config back and nothing is built:
+// the TPS triggers are checked on every stats snapshot and the time triggers
+// every minute. Callers hold neither s.mu nor s.cooldownMu, since a data block
+// can reach the server.
+func (s *SchedulerService) triggerConfig(g models.Graph, node models.Node) map[string]interface{} {
+	wired := false
+	for _, e := range g.Edges {
+		if e.Kind == "data" && e.Target == node.ID {
+			wired = true
+			break
+		}
+	}
+	if !wired {
+		return node.Config
+	}
+
+	nodeByID := make(map[string]models.Node, len(g.Nodes))
+	for _, n := range g.Nodes {
+		nodeByID[n.ID] = n
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), triggerConfigTimeout)
+	defer cancel()
+	outputs := make(map[string]map[string]interface{})
+	scope := newAttrScope(s.deps, s.runServerID(g), nil)
+	s.pullDataDependencies(ctx, node.ID, g.Edges, nodeByID, outputs, scope, make(map[string]bool))
+
+	cfg := make(map[string]interface{}, len(node.Config))
+	for k, v := range node.Config {
+		cfg[k] = v
+	}
+	for k, v := range resolveDataInputs(node.ID, g.Edges, outputs) {
+		cfg[k] = v
+	}
+	return cfg
+}
+
+// triggerInterval is an Interval trigger's period from its triggerConfig: an
+// hour unless intervalMinutes is a positive number.
+func triggerInterval(cfg map[string]interface{}) time.Duration {
+	minutes := 60.0
+	if n, ok := numberValue(cfg["intervalMinutes"]); ok && n > 0 {
+		minutes = n
+	}
+	// Multiplied as a float so a wired 0.5 is 30 s, not a truncated 0.
+	return time.Duration(minutes * float64(time.Minute))
 }
 
 // runTimeTicker evaluates time-based triggers once per minute.
@@ -340,16 +392,7 @@ func (s *SchedulerService) evaluateTimeTriggers(now time.Time) {
 
 func (s *SchedulerService) maybeFireInterval(g models.Graph, node models.Node, now time.Time) {
 	key := g.ID + ":" + node.ID
-	minutes := 60.0
-	if v, ok := node.Config["intervalMinutes"]; ok {
-		switch n := v.(type) {
-		case float64:
-			if n > 0 {
-				minutes = n
-			}
-		}
-	}
-	interval := time.Duration(minutes) * time.Minute
+	interval := triggerInterval(s.triggerConfig(g, node))
 
 	s.cooldownMu.Lock()
 	last, ok := s.lastFired[key]
@@ -372,6 +415,7 @@ func (s *SchedulerService) maybeFireInterval(g models.Graph, node models.Node, n
 }
 
 func (s *SchedulerService) maybeFireTimeOfDay(g models.Graph, node models.Node, now time.Time) {
+	node.Config = s.triggerConfig(g, node)
 	h, m, ok := parseTimeOfDay(node)
 	if !ok || now.Hour() != h || now.Minute() != m {
 		return
@@ -393,12 +437,12 @@ func (s *SchedulerService) maybeFireTimeOfDay(g models.Graph, node models.Node, 
 }
 
 // maybeFireCron evaluates a "m h dom mon dow" cron expression at minute resolution.
+// An expression parseCron rejects never fires; the editor warns about it
+// (cronWarnings).
 func (s *SchedulerService) maybeFireCron(g models.Graph, node models.Node, now time.Time) {
-	expr, _ := node.Config["cron"].(string)
-	if expr == "" {
-		return
-	}
-	if !cronMatches(expr, now) {
+	expr, _ := s.triggerConfig(g, node)["cron"].(string)
+	sched, err := parseCron(expr)
+	if err != nil || !sched.matches(now) {
 		return
 	}
 	// Debounce: fire at most once per minute.
@@ -417,52 +461,142 @@ func (s *SchedulerService) maybeFireCron(g models.Graph, node models.Node, now t
 	go func() { s.runGraph(gCopy, nID, "time:cron", seed) }()
 }
 
-// cronMatches evaluates a five-field "m h dom mon dow" cron expression.
-func cronMatches(expr string, t time.Time) bool {
-	fields := strings.Fields(expr)
-	if len(fields) != 5 {
+// cronSchedule is a parsed cron expression: bit v of fields[i] is set when
+// field i allows the value v. The fields are minute, hour, day of month, month
+// and day of week, in that order.
+type cronSchedule struct {
+	fields [5]uint64
+	// domStar and dowStar record a day field written starting with "*". Only
+	// when neither is does a day matching either field fire, as in cronie.
+	domStar, dowStar bool
+}
+
+type cronField struct {
+	name     string
+	min, max int
+	names    []string // names[i] stands for min+i
+}
+
+var cronFields = [5]cronField{
+	{name: "minute", min: 0, max: 59},
+	{name: "hour", min: 0, max: 23},
+	{name: "day of month", min: 1, max: 31},
+	{name: "month", min: 1, max: 12, names: []string{
+		"jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"}},
+	// 7 is Sunday as well as 0; parseCron folds it onto 0.
+	{name: "day of week", min: 0, max: 7, names: []string{
+		"sun", "mon", "tue", "wed", "thu", "fri", "sat"}},
+}
+
+var cronMacros = map[string]string{
+	"@yearly":   "0 0 1 1 *",
+	"@annually": "0 0 1 1 *",
+	"@monthly":  "0 0 1 * *",
+	"@weekly":   "0 0 * * 0",
+	"@daily":    "0 0 * * *",
+	"@midnight": "0 0 * * *",
+	"@hourly":   "0 * * * *",
+}
+
+// parseCron reads a five-field "m h dom mon dow" expression or a macro, as
+// crontab(5) describes them. Names and macros are case-insensitive.
+func parseCron(expr string) (cronSchedule, error) {
+	expr = strings.ToLower(strings.TrimSpace(expr))
+	if strings.HasPrefix(expr, "@") {
+		m, ok := cronMacros[expr]
+		if !ok {
+			return cronSchedule{}, fmt.Errorf("%q is not a macro", expr)
+		}
+		expr = m
+	}
+	parts := strings.Fields(expr)
+	if len(parts) != 5 {
+		return cronSchedule{}, fmt.Errorf("it has %d fields instead of 5", len(parts))
+	}
+	var c cronSchedule
+	for i, part := range parts {
+		bits, err := parseCronField(part, cronFields[i])
+		if err != nil {
+			return cronSchedule{}, err
+		}
+		c.fields[i] = bits
+	}
+	if c.fields[4]&(1<<7) != 0 {
+		c.fields[4] |= 1
+	}
+	c.domStar = strings.HasPrefix(parts[2], "*")
+	c.dowStar = strings.HasPrefix(parts[4], "*")
+	return c, nil
+}
+
+// parseCronField reads one field: a list of "*", values and ranges, each with
+// an optional step. A lone value with a step runs to the field's maximum.
+func parseCronField(s string, f cronField) (uint64, error) {
+	var bits uint64
+	for _, item := range strings.Split(s, ",") {
+		rng, stepText, hasStep := strings.Cut(item, "/")
+		step := 1
+		if hasStep {
+			n, err := strconv.Atoi(stepText)
+			if err != nil || n < 1 {
+				return 0, fmt.Errorf("%s step %q is not a whole number of at least 1", f.name, stepText)
+			}
+			step = n
+		}
+		lo, hi := f.min, f.max
+		if rng != "*" {
+			loText, hiText, isRange := strings.Cut(rng, "-")
+			var err error
+			if lo, err = f.value(loText); err != nil {
+				return 0, err
+			}
+			switch {
+			case isRange:
+				if hi, err = f.value(hiText); err != nil {
+					return 0, err
+				}
+				if lo > hi {
+					return 0, fmt.Errorf("%s range %q starts above its end", f.name, rng)
+				}
+			case !hasStep:
+				hi = lo
+			}
+		}
+		for v := lo; v <= hi; v += step {
+			bits |= 1 << v
+		}
+	}
+	return bits, nil
+}
+
+// value reads a number or a name in the field's range.
+func (f cronField) value(s string) (int, error) {
+	if n, err := strconv.Atoi(s); err == nil {
+		if n < f.min || n > f.max {
+			return 0, fmt.Errorf("%s %d is outside %d to %d", f.name, n, f.min, f.max)
+		}
+		return n, nil
+	}
+	for i, name := range f.names {
+		if s == name {
+			return f.min + i, nil
+		}
+	}
+	if f.names == nil {
+		return 0, fmt.Errorf("%s %q is not a number", f.name, s)
+	}
+	return 0, fmt.Errorf("%s %q is not a number or a name", f.name, s)
+}
+
+// matches reports whether the schedule fires in the minute t falls in.
+func (c cronSchedule) matches(t time.Time) bool {
+	has := func(field, v int) bool { return c.fields[field]&(1<<v) != 0 }
+	if !has(0, t.Minute()) || !has(1, t.Hour()) || !has(3, int(t.Month())) {
 		return false
 	}
-	vals := []int{t.Minute(), t.Hour(), t.Day(), int(t.Month()), int(t.Weekday())}
-	maxes := []int{59, 23, 31, 12, 6}
-	for i, field := range fields {
-		if !cronFieldMatches(field, vals[i], maxes[i]) {
-			return false
-		}
+	dom, dow := has(2, t.Day()), has(4, int(t.Weekday()))
+	if c.domStar || c.dowStar {
+		return dom && dow
 	}
-	return true
-}
-
-func cronFieldMatches(field string, val, max int) bool {
-	if field == "*" {
-		return true
-	}
-	// Step: */n
-	if strings.HasPrefix(field, "*/") {
-		n, err := strconv.Atoi(field[2:])
-		if err != nil || n <= 0 {
-			return false
-		}
-		return val%n == 0
-	}
-	// Comma-separated list.
-	for _, part := range strings.Split(field, ",") {
-		if cronRangeMatches(part, val, max) {
-			return true
-		}
-	}
-	return false
-}
-
-func cronRangeMatches(part string, val, _ int) bool {
-	if idx := strings.Index(part, "-"); idx >= 0 {
-		lo, e1 := strconv.Atoi(part[:idx])
-		hi, e2 := strconv.Atoi(part[idx+1:])
-		if e1 != nil || e2 != nil {
-			return false
-		}
-		return val >= lo && val <= hi
-	}
-	n, err := strconv.Atoi(part)
-	return err == nil && n == val
+	return dom || dow
 }

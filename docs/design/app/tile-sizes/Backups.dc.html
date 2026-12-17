@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Backups sizes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&amp;family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg-base:#05060a;--bg-surface:rgba(255,255,255,.025);--bg-elevated:rgba(18,20,30,.82);--bg-overlay:#10111a;--hover-surface:rgba(255,255,255,.05);--active-surface:rgba(255,255,255,.08);--border-subtle:rgba(255,255,255,.06);--border-hover:rgba(255,255,255,.12);--text-primary:#fff;--text-secondary:rgba(255,255,255,.6);--text-muted:rgba(255,255,255,.4);--text-faint:rgba(255,255,255,.25);--accent:#4ade80;--success:#22c55e;--warning:#f59e0b;--danger:#f87171;--danger-surface:rgba(248,113,113,.1);--text-1xs:11px;--text-xs:12px;--text-base:13px;--text-sm:14px;--text-xl:20px;--text-2xl:28px;--font-sans:'Schibsted Grotesk',sans-serif;--font-mono:'JetBrains Mono',monospace;--hairline:.5px}
+body{margin:0;background:var(--bg-base)}
+button{font:inherit;cursor:pointer}
+.e-pan{background:var(--bg-surface);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;flex:none}
+.e-hd{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px}
+.e-hd h2{margin:0;font-size:var(--text-base);font-weight:600}.e-hd span{color:var(--text-muted)}
+.e-bd{padding:4px 12px 12px;display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;overflow:hidden}
+.cap{margin:0 0 10px;color:var(--text-muted)}.cap b{color:var(--text-primary);font-weight:600;margin-right:8px}
+.fig{display:flex;flex-direction:column;gap:4px}.fig b{font-size:var(--text-2xl);font-weight:600;letter-spacing:-.02em;line-height:1;white-space:nowrap}.fig span{color:var(--text-muted)}
+.e-btn{background:var(--hover-surface);color:var(--text-primary);border:0;padding:6px 12px}
+.b{display:flex;gap:12px;height:32px;align-items:center}.b span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+.mu{color:var(--text-muted)}
+.gr{display:flex;align-items:flex-end;gap:6px;flex:1;min-height:0}
+.gr i{flex:1;background:var(--active-surface)}.gr i.e{background:none;outline:1px dashed var(--border-hover);outline-offset:-1px;height:100%}
+</style>
+</helmet>
+<div style="width: 1520px; height: 740px; box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; gap: 40px; background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-base)">
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div>
+      <p class="cap"><b>Strip</b>4×2 · 472 × 136</p>
+      <section class="e-pan" style="width: 472px; height: 136px">
+        <div class="e-hd"><h2>Backups</h2><span>492 GB</span></div>
+        <div class="e-bd" style="padding-top: 12px; flex-direction: row; align-items: flex-start; gap: 32px">
+          <div class="fig"><b>1 h ago</b><span>Last backup</span></div>
+          <div class="fig"><b>101 GB</b><span>Size</span></div>
+          <button class="e-btn" style="margin-left: auto">Back up now</button>
+        </div>
+      </section>
+    </div>
+    <div>
+      <p class="cap"><b>Card</b>3×4 · 352 × 279, also Column and Tall</p>
+      <section class="e-pan" style="width: 352px; height: 279px">
+        <div class="e-hd"><h2>Backups</h2><span>492 GB</span></div>
+        <div class="e-bd" style="gap: 0">
+          <div class="b"><span>48213</span><span class="mu">101 GB</span><span class="mu" style="width: 64px; text-align: right">1 h ago</span></div>
+          <div class="b"><span>47908</span><span class="mu">101 GB</span><span class="mu" style="width: 64px; text-align: right">13 h ago</span></div>
+          <div class="b"><span>Before 1.21.1 update</span><span class="mu">98 GB</span><span class="mu" style="width: 64px; text-align: right">Wed</span></div>
+          <div class="b"><span>47011</span><span class="mu">97 GB</span><span class="mu" style="width: 64px; text-align: right">Tue</span></div>
+          <div class="b"><span>46588</span><span class="mu">95 GB</span><span class="mu" style="width: 64px; text-align: right">Mon</span></div>
+          <div style="margin-top: auto; display: flex"><button class="e-btn">Back up now</button></div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div>
+    <p class="cap"><b>Wide</b>8×4 · 950 × 279</p>
+    <section class="e-pan" style="width: 950px; height: 279px">
+      <div class="e-hd"><h2>Backups</h2><span>492 GB</span></div>
+      <div class="e-bd" style="flex-direction: row; gap: 40px">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+          <div class="gr" aria-label="Backup size over the last 14 days" role="img">
+            <i style="height: 52%"></i><i style="height: 55%"></i><i style="height: 58%"></i><i style="height: 60%"></i><i style="height: 63%"></i><i style="height: 66%"></i><i style="height: 70%"></i><i style="height: 74%"></i><i style="height: 79%"></i><i style="height: 84%"></i><i style="height: 92%"></i><i class="e"></i><i class="e"></i><i class="e"></i>
+          </div>
+          <div style="display: flex; justify-content: space-between" class="mu"><span>14 days</span><span>Today</span></div>
+        </div>
+        <div style="width: 380px; flex: none; display: flex; flex-direction: column">
+          <div class="b"><span>48213</span><span class="mu">101 GB</span><span class="mu" style="width: 64px; text-align: right">1 h ago</span></div>
+          <div class="b"><span>47908</span><span class="mu">101 GB</span><span class="mu" style="width: 64px; text-align: right">13 h ago</span></div>
+          <div class="b"><span>Before 1.21.1 update</span><span class="mu">98 GB</span><span class="mu" style="width: 64px; text-align: right">Wed</span></div>
+          <div class="b"><span>47011</span><span class="mu">97 GB</span><span class="mu" style="width: 64px; text-align: right">Tue</span></div>
+          <div class="b"><span>46588</span><span class="mu">95 GB</span><span class="mu" style="width: 64px; text-align: right">Mon</span></div>
+          <div style="margin-top: auto; display: flex"><button class="e-btn">Back up now</button></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1520,"height":740}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

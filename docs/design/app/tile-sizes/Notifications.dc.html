@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notifications sizes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&amp;family=Schibsted+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg-base:#05060a;--bg-surface:rgba(255,255,255,.025);--bg-elevated:rgba(18,20,30,.82);--bg-overlay:#10111a;--hover-surface:rgba(255,255,255,.05);--active-surface:rgba(255,255,255,.08);--border-subtle:rgba(255,255,255,.06);--border-hover:rgba(255,255,255,.12);--text-primary:#fff;--text-secondary:rgba(255,255,255,.6);--text-muted:rgba(255,255,255,.4);--text-faint:rgba(255,255,255,.25);--accent:#4ade80;--success:#22c55e;--warning:#f59e0b;--danger:#f87171;--danger-surface:rgba(248,113,113,.1);--text-1xs:11px;--text-xs:12px;--text-base:13px;--text-sm:14px;--text-xl:20px;--text-2xl:28px;--font-sans:'Schibsted Grotesk',sans-serif;--font-mono:'JetBrains Mono',monospace;--hairline:.5px}
+body{margin:0;background:var(--bg-base)}
+.e-pan{background:var(--bg-surface);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;flex:none}
+.e-hd{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px}
+.e-hd h2{margin:0;font-size:var(--text-base);font-weight:600}.e-hd span{color:var(--text-muted)}
+.e-bd{padding:4px 12px 12px;display:grid;grid-template-rows:repeat(7,minmax(0,1fr));min-height:0;flex:1;overflow:hidden}
+.cap{margin:0 0 10px;color:var(--text-muted)}.cap b{color:var(--text-primary);font-weight:600;margin-right:8px}
+.n{display:flex;align-items:center;gap:12px;min-width:0;padding:0 8px;margin:0 -8px}
+.n:hover,.n.hv{background:var(--hover-surface)}
+.n>span:first-child{width:40px;flex:none}
+.fd{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+.ch{flex:none;background:var(--active-surface);color:var(--text-secondary);font-size:var(--text-xs);padding:2px 6px}
+.d{width:6px!important;height:6px;flex:none}
+</style>
+</helmet>
+<div style="width: 1520px; height: 740px; box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; gap: 40px; background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-base)">
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div>
+      <p class="cap"><b>Column</b>2×4 · 233 × 279</p>
+      <section class="e-pan" style="width: 233px; height: 279px">
+        <div class="e-hd"><h2>Notifications</h2></div>
+        <div class="e-bd">
+          <div class="n" style="gap: 10px"><span class="d" style="background: var(--danger)"></span><span class="fd">Run failed: Distant Horizons. Publish DH Snapshot could not reach lod.example.gg.</span></div>
+          <div class="n" style="gap: 10px"><span class="d" style="background: var(--warning)"></span><span class="fd">Auto-save is still off: the server did not accept save-on</span></div>
+          <div class="n" style="gap: 10px"><span class="d" style="background: var(--warning)"></span><span class="fd">TPS dropped to 13.4 (below 14)</span></div>
+          <div class="n" style="gap: 10px"><span class="d" style="background: var(--text-muted)"></span><span class="fd">Backup complete, 101.24 GB</span></div>
+          <div class="n" style="gap: 10px"><span class="d" style="background: var(--text-muted)"></span><span class="fd">Survival started</span></div>
+          <div class="n" style="gap: 10px"><span class="d" style="background: var(--text-muted)"></span><span class="fd">3 mod updates</span></div>
+          <div class="n" style="gap: 10px"><span class="d" style="background: var(--text-muted)"></span><span class="fd">Auto Restart done, down 48 s</span></div>
+        </div>
+      </section>
+    </div>
+    <div>
+      <p class="cap"><b>Card</b>4×4 · 472 × 279, also Strip, Tall</p>
+      <section class="e-pan" style="width: 472px; height: 279px">
+        <div class="e-hd"><h2>Notifications</h2></div>
+        <div class="e-bd">
+          <div class="n"><span style="color: var(--danger)">11:58</span><span class="fd">Run failed: Distant Horizons. Publish DH Snapshot could not reach lod.example.gg.</span></div>
+          <div class="n hv"><span style="color: var(--warning)">11:57</span><span class="fd">Auto-save is still off: the server did not accept save-on (RCON connection refused)</span></div>
+          <div class="n"><span style="color: var(--warning)">11:54</span><span class="fd">TPS dropped to 13.4 (below 14)</span></div>
+          <div class="n"><span style="color: var(--text-muted)">11:51</span><span class="fd">Backup complete, 101.24 GB</span></div>
+          <div class="n"><span style="color: var(--text-muted)">11:20</span><span class="fd">Survival started</span></div>
+          <div class="n"><span style="color: var(--text-muted)">10:02</span><span class="fd">3 mod updates</span></div>
+          <div class="n"><span style="color: var(--text-muted)">05:01</span><span class="fd">Auto Restart done, down 48 s</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div>
+    <p class="cap"><b>Wide</b>8×4 · 950 × 279, row hovered</p>
+    <section class="e-pan" style="width: 950px; height: 279px">
+      <div class="e-hd"><h2>Notifications</h2></div>
+      <div class="e-bd">
+        <div class="n"><span style="color: var(--danger)">11:58</span><span class="fd">Run failed: Distant Horizons. Publish DH Snapshot could not reach lod.example.gg. Check the endpoint and your connection.</span><span class="ch">Creative</span><span class="ch">Scheduler</span></div>
+        <div class="n hv"><span style="color: var(--warning)">11:57</span><span class="fd">Auto-save is still off: the server did not accept save-on (RCON connection refused)</span><span class="ch">Creative</span><span class="ch">Backups</span></div>
+        <div class="n"><span style="color: var(--warning)">11:54</span><span class="fd">TPS dropped to 13.4 (below 14)</span><span class="ch">Creative</span><span class="ch">Performance</span></div>
+        <div class="n"><span style="color: var(--text-muted)">11:51</span><span class="fd">Backup complete, 101.24 GB</span><span class="ch">Creative</span><span class="ch">Backups</span></div>
+        <div class="n"><span style="color: var(--text-muted)">11:20</span><span class="fd">Survival started</span><span class="ch">Survival</span><span class="ch">Server</span></div>
+        <div class="n"><span style="color: var(--text-muted)">10:02</span><span class="fd">3 mod updates</span><span class="ch">Creative</span><span class="ch">Mods</span></div>
+        <div class="n"><span style="color: var(--text-muted)">05:01</span><span class="fd">Auto Restart done, down 48 s</span><span class="ch">Creative</span><span class="ch">Scheduler</span></div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1520,"height":740}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -15,8 +15,7 @@
 // |---------|-----------------------------------------------------------------|
 // | overlay | the maximized-tile backdrop and panel (Dashboard)               |
 // | modal   | a backdropped surface that replaces what is under it:           |
-// |         | SettingsModal, ServerManager, ModPreviewDialog,                 |
-// |         | PlayerDetailPopup                                               |
+// |         | SettingsModal, ServerManager, ModPreviewDialog                  |
 // | dialog  | a confirm or progress box that opens on top of a modal:         |
 // |         | DisconnectConfirm, ServerInstallModal, LoaderUpdateDialog,      |
 // |         | DependencyDialog, UnsavedChangesDialog, the command confirms,   |
@@ -41,16 +40,14 @@
 // the containing block. The maximized-tile overlay is a stacking context (it is
 // positioned and carries a z-index), so a surface rendered inside a tile is
 // clamped inside it whatever number it carries; the values that used to sit at
-// 400, 500 and 9999 inside tiles never escaped it either. The grid copy of a
-// tile is worse: react-grid-layout positions it with `transform: translate()`,
-// and a transformed ancestor is the containing block for `position: fixed`, so
-// a `fixed inset-0` overlay written inline in a tile covered the tile's own box
-// rather than the window (#257, measured in the demo as a 1224x456 backdrop on
-// a 1440x900 viewport). The rule that follows: an overlay raised from inside a
-// tile renders through a portal to document.body and keeps its layer class.
-// PlayerDetailPopup, ModPreviewDialog, the command confirms, QuickAddMenu and
-// the presets dropdown all do, and a test on each asserts it renders outside
-// its tile. Rendering from App, after <main>, puts an app-level surface above
+// 400, 500 and 9999 inside tiles never escaped it either. The old grid
+// positioned a tile with `transform: translate()`, and a transformed ancestor
+// is the containing block for `position: fixed`, so a `fixed inset-0` overlay
+// written inline in a tile covered the tile's own box rather than the window
+// (#257). The rule that follows: an overlay raised from inside a tile renders
+// through a portal to document.body and keeps its layer class. Dialog,
+// ContextMenu, Flyout, Tooltip and the graph editor's menus all do. Rendering
+// from App, after <main>, puts an app-level surface above
 // the grid for the same reason. What the scale settles is the order among
 // surfaces that do share a context, which used to be decided by document
 // order, and lost twice.

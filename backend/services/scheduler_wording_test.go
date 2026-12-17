@@ -1,6 +1,10 @@
 package services
 
-import "testing"
+import (
+	"testing"
+
+	"konnekt/backend/models"
+)
 
 // The block palette is 192px wide at an 11px monospace face, which fits twenty
 // characters before a label wraps onto a second line, as "Distant Horizons
@@ -29,7 +33,13 @@ func TestBlockLabelsFitThePalette(t *testing.T) {
 const maxGraphWarningLen = 140
 
 func TestGraphWarningsStayShort(t *testing.T) {
-	for _, w := range []string{rconUnconfirmedWarning, dhSnapshotConsoleWarning} {
+	// A cron warning carries the parse error; the longest field name stands in.
+	cron := cronWarnings(models.Graph{Nodes: []models.Node{{ID: "n", Type: "trigger.cron",
+		Config: map[string]interface{}{"cron": "0 0 * * monday-friday"}}}})
+	if len(cron) != 1 {
+		t.Fatalf("cronWarnings = %+v, want one", cron)
+	}
+	for _, w := range []string{rconUnconfirmedWarning, dhSnapshotConsoleWarning, cron[0].Text} {
 		if n := len(w); n > maxGraphWarningLen {
 			t.Errorf("%d characters, the toolbar line holds %d: %q", n, maxGraphWarningLen, w)
 		}

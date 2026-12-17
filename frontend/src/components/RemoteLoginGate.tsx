@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Button } from './ui/Button'
+import { DialogActions } from './ui/Dialog'
+import { FormField } from './ui/FormField'
+import { TextInput } from './ui/TextInput'
 
 interface Props {
   /** `locked`: the session is missing or ended. `unreachable`: the app did not answer at all. */
@@ -7,12 +11,9 @@ interface Props {
   onUnlocked: () => void
 }
 
-const CARD =
-  'bg-canvas border-border-subtle border-hairline flex w-full max-w-sm flex-col gap-4 rounded-xl p-5 font-mono'
-const INPUT =
-  'bg-surface border-border-subtle text-text-primary placeholder-text-faint focus:border-border-hover border-hairline w-full min-w-0 rounded px-2 py-1.5 font-mono text-base transition-colors outline-none'
-const BUTTON =
-  'text-accent border-accent/30 hover:bg-accent/10 border-hairline rounded py-1.5 text-xs transition-colors disabled:opacity-40'
+const PAGE = 'bg-canvas flex min-h-screen items-center justify-center p-4'
+const PANEL = 'bg-overlay shadow-overlay flex w-full max-w-sm flex-col gap-4 p-6'
+const TITLE = 'm-0 text-xl font-semibold'
 
 /** `Retry-After` in whole seconds. The HTTP-date form is not one the server sends. */
 function retryAfterSeconds(res: Response): number | undefined {
@@ -159,18 +160,16 @@ export function RemoteLoginGate({ state, onUnlocked }: Props) {
 
   if (state === 'unreachable') {
     return (
-      <main className="flex min-h-screen items-center justify-center p-4">
-        <div className={CARD}>
-          <h1 className="font-title text-text-primary text-sm font-medium">
-            Konnekt is unreachable
-          </h1>
-          <p className="text-text-secondary text-xs leading-relaxed">
+      <main className={PAGE}>
+        <div className={PANEL}>
+          <h1 className={TITLE}>Konnekt is unreachable</h1>
+          <p className="text-text-secondary m-0">
             This page loaded, but the app did not answer. Check that Konnekt is running and that
             remote access is still switched on.
           </p>
-          <button type="button" onClick={() => window.location.reload()} className={BUTTON}>
-            Retry
-          </button>
+          <DialogActions>
+            <Button onClick={() => window.location.reload()}>Retry</Button>
+          </DialogActions>
         </div>
       </main>
     )
@@ -178,59 +177,56 @@ export function RemoteLoginGate({ state, onUnlocked }: Props) {
 
   if (pending) {
     return (
-      <main className="flex min-h-screen items-center justify-center p-4">
-        <div className={CARD}>
-          <h1 className="font-title text-text-primary text-sm font-medium">Approve this device</h1>
+      <main className={PAGE}>
+        <div className={PANEL}>
+          <h1 className={TITLE}>Approve this device</h1>
           <div aria-live="polite" className="flex flex-col gap-3">
-            <p className="text-text-secondary text-xs leading-relaxed">
+            <p className="text-text-secondary m-0">
               Open Konnekt on the desktop and approve the device showing this code.
             </p>
-            {code && <p className="text-accent text-xl tracking-widest">{code}</p>}
+            {code && (
+              <p className="text-text-primary m-0 font-mono text-2xl font-semibold tracking-widest">
+                {code}
+              </p>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setPending(false)
-              setCode('')
-              setSubmitting(false)
-            }}
-            className={BUTTON}
-          >
-            Cancel
-          </button>
+          <DialogActions>
+            <Button
+              onClick={() => {
+                setPending(false)
+                setCode('')
+                setSubmitting(false)
+              }}
+            >
+              Cancel
+            </Button>
+          </DialogActions>
         </div>
       </main>
     )
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <form onSubmit={submit} className={CARD}>
-        <h1 className="font-title text-text-primary text-sm font-medium">
-          Sign in to this Konnekt
-        </h1>
-        <div className="flex flex-col gap-1">
-          <label
-            htmlFor="remote-password"
-            className="text-text-faint text-2xs tracking-wider uppercase"
-          >
-            Password
-          </label>
-          <input
-            id="remote-password"
+    <main className={PAGE}>
+      <form onSubmit={submit} className={PANEL}>
+        <h1 className={TITLE}>Sign in to this Konnekt</h1>
+        <FormField label="Password">
+          <TextInput
+            label="Password"
             type="password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className={INPUT}
           />
-        </div>
-        <p aria-live="polite" className="text-danger min-h-4 text-xs">
+        </FormField>
+        <p aria-live="polite" className="text-danger m-0 empty:hidden">
           {error}
         </p>
-        <button type="submit" disabled={submitting} className={BUTTON}>
-          {submitting ? 'Signing in…' : 'Sign in'}
-        </button>
+        <DialogActions>
+          <Button type="submit" variant="accent" disabled={submitting}>
+            {submitting ? 'Signing in…' : 'Sign in'}
+          </Button>
+        </DialogActions>
       </form>
     </main>
   )

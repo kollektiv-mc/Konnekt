@@ -102,7 +102,7 @@ describe('NodeConfigPanel destination field', () => {
   it('keeps a destination that no longer exists and says so, rather than replacing it', async () => {
     renderPanel({ destination: 'Old bucket' })
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toContain('does not exist any more')
+    expect(alert.textContent).toContain('no longer exists')
     expect(screen.getByRole('combobox', { name: 'Destination' }).textContent).toContain(
       'Old bucket (not found)',
     )
@@ -111,7 +111,7 @@ describe('NodeConfigPanel destination field', () => {
   it('points at Settings when there are no destinations at all', async () => {
     vi.mocked(App.ListDestinations).mockResolvedValue([])
     renderPanel({ destination: '' })
-    expect(await screen.findByText(/No destinations yet/)).toBeTruthy()
+    expect(await screen.findByText(/No destinations/)).toBeTruthy()
     expect(screen.getByRole('combobox', { name: 'Destination' }).textContent).toContain(
       'Choose a destination',
     )
@@ -121,7 +121,7 @@ describe('NodeConfigPanel destination field', () => {
     vi.mocked(App.ListDestinations).mockReturnValue(new Promise(() => {}))
     renderPanel({ destination: 'R2 snapshots' })
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(screen.queryByText(/No destinations yet/)).toBeNull()
+    expect(screen.queryByText(/No destinations/)).toBeNull()
   })
 
   it('still renders the other fields of the block as before', async () => {
@@ -175,7 +175,7 @@ describe('NodeConfigPanel optional destination field', () => {
 })
 
 // A def shaped like Condition's: an operator, two values on one row, and two
-// checkboxes on the next that only a gate operator shows.
+// switches on the next that only a gate operator shows.
 const gateWhen = { key: 'op', values: ['and', 'or'] }
 const layoutDef = models.BlockDef.createFrom({
   id: 'control.layout',
@@ -220,19 +220,19 @@ describe('NodeConfigPanel showWhen', () => {
 
   it('hides a field while the field it names has another value', () => {
     renderPanel({ op: 'eq' }, vi.fn(), layoutDef)
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    expect(screen.queryAllByRole('switch')).toHaveLength(0)
     expect(screen.queryByText('is true')).toBeNull()
   })
 
   it('shows it once the named field has a listed value', () => {
     renderPanel({ op: 'and' }, vi.fn(), layoutDef)
-    expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+    expect(screen.getAllByRole('switch')).toHaveLength(2)
     expect(screen.getAllByText('is true')).toHaveLength(2)
   })
 
   it('reads the named field default when nothing is stored for it', () => {
     renderPanel({}, vi.fn(), layoutDef)
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    expect(screen.queryAllByRole('switch')).toHaveLength(0)
 
     cleanup()
     const gateByDefault = models.BlockDef.createFrom({
@@ -242,14 +242,14 @@ describe('NodeConfigPanel showWhen', () => {
       ),
     })
     renderPanel({}, vi.fn(), gateByDefault)
-    expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+    expect(screen.getAllByRole('switch')).toHaveLength(2)
   })
 
-  it('draws a checkbox from the stored value and reports a change', () => {
+  it('draws a switch from the stored value and reports a change', () => {
     const onChange = renderPanel({ op: 'or', leftTrue: false }, vi.fn(), layoutDef)
-    const [left, right] = screen.getAllByRole('checkbox') as HTMLInputElement[]
-    expect(left.checked).toBe(false)
-    expect(right.checked).toBe(true)
+    const [left, right] = screen.getAllByRole('switch')
+    expect(left.getAttribute('aria-checked')).toBe('false')
+    expect(right.getAttribute('aria-checked')).toBe('true')
 
     fireEvent.click(left)
     expect(onChange).toHaveBeenCalledWith('leftTrue', true)
@@ -284,9 +284,9 @@ describe('NodeConfigPanel row', () => {
     expect(left?.className).toContain('auto-cols-fr')
   })
 
-  it('puts the checkboxes in a line of their own, under the values', () => {
+  it('puts the switches in a line of their own, under the values', () => {
     renderPanel({ op: 'and', left: 'x', right: 'y' }, vi.fn(), layoutDef)
-    const [a, b] = screen.getAllByRole('checkbox')
+    const [a, b] = screen.getAllByRole('switch')
     expect(rowOf(a)).toBe(rowOf(b))
     expect(rowOf(a)?.getAttribute('data-row')).toBe('truth')
     expect(rowOf(a)).not.toBe(rowOf(screen.getByDisplayValue('x')))
@@ -302,7 +302,7 @@ describe('NodeConfigPanel row', () => {
     expect(rowOf(screen.getByRole('combobox', { name: 'Operator' }))).toBeNull()
   })
 
-  it('labels each value and shows the checkboxes beside their labels', () => {
+  it('labels each value and shows the switches beside their labels', () => {
     renderPanel({ op: 'and' }, vi.fn(), layoutDef)
     expect(screen.getByText('A')).toBeTruthy()
     expect(screen.getByText('B')).toBeTruthy()

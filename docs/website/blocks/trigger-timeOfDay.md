@@ -5,7 +5,8 @@
 3. The run leaves by **onComplete**.
 
 - It fires at most once per calendar day.
-- A value wired into **Time** is not read.
+- A value wired into **Time** replaces its field and is read each time the block is checked.
+  Only a data block such as **Constant**, **Math**, **Random Number** or **Read Attribute** can feed it.
 - The run acts on the server the graph belongs to.
 
 > [!WARNING]

@@ -7,10 +7,10 @@ import type { ReactNode } from 'react'
  * a 30% border, a 10% fill, all on the hairline.
  */
 const TONES = {
-  muted: 'text-text-muted border-border-subtle',
-  accent: 'text-accent border-accent/30 bg-accent/10',
-  warning: 'text-warning border-warning/30 bg-warning/10',
-  danger: 'text-danger border-danger/30 bg-danger/10',
+  muted: 'text-text-secondary bg-hover',
+  accent: 'text-accent bg-hover',
+  warning: 'text-warning bg-hover',
+  danger: 'text-danger bg-danger/10',
 } as const
 
 interface TagProps {
@@ -32,7 +32,7 @@ interface TagProps {
 export function Tag({ tone = 'muted', className = '', children }: TagProps) {
   return (
     <span
-      className={`border-hairline text-2xs inline-flex h-5 shrink-0 items-center gap-1 rounded px-1.5 whitespace-nowrap ${TONES[tone]} ${className}`}
+      className={`text-1xs inline-flex h-5 shrink-0 items-center gap-1 px-1.5 whitespace-nowrap ${TONES[tone]} ${className}`}
     >
       {children}
     </span>

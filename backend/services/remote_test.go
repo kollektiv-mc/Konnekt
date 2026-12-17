@@ -366,6 +366,10 @@ func TestRemoteStartBindsLoopbackOnly(t *testing.T) {
 			t.Error(err)
 		}
 	})
+	// One connection per request. A pooled client can dial a spare connection
+	// it never sends on, and Shutdown waits 5s before it counts one as idle,
+	// which is the whole stop grace.
+	client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil {
 		t.Fatal(err)
@@ -386,7 +390,7 @@ func TestRemoteStartBindsLoopbackOnly(t *testing.T) {
 			t.Fatal(err)
 		}
 		req.Host = hostHeader
-		resp, err := http.DefaultClient.Do(req)
+		resp, err := client.Do(req)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -402,7 +406,7 @@ func TestRemoteStartBindsLoopbackOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	req.Host = "evil.example"
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}

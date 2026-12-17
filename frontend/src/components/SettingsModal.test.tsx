@@ -1,9 +1,11 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup, within, act } from '@testing-library/react'
 import * as App from '../../wailsjs/go/main/App'
 import { BrowserOpenURL, EventsOn } from '../../wailsjs/runtime/runtime'
 import type { models } from '../../wailsjs/go/models'
 import { SettingsModal } from './SettingsModal'
+import type { SettingsSection } from './SettingsModal'
+import { useUiStore } from '../stores/useUiStore'
 import { useSettingsStore } from '../stores/useSettingsStore'
 import { isRemoteBrowser } from '../lib/ipc'
 import { BUILTIN_SKINS, resolveSkin } from '../lib/theme'
@@ -25,7 +27,16 @@ const noop = () => () => {}
 
 // Vitest runs with `globals: false`, so RTL cannot register its own auto-cleanup
 // afterEach and a previous test's DOM would still be mounted.
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  useUiStore.setState({ settingsOpen: false, settingsSection: undefined })
+})
+
+// Settings is a page the ui store opens, so a test opens it the way the menu does.
+const renderSettings = (section?: SettingsSection) => {
+  useUiStore.getState().openSettings(section)
+  return render(<SettingsModal />)
+}
 
 const RELEASE_URL = 'https://github.com/kollektiv-mc/Konnekt/releases/tag/v0.2.0'
 
@@ -42,7 +53,7 @@ const updateInfo = (channel: 'stable' | 'snapshot', latestVersion: string) =>
   }) as unknown as models.UpdateInfo
 
 const openAbout = async () => {
-  render(<SettingsModal open onClose={() => {}} />)
+  renderSettings()
   fireEvent.click(screen.getByRole('button', { name: 'About' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Check for updates' }))
 }
@@ -118,7 +129,7 @@ describe('SettingsModal update install', () => {
     expect(await screen.findByText(`sudo dnf install ./${rpm.name}`)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Download & Install' })).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Download the .rpm ↗' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download the .rpm' }))
     expect(BrowserOpenURL).toHaveBeenCalledWith(rpm.downloadUrl)
     expect(App.DownloadAndInstallUpdate).not.toHaveBeenCalled()
   })
@@ -141,7 +152,7 @@ describe('SettingsModal release link', () => {
       releaseUrl,
     } as unknown as models.UpdateInfo)
     await openAbout()
-    fireEvent.click(await screen.findByRole('button', { name: 'or open the release page ↗' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the release page' }))
   }
 
   it('opens a release page of this repository', async () => {
@@ -173,7 +184,7 @@ describe('SettingsModal release link', () => {
     } as unknown as models.UpdateInfo)
     await openAbout()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Download the .rpm ↗' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Download the .rpm' }))
     expect(BrowserOpenURL).not.toHaveBeenCalled()
   })
 })
@@ -198,7 +209,7 @@ describe('SettingsModal with no Wails bridge', () => {
   })
 
   it('opens and renders every pane', async () => {
-    render(<SettingsModal open onClose={() => {}} />)
+    renderSettings()
     expect(screen.getByText('Skin')).toBeTruthy()
 
     const panes = [
@@ -206,7 +217,7 @@ describe('SettingsModal with no Wails bridge', () => {
       ['Console', 'Show timestamps'],
       ['Notifications', 'Player join/leave'],
       ['Remote Access', 'Approved devices'],
-      ["What's New", 'View full changelog on GitHub ↗'],
+      ["What's New", 'View full changelog on GitHub'],
       ['About', 'Version'],
     ]
     for (const [nav, marker] of panes) {
@@ -216,7 +227,7 @@ describe('SettingsModal with no Wails bridge', () => {
   })
 
   it('shows the About pane unavailable rather than a stale or invented value', async () => {
-    render(<SettingsModal open onClose={() => {}} />)
+    renderSettings()
     fireEvent.click(screen.getByRole('button', { name: 'About' }))
 
     // Version has nothing to report.
@@ -261,7 +272,7 @@ const releaseNotes = (over: Partial<models.ReleaseNotes> = {}) =>
   }) as unknown as models.ReleaseNotes
 
 const openWhatsNew = () => {
-  render(<SettingsModal open onClose={() => {}} />)
+  renderSettings()
   fireEvent.click(screen.getByRole('button', { name: "What's New" }))
 }
 
@@ -282,7 +293,7 @@ describe("SettingsModal What's New", () => {
     expect(await screen.findByText('Rework the Commands tile')).toBeTruthy()
     expect(screen.queryByText('Refuse console commands that carry a line break')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: '+ 1 more change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 more change' }))
     expect(screen.getByText('Fixes')).toBeTruthy()
     expect(screen.getByText('Refuse console commands that carry a line break')).toBeTruthy()
   })
@@ -309,7 +320,7 @@ describe("SettingsModal What's New", () => {
     vi.mocked(App.GetReleaseNotes).mockResolvedValue(releaseNotes())
     openWhatsNew()
     fireEvent.click(
-      await screen.findByRole('button', { name: "This release's notes are on GitHub ↗" }),
+      await screen.findByRole('button', { name: "This release's notes are on GitHub" }),
     )
     expect(BrowserOpenURL).toHaveBeenCalledWith(
       'https://github.com/kollektiv-mc/Konnekt/releases/tag/v0.1.0-alpha.1',
@@ -327,7 +338,7 @@ describe("SettingsModal What's New", () => {
     vi.mocked(App.GetReleaseNotes).mockRejectedValue(new Error('offline'))
     openWhatsNew()
     expect(await screen.findByText(/Couldn't reach GitHub for the release notes/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'View full changelog on GitHub ↗' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'View full changelog on GitHub' })).toBeTruthy()
   })
 
   it('says so when no release is at or below this build', async () => {
@@ -344,8 +355,8 @@ describe('SettingsModal skin and light mode', () => {
       error: null,
     })
   }
-  const openAppearance = () => render(<SettingsModal open onClose={() => {}} />)
-  const modeOption = (label: RegExp) => screen.getByRole('button', { name: label })
+  const openAppearance = () => renderSettings()
+  const modeOption = (label: RegExp) => screen.getByRole('tab', { name: label })
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -440,8 +451,8 @@ describe('SettingsModal skin and light mode', () => {
 
     const dark = modeOption(/Dark/)
     const light = modeOption(/Light/)
-    expect(dark.className).toContain('bg-accent')
-    expect(light.className).not.toContain('bg-accent')
+    expect(dark.getAttribute('aria-selected')).toBe('true')
+    expect(light.getAttribute('aria-selected')).toBe('false')
     expect(light.hasAttribute('disabled')).toBe(true)
     // The stored preference is displayed differently, not discarded.
     expect(useSettingsStore.getState().settings.theme).toBe('light')
@@ -449,24 +460,27 @@ describe('SettingsModal skin and light mode', () => {
 
   describe('Advanced disclosure', () => {
     const advancedToggle = () => screen.getByRole('button', { name: 'Advanced' })
-    const isInert = (text: string) => screen.getByText(text).closest('[inert]') !== null
+    // The page layer itself is inert until its first frame, which jsdom never
+    // paints, so only an inert ancestor inside the pane counts.
+    const isInert = (text: string) =>
+      screen.getByText(text).closest('[inert]:not(.absolute)') !== null
 
     it('is closed by default, with its groups out of reach', () => {
       openAppearance()
 
       expect(advancedToggle().getAttribute('aria-expanded')).toBe('false')
-      for (const group of ['Fonts', 'Status colors', 'Smooth scrolling', 'Classic tile faces']) {
+      for (const group of ['Fonts', 'Status colors', 'Smooth scrolling']) {
         expect(isInert(group)).toBe(true)
       }
     })
 
-    it('reveals fonts, colors, scrolling and tile faces when opened', () => {
+    it('reveals fonts, colors and scrolling when opened', () => {
       openAppearance()
 
       fireEvent.click(advancedToggle())
 
       expect(advancedToggle().getAttribute('aria-expanded')).toBe('true')
-      for (const group of ['Fonts', 'Status colors', 'Smooth scrolling', 'Classic tile faces']) {
+      for (const group of ['Fonts', 'Status colors', 'Smooth scrolling']) {
         expect(isInert(group)).toBe(false)
       }
       expect(screen.getByRole('combobox', { name: 'Code' })).toBeTruthy()
@@ -483,12 +497,11 @@ describe('SettingsModal skin and light mode', () => {
     })
   })
 
-  it('lays every skin out in a wrapping grid with no sideways scroll', () => {
+  it('lays every skin out in a wrapping row with no sideways scroll', () => {
     openAppearance()
 
     const gallery = screen.getByTestId('skin-gallery')
-    expect(gallery.className).toContain('grid-cols-3')
-    expect(gallery.className).toContain('max-sm:grid-cols-2')
+    expect(gallery.className).toContain('flex-wrap')
     expect(gallery.className).not.toContain('overflow-x')
     expect(within(gallery).getAllByRole('button')).toHaveLength(BUILTIN_SKINS.length)
   })
@@ -524,7 +537,7 @@ describe('SettingsModal skin accent pairing', () => {
   it.each(BUILTIN_SKINS.filter((s) => s.id !== 'default'))(
     'switches the accent to $id’s when the skin is picked',
     async (skin) => {
-      render(<SettingsModal open onClose={() => {}} />)
+      renderSettings()
 
       fireEvent.click(screen.getByRole('button', { name: skin.name }))
 
@@ -540,7 +553,7 @@ describe('SettingsModal skin accent pairing', () => {
   // accent write would paint a frame of the new skin under the old accent.
   it('carries the skin, its accent and the forced theme in a single patch', async () => {
     settings({ theme: 'light', skinId: 'default' })
-    render(<SettingsModal open onClose={() => {}} />)
+    renderSettings()
 
     fireEvent.click(screen.getByRole('button', { name: 'Midnight' }))
 
@@ -558,29 +571,28 @@ describe('SettingsModal skin accent pairing', () => {
   // accent section because the status pickers below reuse some of the same
   // labels ('Amber' is also a warning preset, 'Rose' also a danger one).
   it('selects the matching swatch in the accent picker', async () => {
-    render(<SettingsModal open onClose={() => {}} />)
+    renderSettings()
     fireEvent.click(screen.getByRole('button', { name: 'Midnight' }))
     await waitFor(() => expect(App.SaveAppSettings).toHaveBeenCalledTimes(1))
 
     const violet = resolveSkin('midnight').accent
-    const section = within(
-      screen.getByText('Accent color').closest('div.border-b-hairline') as HTMLElement,
-    )
-    expect(section.getByLabelText('Violet').style.outline).toBe(`2.5px solid ${violet}`)
-    expect(section.getByLabelText('Custom color').parentElement!.style.outline).toBe(
-      '2.5px solid transparent',
+    const section = within(screen.getByText('Accent color').parentElement as HTMLElement)
+    expect(section.getByLabelText('Violet').getAttribute('aria-pressed')).toBe('true')
+    expect(section.getByLabelText('Custom color').parentElement!.className).not.toContain(
+      'shadow-[',
     )
     // And the skin's own previous accent has let go of the ring.
-    expect(section.getByLabelText('Green').style.outline).toBe('2.5px solid transparent')
+    expect(section.getByLabelText('Green').getAttribute('aria-pressed')).toBe('false')
+    expect(violet).toBeTruthy()
   })
 
   // A deliberate accent survives everything except the next skin switch, which
   // is the trade the pairing makes.
   it('leaves the accent alone when something other than the skin changes', async () => {
     settings({ skinId: 'nord', accentColor: '#ff0000' })
-    render(<SettingsModal open onClose={() => {}} />)
+    renderSettings()
 
-    fireEvent.click(screen.getByRole('button', { name: /System/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /System/ }))
 
     await waitFor(() => expect(App.SaveAppSettings).toHaveBeenCalledTimes(1))
     expect(useSettingsStore.getState().settings.accentColor).toBe('#ff0000')
@@ -599,7 +611,7 @@ describe('SettingsModal update channel row', () => {
 
   const openGeneral = async (version: string) => {
     vi.mocked(App.GetAppVersion).mockResolvedValue(version)
-    render(<SettingsModal open onClose={() => {}} />)
+    renderSettings()
     fireEvent.click(screen.getByRole('button', { name: 'General' }))
     return screen.findByText('Update channel')
   }
@@ -624,30 +636,30 @@ describe('SettingsModal Remote Access section', () => {
   afterEach(() => vi.mocked(isRemoteBrowser).mockReturnValue(false))
 
   it('opens on the pane named by initialSection', () => {
-    render(<SettingsModal open onClose={() => {}} initialSection="remote" />)
+    renderSettings('remote')
     expect(screen.getByText('Approved devices')).toBeTruthy()
     expect(screen.queryByText('Skin')).toBeNull()
   })
 
-  it('returns to initialSection each time it reopens', () => {
-    const { rerender } = render(<SettingsModal open onClose={() => {}} initialSection="remote" />)
+  it('returns to the section it was opened on each time it reopens', () => {
+    renderSettings('remote')
     fireEvent.click(screen.getByRole('button', { name: 'General' }))
-    rerender(<SettingsModal open={false} onClose={() => {}} initialSection="remote" />)
-    rerender(<SettingsModal open onClose={() => {}} initialSection="remote" />)
+    act(() => useUiStore.getState().closeSettings())
+    act(() => useUiStore.getState().openSettings('remote'))
     expect(screen.getByText('Approved devices')).toBeTruthy()
   })
 
-  it('keeps the last pane across opens when initialSection is unset', () => {
-    const { rerender } = render(<SettingsModal open onClose={() => {}} />)
+  it('keeps the last pane across opens when no section is given', () => {
+    renderSettings()
     fireEvent.click(screen.getByRole('button', { name: 'General' }))
-    rerender(<SettingsModal open={false} onClose={() => {}} />)
-    rerender(<SettingsModal open onClose={() => {}} />)
+    act(() => useUiStore.getState().closeSettings())
+    act(() => useUiStore.getState().openSettings())
     expect(screen.getByText('Auto-start active server')).toBeTruthy()
   })
 
   it('has no Remote Access entry or pane in a browser served by the listener', () => {
     vi.mocked(isRemoteBrowser).mockReturnValue(true)
-    render(<SettingsModal open onClose={() => {}} initialSection="remote" />)
+    renderSettings('remote')
     expect(screen.queryByRole('button', { name: 'Remote Access' })).toBeNull()
     expect(screen.queryByText('Approved devices')).toBeNull()
   })
@@ -669,19 +681,19 @@ describe('SettingsModal in a browser served by the listener', () => {
   const NOTE = 'Changes here apply to this browser until it reloads.'
 
   it('hides the General entry remotely and shows it on the desktop', () => {
-    const { unmount } = render(<SettingsModal open onClose={() => {}} />)
+    const { unmount } = renderSettings()
     expect(screen.getByRole('button', { name: 'General' })).toBeTruthy()
     unmount()
 
     vi.mocked(isRemoteBrowser).mockReturnValue(true)
-    render(<SettingsModal open onClose={() => {}} initialSection="general" />)
+    renderSettings('general')
     expect(screen.queryByRole('button', { name: 'General' })).toBeNull()
     expect(screen.queryByText('Auto-start active server')).toBeNull()
   })
 
   it('says settings last until reload on Appearance, Console and Notifications remotely', () => {
     vi.mocked(isRemoteBrowser).mockReturnValue(true)
-    render(<SettingsModal open onClose={() => {}} />)
+    renderSettings()
     expect(screen.getByText(NOTE)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Console' }))
     expect(screen.getByText(NOTE)).toBeTruthy()
@@ -692,27 +704,27 @@ describe('SettingsModal in a browser served by the listener', () => {
   })
 
   it('does not show the reload note on the desktop', () => {
-    render(<SettingsModal open onClose={() => {}} />)
+    renderSettings()
     expect(screen.queryByText(NOTE)).toBeNull()
   })
 
   // The list is the desktop's fonts, and a remote write is not persisted, so the
   // picker is a desktop control (#444).
   it('offers the font pickers on the desktop and not in a remote browser', () => {
-    const { unmount } = render(<SettingsModal open onClose={() => {}} />)
+    const { unmount } = renderSettings()
     expect(screen.getByText('Fonts')).toBeTruthy()
     expect(screen.getByRole('combobox', { name: 'Code' })).toBeTruthy()
     unmount()
 
     vi.mocked(isRemoteBrowser).mockReturnValue(true)
-    render(<SettingsModal open onClose={() => {}} />)
+    renderSettings()
     expect(screen.queryByText('Fonts')).toBeNull()
     expect(screen.queryByRole('combobox', { name: 'Code' })).toBeNull()
   })
 
   it('shows the data directory as text without a button remotely', async () => {
     vi.mocked(isRemoteBrowser).mockReturnValue(true)
-    render(<SettingsModal open onClose={() => {}} />)
+    renderSettings()
     fireEvent.click(screen.getByRole('button', { name: 'About' }))
     expect(await screen.findByText('/home/user/.config/konnekt')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Open / })).toBeNull()
@@ -720,7 +732,7 @@ describe('SettingsModal in a browser served by the listener', () => {
   })
 
   it('shows the data directory as a button on the desktop', async () => {
-    render(<SettingsModal open onClose={() => {}} />)
+    renderSettings()
     fireEvent.click(screen.getByRole('button', { name: 'About' }))
     expect(
       await screen.findByRole('button', { name: /\/home\/user\/.config\/konnekt/ }),
@@ -731,7 +743,7 @@ describe('SettingsModal in a browser served by the listener', () => {
     vi.mocked(isRemoteBrowser).mockReturnValue(true)
     for (const channel of ['stable', 'snapshot'] as const) {
       vi.mocked(App.CheckForUpdates).mockResolvedValue(updateInfo(channel, '0.2.0'))
-      const { unmount } = render(<SettingsModal open onClose={() => {}} />)
+      const { unmount } = renderSettings()
       fireEvent.click(screen.getByRole('button', { name: 'About' }))
       fireEvent.click(await screen.findByRole('button', { name: 'Check for updates' }))
 
@@ -744,94 +756,16 @@ describe('SettingsModal in a browser served by the listener', () => {
   })
 })
 
-// Remote mode: the page keeps settings in memory and cannot call the methods
-// that act on the host's machine, so those controls are not offered.
-describe('SettingsModal in a browser served by the listener', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    vi.mocked(App.GetAppVersion).mockResolvedValue('0.1.0')
-    vi.mocked(App.GetDataDir).mockResolvedValue('/home/user/.config/konnekt')
-    vi.mocked(App.GetLogPath).mockResolvedValue('')
-    vi.mocked(EventsOn).mockImplementation(noop)
-    vi.mocked(isRemoteBrowser).mockReturnValue(false)
-  })
-  afterEach(() => vi.mocked(isRemoteBrowser).mockReturnValue(false))
-
-  const NOTE = 'Changes here apply to this browser until it reloads.'
-
-  it('hides the General entry remotely and shows it on the desktop', () => {
-    const { unmount } = render(<SettingsModal open onClose={() => {}} />)
-    expect(screen.getByRole('button', { name: 'General' })).toBeTruthy()
-    unmount()
-
-    vi.mocked(isRemoteBrowser).mockReturnValue(true)
-    render(<SettingsModal open onClose={() => {}} initialSection="general" />)
-    expect(screen.queryByRole('button', { name: 'General' })).toBeNull()
-    expect(screen.queryByText('Auto-start active server')).toBeNull()
-  })
-
-  it('says settings last until reload on Appearance, Console and Notifications remotely', () => {
-    vi.mocked(isRemoteBrowser).mockReturnValue(true)
-    render(<SettingsModal open onClose={() => {}} />)
-    expect(screen.getByText(NOTE)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Console' }))
-    expect(screen.getByText(NOTE)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
-    expect(screen.getByText(NOTE)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'About' }))
-    expect(screen.queryByText(NOTE)).toBeNull()
-  })
-
-  it('does not show the reload note on the desktop', () => {
-    render(<SettingsModal open onClose={() => {}} />)
-    expect(screen.queryByText(NOTE)).toBeNull()
-  })
-
-  it('shows the data directory as text without a button remotely', async () => {
-    vi.mocked(isRemoteBrowser).mockReturnValue(true)
-    render(<SettingsModal open onClose={() => {}} />)
-    fireEvent.click(screen.getByRole('button', { name: 'About' }))
-    expect(await screen.findByText('/home/user/.config/konnekt')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /konnekt/ })).toBeNull()
-    expect(screen.queryByText(/↗/)).toBeNull()
-  })
-
-  it('shows the data directory as a button on the desktop', async () => {
-    render(<SettingsModal open onClose={() => {}} />)
-    fireEvent.click(screen.getByRole('button', { name: 'About' }))
-    expect(await screen.findByRole('button', { name: /\.config\/konnekt/ })).toBeTruthy()
-  })
-
-  it('replaces the install controls with a pointer to the desktop remotely', async () => {
-    vi.mocked(isRemoteBrowser).mockReturnValue(true)
-    for (const channel of ['stable', 'snapshot'] as const) {
-      vi.mocked(App.CheckForUpdates).mockResolvedValue(updateInfo(channel, '0.2.0'))
-      const { unmount } = render(<SettingsModal open onClose={() => {}} />)
-      fireEvent.click(screen.getByRole('button', { name: 'About' }))
-      fireEvent.click(await screen.findByRole('button', { name: 'Check for updates' }))
-
-      expect(await screen.findByText('Update Konnekt from the desktop.')).toBeTruthy()
-      expect(screen.queryByRole('button', { name: 'Download & Install' })).toBeNull()
-      expect(screen.queryByRole('button', { name: 'Install snapshot…' })).toBeNull()
-      unmount()
-    }
-    expect(App.DownloadAndInstallUpdate).not.toHaveBeenCalled()
-  })
-})
-
-// A backdropped surface that replaces the dashboard, so it sits on the modal
-// layer: above the maximized-tile overlay by value, whatever App renders first.
+// Settings is a page under the top bar; it sits on the modal layer so it covers
+// a maximized tile (z-overlay) whatever App renders first.
 describe('SettingsModal layering', () => {
   it('opens on the modal layer', () => {
-    render(<SettingsModal open onClose={() => {}} />)
-    const overlay = screen.getByRole('button', { name: 'About' }).closest('.fixed')
-    expect(declaredLayer(overlay?.className ?? '')).toBe('modal')
+    renderSettings()
+    const layer = screen.getByRole('navigation', { name: 'Settings' }).closest('.absolute')
+    expect(declaredLayer(layer?.className ?? '')).toBe('modal')
   })
 })
 
-// The selected item is drawn by one highlight that slides between buttons and
-// the pane fades in, so the button's own state has to say which is selected.
-// jsdom does no layout, so where the highlight sits is not asserted here.
 describe('SettingsModal section switching', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -842,7 +776,7 @@ describe('SettingsModal section switching', () => {
   })
 
   it('marks only the selected item as current and moves it on click', () => {
-    render(<SettingsModal open onClose={() => {}} />)
+    renderSettings()
     expect(screen.getByRole('button', { name: 'Appearance' }).getAttribute('aria-current')).toBe(
       'true',
     )
@@ -859,24 +793,13 @@ describe('SettingsModal section switching', () => {
   })
 
   it('swaps the pane content for the selected section', () => {
-    render(<SettingsModal open onClose={() => {}} />)
+    renderSettings()
     expect(screen.getByText('Skin')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Console' }))
 
     expect(screen.getByText('Show timestamps')).toBeTruthy()
     expect(screen.queryByText('Skin')).toBeNull()
-  })
-
-  it('keeps a single highlight, hidden from assistive tech, across switches', () => {
-    render(<SettingsModal open onClose={() => {}} />)
-    const pills = () => document.querySelectorAll('.settings-nav-pill')
-    expect(pills()).toHaveLength(1)
-    expect(pills()[0].getAttribute('aria-hidden')).toBe('true')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Console' }))
-
-    expect(pills()).toHaveLength(1)
   })
 })
 
@@ -897,7 +820,7 @@ describe('SettingsModal in-app bubbles', () => {
   })
 
   it('shows every category on except the one stored off, and writes one key', async () => {
-    render(<SettingsModal open onClose={() => {}} />)
+    renderSettings()
     fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
 
     const sw = (name: string) => screen.getByRole('switch', { name })
@@ -918,7 +841,7 @@ describe('SettingsModal in-app bubbles', () => {
     useSettingsStore.setState({
       settings: { ...useSettingsStore.getState().settings, desktopOn: { crash: true } },
     })
-    render(<SettingsModal open onClose={() => {}} />)
+    renderSettings()
     fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
 
     const sw = (name: string) => screen.getByRole('switch', { name: `${name} (desktop)` })
@@ -935,16 +858,6 @@ describe('SettingsModal in-app bubbles', () => {
   })
 })
 
-// jsdom has no AnimationEvent, so React listens for the prefixed
-// `webkitAnimationEnd` there, and fireEvent.animationEnd (the unprefixed name)
-// reaches nothing. The event also needs its `animationName`, which is what
-// tells the dialog's own exit from any other animation ending inside it.
-function panelExitEnds(panel: Element | null) {
-  const ev = new Event('webkitAnimationEnd', { bubbles: true })
-  Object.defineProperty(ev, 'animationName', { value: 'modal-panel-out' })
-  fireEvent(panel as Element, ev)
-}
-
 describe('SettingsModal closing', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -952,32 +865,19 @@ describe('SettingsModal closing', () => {
     vi.mocked(EventsOn).mockImplementation(noop)
   })
 
-  it('answers Escape once and stays up, inert, until the exit ends', () => {
-    const onClose = vi.fn()
-    const { rerender } = render(<SettingsModal open onClose={onClose} />)
+  it('closes the page on Escape and unmounts it after the fade', async () => {
+    renderSettings()
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(useUiStore.getState().settingsOpen).toBe(false)
 
-    rerender(<SettingsModal open={false} onClose={onClose} />)
-    const nav = screen.getByRole('button', { name: 'About' })
-    const overlay = nav.closest('.fixed')
-    expect(overlay?.className).toContain('modal-overlay-out')
-    expect(overlay?.hasAttribute('inert')).toBe(true)
-
-    fireEvent.keyDown(window, { key: 'Escape' })
-    expect(onClose).toHaveBeenCalledTimes(1)
-
-    panelExitEnds(overlay?.firstElementChild ?? null)
-    expect(screen.queryByRole('button', { name: 'About' })).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'About' })).toBeNull())
   })
 
-  it('shows the dialog again when reopened mid-exit', () => {
-    const { rerender } = render(<SettingsModal open onClose={() => {}} />)
-    rerender(<SettingsModal open={false} onClose={() => {}} />)
-    rerender(<SettingsModal open onClose={() => {}} />)
+  it('is inert while it fades out', () => {
+    renderSettings()
+    act(() => useUiStore.getState().closeSettings())
 
-    const overlay = screen.getByRole('button', { name: 'About' }).closest('.fixed')
-    expect(overlay?.className).toContain('modal-overlay-in')
-    expect(overlay?.hasAttribute('inert')).toBe(false)
+    const layer = screen.getByRole('button', { name: 'About' }).closest('.absolute')
+    expect(layer?.hasAttribute('inert')).toBe(true)
   })
 })

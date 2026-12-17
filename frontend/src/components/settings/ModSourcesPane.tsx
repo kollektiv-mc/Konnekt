@@ -7,7 +7,9 @@ import {
 import type { models } from '../../../wailsjs/go/models'
 import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime'
 import { errMsg, readOr } from '../../lib/ipc'
-import { ACCENT_BUTTON, DANGER_BUTTON, QUIET_BUTTON, TEXT_INPUT } from './controls'
+import { Button } from '../ui/Button'
+import { TextInput } from '../ui/TextInput'
+import { SettingRow } from '../ui/SettingRow'
 
 // CurseForge's own page on applying for an API key.
 const KEY_HELP_URL =
@@ -63,59 +65,50 @@ export function ModSourcesPane() {
   const onRemove = () => run(() => ModClearCurseForgeKey())
 
   return (
-    <div>
-      <div className="border-border-subtle border-b-hairline flex flex-col gap-2 py-3">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-text-primary text-sm">CurseForge API key</span>
-            <span className="text-text-muted text-xs">{statusNote(status)}</span>
-          </div>
-          <button
-            type="button"
-            className={QUIET_BUTTON}
-            onClick={() => {
-              try {
-                BrowserOpenURL(KEY_HELP_URL)
-              } catch {
-                /* non-Wails context (e.g. pnpm dev preview) */
-              }
-            }}
-          >
-            How to get a key ↗
-          </button>
-        </div>
+    <div className="flex max-w-xl flex-col items-start gap-6">
+      <SettingRow label="CurseForge API key" note={statusNote(status)}>
         <form
-          className="flex items-center gap-2"
+          className="flex w-full items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault()
             if (key.trim() && !busy) void onSave()
           }}
         >
-          <input
+          <TextInput
             type="password"
             autoComplete="off"
-            spellCheck={false}
-            aria-label="CurseForge API key"
+            label="CurseForge API key"
             placeholder={status?.keySet ? 'Paste a new key to replace it' : 'Paste your key'}
             value={key}
             onChange={(e) => setKey(e.target.value)}
-            className={`${TEXT_INPUT} flex-1 font-mono`}
+            className="flex-1"
           />
-          <button type="submit" disabled={busy || !key.trim()} className={ACCENT_BUTTON}>
+          <Button type="submit" disabled={busy || !key.trim()}>
             {busy ? 'Checking…' : 'Save'}
-          </button>
+          </Button>
           {status?.keySet && (
-            <button type="button" disabled={busy} onClick={onRemove} className={DANGER_BUTTON}>
+            <Button variant="danger" disabled={busy} onClick={onRemove}>
               Remove
-            </button>
+            </Button>
           )}
         </form>
         {error && (
-          <p role="alert" className="text-danger text-xs break-words">
+          <p role="alert" className="text-danger m-0 text-xs break-words">
             {error}
           </p>
         )}
-      </div>
+      </SettingRow>
+      <Button
+        onClick={() => {
+          try {
+            BrowserOpenURL(KEY_HELP_URL)
+          } catch {
+            /* non-Wails context (e.g. pnpm dev preview) */
+          }
+        }}
+      >
+        How to get a key
+      </Button>
     </div>
   )
 }

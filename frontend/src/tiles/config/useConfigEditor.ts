@@ -2,6 +2,8 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import { ListConfigFiles, ReadConfigFile, WriteConfigFile } from '../../../wailsjs/go/main/App'
 import type { ConfigFile } from '../../types'
 
+const DEFAULT_FILE = 'server.properties'
+
 export function useConfigEditor(serverId: string) {
   const [files, setFiles] = useState<ConfigFile[]>([])
   const [loadingFiles, setLoadingFiles] = useState(false)
@@ -44,7 +46,11 @@ export function useConfigEditor(serverId: string) {
   // The selection is dropped with it. A relPath is only meaningful against the
   // tree it came from, and keeping it would leave the editor showing one
   // server's file contents under another server's list.
+  //
+  // The list is emptied too: the default file below opens off this list, and
+  // against the previous server's it would read a file the new one may lack.
   useEffect(() => {
+    setFiles([])
     setSelectedRelPathRaw(null)
     setContent('')
     setOriginalContent('')
@@ -55,7 +61,7 @@ export function useConfigEditor(serverId: string) {
 
   const selectFile = useCallback(
     async (relPath: string) => {
-      if (relPath === selectedRelPath) return
+      if (relPath === selectedRelPath || relPath === loadingFor.current) return
       setSelectedRelPathRaw(relPath)
       setSaveError(null)
       setLoadingContent(true)
@@ -76,6 +82,14 @@ export function useConfigEditor(serverId: string) {
     },
     [serverId, selectedRelPath],
   )
+
+  // A server's own settings are what most visits are for, so they open
+  // without a click. Nothing is chosen for a server that has no such file.
+  useEffect(() => {
+    if (!selectedRelPath && files.some((f) => f.relPath === DEFAULT_FILE)) {
+      void selectFile(DEFAULT_FILE)
+    }
+  }, [files, selectedRelPath, selectFile])
 
   // Resolves false when the write failed, with the reason in saveError, so a
   // caller holding an action behind the save knows not to run it.
@@ -109,6 +123,7 @@ export function useConfigEditor(serverId: string) {
     selectedRelPath,
     selectFile,
     content,
+    originalContent,
     setContent,
     isDirty,
     loadingContent,

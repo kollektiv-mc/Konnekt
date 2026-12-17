@@ -1,70 +1,58 @@
-import { lazy, Suspense } from 'react'
-import { Gauge } from '../../lib/icons'
+import { lazy, Suspense, useMemo } from 'react'
 import { useServerStore } from '../../stores/useServerStore'
+import { buildMetrics } from '../performance/metrics'
+import { MetricHead } from '../performance/Sparkline'
 import { usePerformanceHistory } from '../performance/usePerformanceHistory'
-import { ChartFallback } from '../performance/ChartFallback'
 import { Section, SectionEmpty } from './Section'
 
-// Same specifier `PerformanceSummary` and the tile's expanded view use, so all
-// three resolve to the one recharts chunk `lib/prefetch.ts` warms — see
-// `pnpm check-prefetch`.
-const OverviewChart = lazy(() =>
-  import('../performance/charts').then((m) => ({ default: m.OverviewChart })),
+// Same specifier the Performance page uses, so both resolve to the one
+// recharts chunk `lib/prefetch.ts` warms (`pnpm check-prefetch`).
+const MetricChart = lazy(() =>
+  import('../performance/charts').then((m) => ({ default: m.MetricChart })),
 )
 
-/** Swatch + name + current value: the chart's legend and its readout at once. */
-function Key({ color, label, value }: { color: string; label: string; value: string }) {
-  return (
-    <div className="flex items-center gap-1.5">
-      <span className={`h-0.5 w-3 shrink-0 rounded-full ${color}`} />
-      <span className="text-text-faint text-xs">{label}</span>
-      <span className="text-text-secondary font-mono text-xs">{value}</span>
-    </div>
-  )
-}
-
-export function PerformanceSection({ serverId }: { serverId: string }) {
+/**
+ * TPS, CPU, memory and players over the last hour, one plot each so no two
+ * series share a scale. Values, times and the readout show on the hovered plot
+ * only, as on the Performance page.
+ */
+export function PerformanceSection({
+  serverId,
+  className,
+}: {
+  serverId: string
+  className?: string
+}) {
   const history = usePerformanceHistory(serverId)
+  const running = useServerStore((s) => s.status.running)
   const maxPlayers = useServerStore((s) => s.status.maxPlayers)
+  const reachable = useServerStore((s) => s.reachable)
 
-  const data = history.map((s) => ({
-    ts: s.timestamp,
-    cpu: s.cpuPercent,
-    ramPct: s.ramTotalMB > 0 ? (s.ramUsedMB / s.ramTotalMB) * 100 : null,
-    players: s.players,
-  }))
-
-  const latest = data[data.length - 1]
+  const latest = history[history.length - 1]
+  const metrics = useMemo(
+    () => buildMetrics({ samples: history, latest, running, reachable, maxPlayers }),
+    [history, latest, running, reachable, maxPlayers],
+  )
+  const from = history[0]?.timestamp ?? 0
+  const to = latest?.timestamp ?? 0
 
   return (
-    <Section tileId="performance" icon={Gauge} label="Performance" meta="last hour">
-      {data.length > 1 ? (
-        <div className="flex h-full flex-col gap-1 px-3 py-2">
-          {/* The legend is required rather than decorative: with two lines on
-              one plot, identity must not rest on colour alone. Carrying the
-              current value in it means it doubles as the readout, so no number
-              has to be printed onto the lines themselves. */}
-          <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1">
-            <Key color="bg-warning" label="CPU" value={`${(latest?.cpu ?? 0).toFixed(1)}%`} />
-            <Key
-              color="bg-accent"
-              label="RAM"
-              value={latest?.ramPct != null ? `${latest.ramPct.toFixed(0)}%` : '—'}
-            />
-            <Key
-              color="bg-[var(--text-secondary)]"
-              label="Players"
-              value={String(latest?.players ?? 0)}
-            />
-          </div>
-          <div className="min-h-0 flex-1">
-            <Suspense fallback={<ChartFallback />}>
-              <OverviewChart data={data} maxPlayers={maxPlayers} />
-            </Suspense>
-          </div>
+    <Section tileId="performance" label="Performance" meta="Last hour" className={className}>
+      {history.length > 1 ? (
+        <div className="grid min-h-0 flex-1 grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-6">
+          {metrics.map((m) => (
+            <div key={m.key} className="flex min-h-0 min-w-0 flex-col gap-1.5">
+              <MetricHead metric={m} />
+              <div className="min-h-0 flex-1">
+                <Suspense fallback={null}>
+                  <MetricChart from={from} to={to} {...m.chart} />
+                </Suspense>
+              </div>
+            </div>
+          ))}
         </div>
       ) : (
-        <SectionEmpty>waiting for data…</SectionEmpty>
+        <SectionEmpty>Waiting for data</SectionEmpty>
       )}
     </Section>
   )

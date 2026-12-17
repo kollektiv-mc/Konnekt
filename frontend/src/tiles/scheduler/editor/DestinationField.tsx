@@ -50,14 +50,12 @@ export function DestinationField({ value, ariaLabel, onChange, optional = false 
         placeholder="Choose a destination"
       />
       {missing && (
-        <span role="alert" className="text-danger text-3xs">
-          This destination does not exist any more. Pick another, or add it again in Settings.
+        <span role="alert" className="text-danger text-xs">
+          This destination no longer exists.
         </span>
       )}
       {loaded && destinations.length === 0 && (
-        <span className="text-text-faint text-3xs">
-          No destinations yet. Add a bucket under Settings, then choose it here.
-        </span>
+        <span className="text-text-muted text-xs">No destinations</span>
       )}
     </>
   )

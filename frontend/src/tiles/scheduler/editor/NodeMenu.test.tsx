@@ -9,6 +9,7 @@ import {
   within,
 } from '@testing-library/react'
 import { models } from '../../../../wailsjs/go/models'
+import * as App from '../../../../wailsjs/go/main/App'
 import { clearClipboard } from './clipboard'
 
 vi.mock('../../../../wailsjs/go/main/App')
@@ -30,6 +31,7 @@ afterEach(() => {
 
 beforeEach(() => {
   clearClipboard()
+  vi.mocked(App.GetScheduleRunHistory).mockResolvedValue([])
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -91,8 +93,8 @@ async function loaded(container: HTMLElement) {
   await waitFor(() => expect(flowNodes(container)).toHaveLength(2))
 }
 
-const menu = () => screen.queryByRole('menu', { name: 'Edit' })
-const quickAdd = () => screen.queryByPlaceholderText('search blocks…')
+const menu = () => screen.queryByRole('menu', { name: 'Block' })
+const quickAdd = () => screen.queryByLabelText('Search blocks')
 const selectedIds = (c: HTMLElement) =>
   Array.from(selectedNodes(c)).map((n) => n.getAttribute('data-id'))
 const node = (c: HTMLElement, id: string) =>
@@ -100,8 +102,8 @@ const node = (c: HTMLElement, id: string) =>
 const pane = (c: HTMLElement) => c.querySelector('.react-flow__pane') as HTMLElement
 const rowOf = (name: RegExp) => within(menu() as HTMLElement).getByRole('button', { name })
 
-describe('right-clicking a block opens the edit menu', () => {
-  it('opens the edit menu, not quick-add, on a block', async () => {
+describe('right-clicking a block opens the block menu', () => {
+  it('opens the block menu, not quick-add, on a block', async () => {
     const { container } = renderEditor()
     await loaded(container)
 
@@ -112,11 +114,15 @@ describe('right-clicking a block opens the edit menu', () => {
     expect(event.defaultPrevented).toBe(true)
     expect(menu()).toBeTruthy()
     expect(quickAdd()).toBeNull()
-    expect(rowOf(/^Undo/)).toBeTruthy()
-    expect(rowOf(/^Select all/)).toBeTruthy()
+    expect(rowOf(/^Cut/)).toBeTruthy()
+    expect(rowOf(/^Duplicate/)).toBeTruthy()
+    // What acts on the canvas as a whole stays in the toolbar's Edit menu.
+    expect(
+      within(menu() as HTMLElement).queryByRole('button', { name: /^Undo|^Select all/ }),
+    ).toBeNull()
   })
 
-  it('opens quick-add, not the edit menu, on the empty canvas', async () => {
+  it('opens quick-add, not the block menu, on the empty canvas', async () => {
     const { container } = renderEditor()
     await loaded(container)
 
@@ -137,13 +143,13 @@ describe('right-clicking a block opens the edit menu', () => {
     await waitFor(() => expect(selectedIds(container)).toEqual(['n2']))
     expect(menu()).toBeTruthy()
     // Delete names what it acts on: the one block that was right-clicked.
-    expect(rowOf(/^Delete 1/)).toBeTruthy()
+    expect(rowOf(/^Delete(?! \d)/)).toBeTruthy()
   })
 
   it('keeps a multi-selection when the block is inside it', async () => {
     const { container } = renderEditor()
     await loaded(container)
-    fireEvent.click(button('edit'))
+    fireEvent.click(button('Edit'))
     fireEvent.click(button(/^Select all/))
     await waitFor(() => expect(selectedIds(container)).toHaveLength(2))
 
@@ -159,7 +165,7 @@ describe('right-clicking a block opens the edit menu', () => {
     await loaded(container)
 
     fireEvent.contextMenu(node(container, 'n1'))
-    fireEvent.click(rowOf(/^Delete 1/))
+    fireEvent.click(rowOf(/^Delete(?! \d)/))
 
     await waitFor(() => expect(flowNodes(container)).toHaveLength(1))
     expect(flowNodes(container)[0].getAttribute('data-id')).toBe('n2')
@@ -178,8 +184,8 @@ describe('right-clicking a block opens the edit menu', () => {
     fireEvent.click(rowOf(/^Paste/))
     await waitFor(() => expect(flowNodes(container)).toHaveLength(3))
 
-    fireEvent.contextMenu(node(container, 'n2'))
-    fireEvent.click(rowOf(/^Undo/))
+    fireEvent.click(button('Edit'))
+    fireEvent.click(button(/^Undo/))
     await waitFor(() => expect(flowNodes(container)).toHaveLength(2))
   })
 
@@ -216,7 +222,7 @@ describe('right-clicking a block opens the edit menu', () => {
     await loaded(container)
     fireEvent.contextMenu(node(container, 'n1'))
 
-    fireEvent.pointerDown(rowOf(/^Undo/))
+    fireEvent.pointerDown(rowOf(/^Duplicate/))
 
     expect(menu()).toBeTruthy()
   })
@@ -241,8 +247,8 @@ describe('right-clicking a block opens the edit menu', () => {
     await loaded(container)
     fireEvent.contextMenu(node(container, 'n1'))
 
-    const event = createEvent.contextMenu(rowOf(/^Undo/))
-    fireEvent(rowOf(/^Undo/), event)
+    const event = createEvent.contextMenu(rowOf(/^Duplicate/))
+    fireEvent(rowOf(/^Duplicate/), event)
 
     expect(event.defaultPrevented).toBe(true)
   })

@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { useLoaderStore } from '../../stores/useLoaderStore'
 import { useServerConfigStore } from '../../stores/useServerConfigStore'
 import { InstallLog } from '../InstallLog'
+import { Button } from '../ui/Button'
+import { Dialog, DialogActions } from '../ui/Dialog'
+import { Toggle } from '../ui/Toggle'
 
 /**
  * The confirm-and-watch dialog for an in-place loader update.
@@ -72,115 +75,81 @@ export function LoaderUpdateDialog() {
   }
 
   return (
-    <div className="z-dialog fixed inset-0 flex items-center justify-center bg-black/60">
-      <div className="bg-canvas border-border-subtle border-hairline flex w-[30rem] flex-col gap-3 rounded-xl p-5 font-mono max-sm:max-w-[calc(100vw-1rem)]">
-        <div className="flex items-center gap-2.5">
-          <span className="text-warning text-sm font-bold">[!]</span>
-          <span className="font-title text-text-primary text-sm font-medium">
-            {done ? 'Loader updated' : failed ? 'Update failed' : 'Update the loader'}
-          </span>
-        </div>
-
-        {!hasJob && pending && (
-          <>
-            <p className="text-text-secondary text-xs leading-relaxed">
-              {serverName} will move from{' '}
-              <span className="text-text-primary">{from || 'an unknown build'}</span> to{' '}
-              <span className="text-accent">{version}</span>
-              {!pending.target.stable && <span className="text-warning"> (beta)</span>}.
-            </p>
-            <p className="text-text-muted text-2xs leading-relaxed">
-              This runs the official installer in the server folder. It rewrites{' '}
-              <span className="text-text-secondary">run.sh</span>,{' '}
-              <span className="text-text-secondary">run.bat</span> and{' '}
-              <span className="text-text-secondary">user_jvm_args.txt</span>, and adds a new
-              libraries folder. Konnekt copies those three files first and puts them back if the
-              install fails. Your worlds, mods and configs are not touched.
-            </p>
-
-            <label className="text-text-secondary flex items-start gap-2 text-xs">
-              <input
-                type="checkbox"
-                checked={fullBackup}
-                onChange={(e) => setFullBackup(e.target.checked)}
-                className="accent-accent mt-0.5"
-              />
-              <span>
-                Back up the whole server first
-                <span className="text-text-faint text-2xs block">
-                  Includes worlds, so it can take a while on a large server.
-                </span>
-              </span>
-            </label>
-          </>
-        )}
-
-        {running && (
-          <p className="text-text-secondary text-xs">
-            {serverName} is updating from{' '}
+    <Dialog
+      open
+      onClose={hideDialog}
+      layer="z-dialog"
+      title={done ? 'Loader updated' : failed ? 'Update failed' : 'Update the loader'}
+    >
+      {!hasJob && pending && (
+        <>
+          <p className="text-text-secondary m-0">
+            {serverName} will move from{' '}
             <span className="text-text-primary">{from || 'an unknown build'}</span> to{' '}
-            <span className="text-accent">{version}</span>. Closing this does not stop it: the
-            sidebar keeps the update, and clicking there brings this back.
+            <span className="text-text-primary">{version}</span>
+            {!pending.target.stable && <span className="text-warning"> (beta)</span>}.
           </p>
-        )}
+          <p className="text-text-muted m-0">
+            This runs the official installer in the server folder. It rewrites{' '}
+            <span className="text-text-secondary">run.sh</span>,{' '}
+            <span className="text-text-secondary">run.bat</span> and{' '}
+            <span className="text-text-secondary">user_jvm_args.txt</span>, and adds a new libraries
+            folder. Konnekt copies those three files first and puts them back if the install fails.
+            Your worlds, mods and configs are not touched.
+          </p>
 
-        <InstallLog lines={log} maxHeight="max-h-56" />
-
-        {/* A refused start, not an outcome — it sits beside whatever else is on
-            screen rather than replacing it. */}
-        {startError && (
-          <span className="text-warning text-2xs break-words">
-            Could not start another update: {startError}
-          </span>
-        )}
-
-        {failed && (
-          <div className="flex flex-col gap-1">
-            <span className="text-danger text-xs break-words">{updateError}</span>
-            <span className="text-text-muted text-2xs">
-              {rolledBack
-                ? 'The previous launch files were restored, so the server still starts on ' +
-                  (from || 'its previous build') +
-                  '.'
-                : 'Nothing was changed in the server folder.'}
-            </span>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-text-secondary">Back up the whole server first</span>
+            <Toggle
+              label="Back up the whole server first"
+              checked={fullBackup}
+              onChange={setFullBackup}
+            />
           </div>
-        )}
+        </>
+      )}
 
-        {done && (
-          <span className="text-accent text-xs">
-            Now on {version}. Start the server to pick it up.
+      {running && (
+        <p className="text-text-secondary m-0">
+          {serverName} is updating from{' '}
+          <span className="text-text-primary">{from || 'an unknown build'}</span> to{' '}
+          <span className="text-text-primary">{version}</span>. Closing this does not stop it.
+        </p>
+      )}
+
+      <InstallLog lines={log} maxHeight="max-h-56" />
+
+      {/* A refused start, not an outcome: it sits beside whatever else is on
+          screen rather than replacing it. */}
+      {startError && (
+        <p className="text-warning m-0 break-words">Could not start another update: {startError}</p>
+      )}
+
+      {failed && (
+        <div className="flex flex-col gap-1">
+          <span className="text-danger break-words">{updateError}</span>
+          <span className="text-text-muted">
+            {rolledBack
+              ? 'The previous launch files were restored, so the server still starts on ' +
+                (from || 'its previous build') +
+                '.'
+              : 'Nothing was changed in the server folder.'}
           </span>
-        )}
-
-        <div className="border-border-subtle border-t-hairline flex gap-2 pt-2">
-          {!hasJob && pending && (
-            <button
-              onClick={begin}
-              disabled={pending.starting}
-              className="text-accent border-accent/30 hover:bg-accent/10 border-hairline flex-1 rounded py-1.5 text-xs transition-colors disabled:opacity-40"
-            >
-              {pending.starting ? 'Starting…' : `Update to ${version}`}
-            </button>
-          )}
-          {retryTarget && (
-            <button
-              onClick={retry}
-              className="text-accent border-accent/30 hover:bg-accent/10 border-hairline flex-1 rounded py-1.5 text-xs transition-colors"
-            >
-              Try again
-            </button>
-          )}
-          {/* Never disabled. The copy above says closing is free, and with the
-              state in the store and a process row to reopen from, it is. */}
-          <button
-            onClick={hideDialog}
-            className="text-text-faint hover:text-text-secondary px-3 py-1.5 text-xs transition-colors"
-          >
-            {done ? 'Done' : !hasJob ? 'Cancel' : 'Close'}
-          </button>
         </div>
-      </div>
-    </div>
+      )}
+
+      {done && <p className="text-accent m-0">Now on {version}. Start the server to pick it up.</p>}
+
+      <DialogActions>
+        {/* Never disabled: the state is in the store, so closing is free. */}
+        <Button onClick={hideDialog}>{done ? 'Done' : !hasJob ? 'Cancel' : 'Close'}</Button>
+        {retryTarget && <Button onClick={retry}>Try again</Button>}
+        {!hasJob && pending && (
+          <Button onClick={begin} disabled={pending.starting}>
+            {pending.starting ? 'Starting…' : `Update to ${version}`}
+          </Button>
+        )}
+      </DialogActions>
+    </Dialog>
   )
 }

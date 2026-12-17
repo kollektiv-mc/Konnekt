@@ -143,7 +143,7 @@ tree.
       aliasing them would widen the types and delete exhaustiveness checks. Do
       not "finish the job" on those two.
 - [x] No inline `style={{}}` beyond genuinely dynamic/computed values
-      (animation delays, transforms, react-grid-layout position props) —
+      (animation delays, transforms, grid placement) —
       Tailwind utilities backed by CSS-variable tokens otherwise (see
       CLAUDE.md's Code style section). Milestone 2 is complete, and
       `eslint.config.js` now sets `no-restricted-syntax` to `error` globally
@@ -428,11 +428,11 @@ tree.
       first-launch seed write logged to the console, which dies with the
       window, and now records into `error`, which the library renders. The
       other is the convention's own "says why it deliberately does neither"
-      clause, and stays: `useLayoutStore.persistActiveLayout` records and
-      does not rethrow because react-grid-layout drives it from a drag
-      callback that cannot await, there is nothing to revert into (the layout
-      on screen is what the user just arranged), and `LayoutPresets` renders
-      the recorded error. The comment above the function says so, and
+      clause, and stays: `useLayoutStore`'s `persistActive` records and
+      does not rethrow because a drag on the dashboard drives it from a
+      pointer handler that cannot await, there is nothing to revert into (the
+      layout on screen is what the user just arranged), and `MenuDrawer`
+      renders the recorded error. The comment above the function says so, and
       `useLayoutStore.test.ts` pins it.
       Verify: from `frontend/`,
       `grep -rn "best-effort\|console.error" src/stores` — expect no matches,

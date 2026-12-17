@@ -48,7 +48,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "Use the wired Command if there is one, otherwise the field. Leave by onFailed if the value is empty. Run the value. Leave by onComplete when the action is done, or by onFailed if it errors. Start Server (__start__) launches the server with its saved jar, JVM arguments and working folder. Start Server leaves as soon as the process is launched, not when the server is ready. Stop Server (__stop__) stops the server and waits for it to exit. Stop Server waits up to the Stop grace period in Settings, then force-ends the process. Restart Server (__restart__) stops, then starts. Restart Server on a stopped server only starts. Any other value is written to the server console as one line. For a console line, onComplete means the line was written and the server's reply is not read. Command sent carries the value that ran, such as __stop__ for Stop Server. Command sent is set only when the block succeeds. Heads up Stop Server and Restart Server disconnect every player. Stop Server force-ends the process once the Stop grace period runs out. Note The presets Save All, Freeze Time, Set Day and Set Night send save-all, time set 18000, time set day and time set night. Cron Schedule0 4 * * * onComplete Command Save All onComplete Notify Saved onFailed NotifySave failed"
+        "text": "Use the wired Command if there is one, otherwise the field. Leave by onFailed if the value is empty. Run the value. Leave by onComplete when the action is done, or by onFailed if it errors. Start Server (__start__) launches the server with its saved jar, JVM arguments and working folder. Start Server leaves as soon as the process is launched, not when the server is ready. Stop Server (__stop__) stops the server and waits for it to exit. Stop Server waits up to the Stop grace period in Settings, then force-ends the process. Restart Server (__restart__) stops, then starts. Restart Server on a stopped server only starts. Any other value is written to the server console as one line. For a console line, onComplete means the line was written and the server's reply is not read. Command sent carries the value that ran, such as __stop__ for Stop Server. Command sent is set only when the block succeeds. Heads up Stop Server and Restart Server disconnect every player. Stop Server force-ends the process once the Stop grace period runs out. Note The presets Save All, Freeze Time, Set Day and Set Night send save-all, time set 18000, time set day and time set night. Tip Fields can read live values, sums and trigger values, as on Values in fields. Cron Schedule0 4 * * * onComplete Command Save All onComplete Notify Saved onFailed NotifySave failed"
       },
       {
         "id": "errors",
@@ -164,7 +164,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "Use each wired URL, Request body or Content-Type in place of its field. Send one request with a 30 s timeout, following up to 10 redirects. Read the whole response body. Leave by onComplete when the status is below 400. Leave by onFailed on a status of 400 or above, and on a connection error. An empty Request body sends no body and no Content-Type header. An empty Content-Type sends application/json. HTTP status carries the status code whenever a response arrived, failed or not. Response body carries the body as text once the whole body has been read. Heads up A body over 1 MiB fails the block and sets no Response body. Note The block does not filter addresses, so a URL on the local network works. Cron Schedule0 * * * * onComplete HTTP RequestPOST Constanthttps://example.com/hook onComplete NotifyRequest sent onFailed NotifyRequest failed"
+        "text": "Use each wired URL, Request body or Content-Type in place of its field. Send one request with a 30 s timeout, following up to 10 redirects. Read the whole response body. Leave by onComplete when the status is below 400. Leave by onFailed on a status of 400 or above, and on a connection error. An empty Request body sends no body and no Content-Type header. An empty Content-Type sends application/json. HTTP status carries the status code whenever a response arrived, failed or not. Response body carries the body as text once the whole body has been read. Heads up A body over 1 MiB fails the block and sets no Response body. Note The block does not filter addresses, so a URL on the local network works. Tip Fields can read live values, sums and trigger values, as on Values in fields. Cron Schedule0 * * * * onComplete HTTP RequestPOST Constanthttps://example.com/hook onComplete NotifyRequest sent onFailed NotifyRequest failed"
       },
       {
         "id": "errors",
@@ -243,7 +243,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "Use the wired Message if there is one, otherwise the field. Read Kind and Deliver to. Send one message to the app. Leave by onComplete at once. The block has no onFailed port. In-app adds the message to the Notifications tile and raises a bubble titled Scheduler. Desktop sends the operating system's notification only. In-app and desktop does both. An empty or unknown Deliver to value sends In-app and desktop. Heads up Desktop shows nothing if the operating system denies permission. The first desktop notification can ask for it. Note The bubble is hidden when its switch is off in the Notifications pane of Settings. Kind Error uses Errors, and the other kinds use Warnings and info. No switch in Settings applies to Desktop. Cron Schedule0 4 * * * onComplete Create BackupFull server onComplete NotifyBackup done"
+        "text": "Use the wired Message if there is one, otherwise the field. Read Kind and Deliver to. Send one message to the app. Leave by onComplete at once. The block has no onFailed port. In-app adds the message to the Notifications tile and raises a bubble titled Scheduler. Desktop sends the operating system's notification only. In-app and desktop does both. An empty or unknown Deliver to value sends In-app and desktop. Heads up Desktop shows nothing if the operating system denies permission. The first desktop notification can ask for it. Note The bubble is hidden when its switch is off in the Notifications pane of Settings. Kind Error uses Errors, and the other kinds use Warnings and info. No switch in Settings applies to Desktop. Tip Fields can read live values, sums and trigger values, as on Values in fields. Cron Schedule0 4 * * * onComplete Create BackupFull server onComplete NotifyBackup done"
       }
     ]
   },
@@ -267,7 +267,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "Use the wired Command if there is one, otherwise the field. Connect to the server's RCON port. Log in. Send the command. Close the connection. Leave by onComplete with the reply in Response, or by onFailed on any error. Each run opens a new connection. Response has colour codes removed and spaces trimmed. Response can be empty. The presets match the console presets of the Command block. Heads up The address and password are the ones server.properties held when the server last started. They count only if enable-rcon was true and rcon.password was set. A change made while the server runs does not apply until it restarts. Cron Schedule0 4 * * * onComplete RCON CommandSave All onComplete Notify Saved onFailed NotifyRCON failed"
+        "text": "Use the wired Command if there is one, otherwise the field. Connect to the server's RCON port. Log in. Send the command. Close the connection. Leave by onComplete with the reply in Response, or by onFailed on any error. Each run opens a new connection. Response has colour codes removed and spaces trimmed. Response can be empty. The presets match the console presets of the Command block. Heads up The address and password are the ones server.properties held when the server last started. They count only if enable-rcon was true and rcon.password was set. A change made while the server runs does not apply until it restarts. Tip Fields can read live values, sums and trigger values, as on Values in fields. Cron Schedule0 4 * * * onComplete RCON CommandSave All onComplete Notify Saved onFailed NotifyRCON failed"
       },
       {
         "id": "errors",
@@ -325,7 +325,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "Reads A and B. A wired A or B replaces its field. Applies the Operator. Leaves by onTrue or onFalse. Neither port is an error. Result carries the outcome as 1 for true and 0 for false, so it can feed another Condition. Comparisons Operator True when == A equals B. != A does not equal B. > A is greater than B. < A is less than B. contains The text of A contains the text of B, and case matters. Two numbers are compared as numbers, so 9 is less than 10. A number is a wired number, or text that reads as one, such as 10. Anything else is compared as text, and case matters. Note == and != compare as booleans when either side is the text true or false. The other side must read as a boolean too: a boolean, a number, or the text true or false. A number is true unless it is 0. A wired true arrives as 1, so it equals the text true. Gates AND, OR, XOR, NAND and NOR do not compare. They read A and B as true or false, then combine the two. A value is true when it is the boolean true or a number other than 0. The text true in any capitals is true, and so is text that reads as a number other than 0. Everything else is false, including empty text, text such as yes, and a value that was not set. Each operand has an is true box, shown only for a gate operator. Checked, which is the default, the operand is used as it is. Unchecked, the operand is flipped: true becomes false and false becomes true. Note AND with the box under A unchecked is true when A is false and B is true. A B AND OR XOR NAND NOR False False False False False True True False True False True True True False True False False True True True False True True True True False False False Cron Schedule0 4 * * * onComplete ConditionA == 0 Read Attributeplayers.count onTrue Create BackupFull server onFalse NotifyPlayers online"
+        "text": "Reads A and B. A wired A or B replaces its field. Applies the Operator. Leaves by onTrue or onFalse. Neither port is an error. Result carries the outcome as 1 for true and 0 for false, so it can feed another Condition. Tip Fields can read live values, sums and trigger values, as on Values in fields. Comparisons Operator True when == A equals B. != A does not equal B. > A is greater than B. < A is less than B. contains The text of A contains the text of B, and case matters. Two numbers are compared as numbers, so 9 is less than 10. A number is a wired number, or text that reads as one, such as 10. Anything else is compared as text, and case matters. Note == and != compare as booleans when either side is the text true or false. The other side must read as a boolean too: a boolean, a number, or the text true or false. A number is true unless it is 0. A wired true arrives as 1, so it equals the text true. Gates AND, OR, XOR, NAND and NOR do not compare. They read A and B as true or false, then combine the two. A value is true when it is the boolean true or a number other than 0. The text true in any capitals is true, and so is text that reads as a number other than 0. Everything else is false, including empty text, text such as yes, and a value that was not set. Each operand has an is true box, shown only for a gate operator. Checked, which is the default, the operand is used as it is. Unchecked, the operand is flipped: true becomes false and false becomes true. Note AND with the box under A unchecked is true when A is false and B is true. A B AND OR XOR NAND NOR False False False False False True True False True False True True True False True False False True True True False True True True True False False False Cron Schedule0 4 * * * onComplete ConditionA == 0 Read Attributeplayers.count onTrue Create BackupFull server onFalse NotifyPlayers online"
       }
     ]
   },
@@ -369,7 +369,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "A block that uses Result runs. This block reads A and B. A wired A or B replaces its field. It applies the Operator once per run. It passes Result to that block. This block has no control ports. Operator Result + add A plus B. - subtract A minus B. × multiply A times B. ÷ divide A divided by B. % mod The remainder of A divided by B, after both have their decimals cut off. Δ difference The gap between A and B, which is not negative. Heads up Dividing, or taking the remainder, with B at 0 sets no output, and no error is shown. The block that would use the result uses its own field instead. Cron Schedule0 4 * * * onComplete ConditionA > 20 Math A + B onTrue NotifyOver 20"
+        "text": "A block that uses Result runs. This block reads A and B. A wired A or B replaces its field. It applies the Operator once per run. It passes Result to that block. This block has no control ports. Operator Result + add A plus B. - subtract A minus B. × multiply A times B. ÷ divide A divided by B. % mod The remainder of A divided by B, after both have their decimals cut off. Δ difference The gap between A and B, which is not negative. Heads up Dividing with B at 0, or taking the remainder with B between -1 and 1, sets no output, and no error is shown. The block that would use the result uses its own field instead. Cron Schedule0 4 * * * onComplete ConditionA > 20 Math A + B onTrue NotifyOver 20"
       }
     ]
   },
@@ -437,7 +437,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "Reads the Attribute name. A leading @ is ignored. Reads the value. A wired Value replaces the Value field. Writes a built-in attribute to server.properties in the server's folder, or defines any other name as a custom attribute. Leaves by onComplete when the attribute is written or defined. It leaves by onFailed on an error. Heads up The block does not restart the server. A running server reads server.properties again only when it next starts. Attribute Writes players.max max-players server.motd motd server.whitelist white-list, and sends whitelist on to a running server for true or 1, otherwise whitelist off server.port server-port server.gamemode gamemode, and sends defaultgamemode with the value to a running server server.world level-name The read-only attributes fail the block: tps, players.count, ram.used, ram.left, ram.total and server.status. Any other name defines a custom attribute for the rest of this run. Its value is kept as typed. An @attribute inside it is read again each time the custom attribute is used. Note The custom attribute is gone when the run ends. Read Attribute reads it. Cron Schedule0 4 * * * onComplete Write Attributeserver.motd ConstantBack at 05:00 onFailed NotifyWrite failed"
+        "text": "Reads the Attribute name. A leading @ is ignored. Reads the value. A wired Value replaces the Value field. Writes a built-in attribute to server.properties in the server's folder, or defines any other name as a custom attribute. Leaves by onComplete when the attribute is written or defined. It leaves by onFailed on an error. Tip Fields can read live values, sums and trigger values, as on Values in fields. Heads up The block does not restart the server. A running server reads server.properties again only when it next starts. Attribute Writes players.max max-players server.motd motd server.whitelist white-list as true or false, from true, false, 1 or 0, and sends whitelist on or whitelist off to a running server. Other text fails the block. server.port server-port server.gamemode gamemode, and sends defaultgamemode with the value to a running server server.world level-name The read-only attributes fail the block: tps, players.count, ram.used, ram.left, ram.total and server.status. Any other name defines a custom attribute for the rest of this run. Its value is kept as typed. An @attribute inside it is read again each time the custom attribute is used. Note The custom attribute is gone when the run ends. Read Attribute reads it. Cron Schedule0 4 * * * onComplete Write Attributeserver.motd ConstantBack at 05:00 onFailed NotifyWrite failed"
       },
       {
         "id": "errors",
@@ -474,7 +474,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "A backup finishes or fails. The block fires, unless its cooldown has not passed. The run leaves by onComplete after a finished backup, and by onFailed after a failed one. Backups of one world and backups made by a Create Backup block count too. Backup filename carries the new file's name on onComplete. Backup filename is not set on onFailed. One cooldown covers both ports. A value wired into Cooldown is not read. A failed restore does not fire the block. The block fires only for the server the backup belongs to. Heads up A backup inside the cooldown starts no run, finished or failed. Backup300 s cooldown onComplete · Backup filename NotifyBackup done onFailed NotifyBackup failed"
+        "text": "A backup finishes or fails. The block fires, unless its cooldown has not passed. The run leaves by onComplete after a finished backup, and by onFailed after a failed one. Backups of one world and backups made by a Create Backup block count too. Backup filename carries the new file's name on onComplete. Backup filename is not set on onFailed. One cooldown covers both ports. A value wired into Cooldown replaces its field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. A failed restore does not fire the block. The block fires only for the server the backup belongs to. Heads up A backup inside the cooldown starts no run, finished or failed. Backup300 s cooldown onComplete · Backup filename NotifyBackup done onFailed NotifyBackup failed"
       }
     ]
   },
@@ -498,7 +498,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "Once a minute, Konnekt checks the expression against the computer's clock. On a match, the block fires. The run leaves by onComplete. It fires at most once in any minute. An empty expression never fires. A field Konnekt cannot read never matches. A value wired into Cron is not read. The run acts on the server the graph belongs to. Heads up An expression with any count of fields other than 5 never fires, and nothing reports it. Cron Schedule0 4 * * * onComplete Create BackupFull server"
+        "text": "Once a minute, Konnekt checks the expression against the computer's clock. On a match, the block fires. The run leaves by onComplete. It fires at most once in any minute. An empty or unreadable expression never fires. The editor shows a warning on the block. A value wired into Cron replaces its field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. The run acts on the server the graph belongs to. Cron Schedule0 4 * * * onComplete Create BackupFull server"
       }
     ]
   },
@@ -522,7 +522,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "Konnekt checks time triggers once a minute. The first check that sees the block starts its timer and does not fire. Each later check fires the block once the interval has passed since its last firing. The run starts at this block and leaves by onComplete. The block has no cooldown: the interval spaces the runs. A value wired into Interval is not read. The run acts on the server the graph belongs to. Heads up The timer is kept in memory, so closing Konnekt resets it. Interval 60 min onComplete Create BackupFull server"
+        "text": "Konnekt checks time triggers once a minute. The first check that sees the block starts its timer and does not fire. Each later check fires the block once the interval has passed since its last firing. The run starts at this block and leaves by onComplete. The block has no cooldown: the interval spaces the runs. A value wired into Interval replaces its field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. The run acts on the server the graph belongs to. Heads up The timer is kept in memory, so closing Konnekt resets it. Interval 60 min onComplete Create BackupFull server"
       }
     ]
   },
@@ -546,7 +546,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "Konnekt reads the console of a server it started. Joined fires the block when a player joins, and Left when one leaves. The run starts at this block and leaves by onComplete. Player name carries the player's name. Player IP carries the address on Joined. Player IP is empty on Left. Player IP can also be empty on Joined, when the server logs the address after the join message. A value wired into Cooldown is not read. The block fires only for the server the graph belongs to. Heads up The cooldown counts per block, not per player. A player who joins inside the cooldown does not start a run. Player Joined onComplete · Player name NotifyPlayer joined"
+        "text": "Konnekt reads the console of a server it started. Joined fires the block when a player joins, and Left when one leaves. The run starts at this block and leaves by onComplete. Player name carries the player's name. Player IP carries the address on Joined. Player IP is empty on Left. Player IP can also be empty on Joined, when the server logs the address after the join message. A value wired into Cooldown replaces its field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. The block fires only for the server the graph belongs to. Heads up The cooldown counts per block, not per player. A player who joins inside the cooldown does not start a run. Player Joined onComplete · Player name NotifyPlayer joined"
       }
     ]
   },
@@ -570,7 +570,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "The server starts, stops or crashes. The block fires when the event matches its Type, unless its cooldown has not passed. The run starts at this block and leaves by onComplete. Started fires when Konnekt launches the server process. Stopped fires when the process exits after a deliberate stop, from Konnekt or from the server itself. Crashed fires when it exits any other way, or after the server logged a crash. A restart from Konnekt fires Stopped, then Started. The block has no data outputs. The cooldown counts per block. A value wired into Cooldown is not read. The block fires only for the server the graph belongs to. Heads up Started fires before the server has finished loading. Server Crashed onComplete NotifyServer crashed"
+        "text": "The server starts, stops or crashes. The block fires when the event matches its Type, unless its cooldown has not passed. The run starts at this block and leaves by onComplete. Started fires when Konnekt launches the server process. Stopped fires when the process exits after a deliberate stop, from Konnekt or from the server itself. Crashed fires when it exits any other way, or after the server logged a crash. A restart from Konnekt fires Stopped, then Started. The block has no data outputs. The cooldown counts per block. A value wired into Cooldown replaces its field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. The block fires only for the server the graph belongs to. Heads up Started fires before the server has finished loading. Server Crashed onComplete NotifyServer crashed"
       }
     ]
   },
@@ -594,7 +594,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "Once a minute, Konnekt compares the computer's clock with the Time (HH:MM) field. When the hour and minute match, the block fires. The run leaves by onComplete. It fires at most once per calendar day. A value wired into Time is not read. The run acts on the server the graph belongs to. Heads up Konnekt must be running at that minute. A missed time is not made up. Time of Day04:00 onComplete Create BackupFull server"
+        "text": "Once a minute, Konnekt compares the computer's clock with the Time (HH:MM) field. When the hour and minute match, the block fires. The run leaves by onComplete. It fires at most once per calendar day. A value wired into Time replaces its field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. The run acts on the server the graph belongs to. Heads up Konnekt must be running at that minute. A missed time is not made up. Time of Day04:00 onComplete Create BackupFull server"
       }
     ]
   },
@@ -618,7 +618,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "While the server runs, Konnekt takes a stats snapshot every 10 seconds. If the snapshot's TPS is below TPS threshold and the cooldown has passed, the block fires. The run leaves by onComplete, and Current TPS carries that snapshot's value. The server's TPS comes from RCON, polled every 15 seconds, and is capped at 20. Without RCON it is estimated from the server's Can't keep up warnings. A value wired into Threshold or Cooldown is not read. The block fires only for the server the graph belongs to. Heads up A long dip fires again each time the cooldown passes. TPS Below Threshold14 onComplete · Current TPS NotifyServer is lagging"
+        "text": "While the server runs, Konnekt takes a stats snapshot every 10 seconds. If the snapshot's TPS is below TPS threshold and the cooldown has passed, the block fires. The run leaves by onComplete, and Current TPS carries that snapshot's value. The server's TPS comes from RCON, polled every 15 seconds, and is capped at 20. Without RCON it is estimated from the server's Can't keep up warnings. While neither gives a TPS, the block does not fire. A value wired into Threshold or Cooldown replaces that field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. The block fires only for the server the graph belongs to. Heads up A long dip fires again each time the cooldown passes. TPS Below Threshold14 onComplete · Current TPS NotifyServer is lagging"
       }
     ]
   },
@@ -666,7 +666,7 @@
       {
         "id": "before-you-start",
         "title": "Before you start",
-        "text": "Konnekt left openGraphs run only while Konnekt is open. The scheduler editorMaximize the Scheduler tile to open it."
+        "text": "The scheduler editorMaximize the Scheduler tile to open it."
       },
       {
         "id": "what-you-build",
@@ -700,22 +700,32 @@
       {
         "id": "fields",
         "title": "Fields",
-        "text": "Field Values Minute 0 to 59 Hour 0 to 23 Day of month 1 to 31 Month 1 to 12 Day of week 0 to 6, where 0 is Sunday Write the five fields in that order, separated by spaces. The block checks the clock at the start of each minute. It uses the time zone of this computer. Day of month and day of week must both match. A block fires at most once a minute, and only while its graph is on."
+        "text": "Field Values Minute 0 to 59 Hour 0 to 23 Day of month 1 to 31 Month 1 to 12, or jan to dec Day of week 0 to 7, or sun to sat. Both 0 and 7 are Sunday. Write the five fields in that order, separated by spaces. Names are three letters and can be upper or lower case. The block checks the clock at the start of each minute. It uses the time zone of this computer. A block fires at most once a minute, and only while its graph is on."
+      },
+      {
+        "id": "days",
+        "title": "Day of month and day of week",
+        "text": "When neither day field starts with *, a day that matches either one fires. 0 9 13 * 5 runs at 09:00 on every 13th and on every Friday. When one starts with *, the day must match both. 0 9 * * 5 runs only on Fridays. 0 9 */2 * 5 runs only on Fridays with an odd date."
       },
       {
         "id": "syntax",
         "title": "Syntax",
-        "text": "Form Example Means Any value * Every value of the field. Value 30 Exactly that value. Range 9-17 Every value from the first to the second, both included. List 0,15,45 Any listed value. An item can be a value or a range. Step */10 Every value divisible by the step. Day of month */10 is the 10th, 20th and 30th."
+        "text": "Form Example Means Any value * Every value of the field. Value 30 Exactly that value. Name mon The month or day of week with that name. Range 9-17 Every value from the first to the second, both included. The first cannot be above the second. List 0,15,45 Any listed value. An item can be a value, a range or a step. Step */10 Every 10th value, from the field's first. Day of month */10 is the 1st, 11th, 21st and 31st. Step on a range 1-11/2 Every 2nd value in the range: 1, 3, 5, 7, 9 and 11. Step from a start 5/15 Every 15th value from 5 to the field's last: 5, 20, 35 and 50."
+      },
+      {
+        "id": "macros",
+        "title": "Macros",
+        "text": "A macro stands for a whole expression. Macro Same as Runs @hourly 0 * * * * At the start of every hour. @daily or @midnight 0 0 * * * Every day at midnight. @weekly 0 0 * * 0 At midnight on Sunday. @monthly 0 0 1 * * At midnight on the 1st of each month. @yearly or @annually 0 0 1 1 * At midnight on 1 January."
       },
       {
         "id": "examples",
         "title": "Examples",
-        "text": "Expression Runs * * * * * Every minute. */5 * * * * Every 5 minutes, on the minutes 0, 5, 10 and so on. 0 * * * * At the start of every hour. 0,30 * * * * At the start and the middle of every hour. 30 9 * * * Every day at 09:30. 0 */6 * * * At 00:00, 06:00, 12:00 and 18:00. 0 4 * * 1-5 At 04:00 from Monday to Friday. 0 0 * * 0 At midnight on Sunday. 0 12 1 * * At 12:00 on the 1st of each month. 15 3 1 1 * At 03:15 on 1 January. 0 9 13 * 5 At 09:00 on a day that is both the 13th and a Friday. 00:000 */6 * * * fires 06:00 fires 12:00 fires 18:00 fires"
+        "text": "Expression Runs * * * * * Every minute. */5 * * * * Every 5 minutes, on the minutes 0, 5, 10 and so on. 0 * * * * At the start of every hour. 0,30 * * * * At the start and the middle of every hour. 30 9 * * * Every day at 09:30. 0 */6 * * * At 00:00, 06:00, 12:00 and 18:00. 0 4 * * 1-5 At 04:00 from Monday to Friday. 0 4 * * mon-fri The same, with names. 0 0 * * 0 At midnight on Sunday. 0 12 1 * * At 12:00 on the 1st of each month. 15 3 1 jan * At 03:15 on 1 January. 0 9 13 * 5 At 09:00 on every 13th and on every Friday. 00:000 */6 * * * fires 06:00 fires 12:00 fires 18:00 fires"
       },
       {
         "id": "limits",
         "title": "Limits",
-        "text": "Heads up An expression the parser cannot read never matches, and nothing reports it. An expression that does not have five fields never matches. Names such as MON or JAN, macros such as @hourly, and 7 for Sunday are not read. A step works only as */n, so 1-5/2 and 5/15 never match. A range that wraps, such as 22-2, never matches. The next run is looked up 14 days ahead. A rarer schedule shows no next run time."
+        "text": "Heads up An expression Konnekt cannot read never fires. The editor shows a warning on its block that says why. An expression needs exactly five fields, or one macro. A value outside its field's range cannot be read. A range that wraps, such as 22-2, cannot be read. Write it as a list: 22-23,0-2. A step must be 1 or more. @reboot cannot be read. The next run is looked up 14 days ahead. A rarer schedule shows no next run time."
       }
     ]
   },
@@ -774,6 +784,65 @@
     ]
   },
   {
+    "url": "/docs/event-weekend.html",
+    "title": "Run an event weekend",
+    "kind": "guide",
+    "type": "Tutorial",
+    "lead": "Switch the server to an event world every Friday evening, and back on Sunday night.",
+    "sections": [
+      {
+        "id": "before-you-start",
+        "title": "Before you start",
+        "text": "An event world in the server folderCopy the event world's folder into the server folder and name it event_arena. The normal values written downNote level-name, gamemode, max-players and motd from the server's server.properties. The Sunday graph writes them back. A Discord webhook URLIn the Discord server's settings, under Integrations, create a webhook for the channel and copy its URL. The scheduler editorMaximize the Scheduler tile to open it."
+      },
+      {
+        "id": "what-you-build",
+        "title": "What you build",
+        "text": "Two graphs. The first backs up the server on Friday at 18:00, writes the event values and restarts into the event world. The second writes the normal values back on Sunday at 22:00. Cron Schedule0 18 * * 5 onComplete Commandsay The event weekend starts in 1 minute. onComplete Delay 60 s onComplete Create BackupFull server onComplete Write Attributeserver.world = event_arena onComplete Write Attributeserver.gamemode = adventure onComplete Write Attributeplayers.max = 40 onComplete Write Attributeserver.motd = Event weekend until Sunday 22:00 onComplete CommandRestart Server onComplete HTTP RequestPOST to Discord Fri 18:00say The event weekend starts in 1 minute Fri 18:01Backup, event values, restart Sun 22:00say The event weekend ends in 1 minute Sun 22:01Backup, normal values, restart"
+      },
+      {
+        "id": "add-the-trigger",
+        "title": "Add the trigger",
+        "text": "Open the editor and select Open blocks. Under trigger, click Cron Schedule. Set Cron expression to 0 18 * * 5. Note That fires at 18:00 every Friday by this computer's clock. The last number is the day of the week, and 5 is Friday. The other forms are on the cron page. Cron Schedule0 18 * * 5"
+      },
+      {
+        "id": "warn-the-players",
+        "title": "Warn the players",
+        "text": "Add Command. Set Command to say The event weekend starts in 1 minute. Add Delay and set Seconds to 60. Drag from onComplete on Cron Schedule to trigger on Command. Drag from onComplete on Command to trigger on Delay. Cron Schedule0 18 * * 5 onComplete Commandsay The event weekend starts in 1 minute. onComplete Delay 60 s"
+      },
+      {
+        "id": "back-up",
+        "title": "Back up the normal world",
+        "text": "Add Create Backup. Leave Target at Full server. Drag from onComplete on Delay to trigger on Create Backup. Note The backup holds the server as it was before the switch. If the event goes wrong, restore it from the Backups tile. Delay 60 s onComplete Create BackupFull server"
+      },
+      {
+        "id": "write-the-event-values",
+        "title": "Write the event values",
+        "text": "Add four Write Attribute blocks. Set each one's Attribute and Value as in the table. Drag from onComplete on Create Backup to trigger on the first Write Attribute. Drag from onComplete on each Write Attribute to trigger on the next. Attribute Value server.world event_arena server.gamemode adventure players.max 40 server.motd Event weekend until Sunday 22:00 Heads up A running server reads server.properties only when it starts. The Restart Server block below is what puts the event values in place. Note Each world keeps its own player data. Players arrive in the event world in adventure mode with empty inventories, and get their own back on Sunday. Create BackupFull server onComplete Write Attributeserver.world = event_arena onComplete Write Attributeserver.gamemode = adventure onComplete Write Attributeplayers.max = 40 onComplete Write Attributeserver.motd = Event weekend until Sunday 22:00"
+      },
+      {
+        "id": "restart",
+        "title": "Restart and announce it",
+        "text": "Add Command and set Command to Restart Server. Add HTTP Request. Leave Method at POST. Paste the webhook URL into URL. Set Request body to {\"content\": \"The event weekend is live until Sunday 22:00.\"}. Drag from onComplete on the last Write Attribute to trigger on Command. Drag from onComplete on Command to trigger on HTTP Request. Heads up Anyone with the webhook URL can post to the channel. Keep it out of screenshots and shared graphs. Note Content-Type stays at application/json, which is what Discord reads. Write Attributeserver.motd = Event weekend until Sunday 22:00 onComplete CommandRestart Server onComplete HTTP RequestPOST to Discord"
+      },
+      {
+        "id": "sunday",
+        "title": "Build the Sunday graph",
+        "text": "Select Graph actions, then Save. Select Graph actions, then Duplicate graph. Select Graph actions, then Rename, and name it Event end. Set Cron expression to 0 22 * * 0. Set the first Command to say The event weekend ends in 1 minute. Set each Write Attribute to the normal value you wrote down. Set Request body to {\"content\": \"The event weekend is over. See you next Friday.\"}. Attribute Value server.world Your level-name, such as world server.gamemode Your gamemode, such as survival players.max Your max-players, such as 20 server.motd Your motd Note 0 in the last place is Sunday. Cron Schedule0 22 * * 0 onComplete Commandsay The event weekend ends in 1 minute. onComplete Delay 60 s onComplete Create BackupFull server onComplete Write Attributeserver.world = world onComplete Write Attributeserver.gamemode = survival onComplete Write Attributeplayers.max = 20 onComplete Write Attributeserver.motd = A Minecraft Server onComplete CommandRestart Server onComplete HTTP RequestPOST to Discord"
+      },
+      {
+        "id": "switch-them-on",
+        "title": "Switch them on",
+        "text": "Select Graph actions, then Save. Select [off] so it reads [on]. Open the first graph in the Graph picker. Select [off] so it reads [on]. Heads up run switches the world at once, with players online. Note Duplicate graph makes the copy switched off, so each graph needs its own switch."
+      },
+      {
+        "id": "when-it-refuses",
+        "title": "When it refuses",
+        "text": "What you see Do The server starts a new, empty world Rename the folder to match the server.world value exactly. property value must be a single line Remove the line breaks from Value. HTTP 400 Check that Request body is valid JSON with a content field. HTTP 401 or HTTP 404 The webhook was deleted. Create a new one and paste its URL."
+      }
+    ]
+  },
+  {
     "url": "/docs/faq.html",
     "title": "FAQ",
     "kind": "reference",
@@ -794,6 +863,40 @@
         "id": "updates",
         "title": "Updates",
         "text": "Can I run the newest code? Yes: snapshots are built from the newest code whenever it changes, and published as pre-releases. They're untested, so Konnekt warns before installing one. Take the first from the download page. After that a snapshot offers you the next one itself, and a release once one overtakes it. To follow snapshots from a stable build, switch the channel in Settings, General."
+      }
+    ]
+  },
+  {
+    "url": "/docs/field-values.html",
+    "title": "Values in fields",
+    "kind": "reference",
+    "type": "Reference",
+    "lead": "A block's text fields can read live server values, work out sums and use what the trigger passed on.",
+    "sections": [
+      {
+        "id": "where",
+        "title": "Where they work",
+        "text": "Every text field of a block that runs, such as Command, Message, URL, Request body, A and B. The values fill in each time the block runs. Trigger fields, such as Cron expression or Cooldown (seconds), take only plain values. A value wired into a field arrives as it is, with nothing filled in."
+      },
+      {
+        "id": "attributes",
+        "title": "Attributes",
+        "text": "@ and an attribute name puts in the attribute's current value. A field that holds only @name passes the value on as a number when it is one, so Condition compares it as a number. Inside other text, the value becomes text. An @ name that is not an attribute stays as typed. Target selectors such as @a and @e[type=item] reach the server unchanged. Write Gets, for example say TPS is @tps say TPS is 20 @players.count 3 say @players.count of @players.max online say 3 of 20 online @server.motd A Minecraft Server give @a bread 1 give @a bread 1 Attribute Value tps Ticks per second, -1 while unknown players.count Players online players.max The player limit ram.used, ram.left, ram.total Memory in MB server.status 1 when running, 0 when stopped server.whitelist true or false server.port The port server.gamemode survival, creative, adventure or spectator server.motd The MOTD server.world The world folder's name Note The server. values come from server.properties, so they show what the next start uses. Cron Schedule0 * * * * onComplete Commandsay @players.count of @players.max online"
+      },
+      {
+        "id": "sums",
+        "title": "Sums",
+        "text": "@{ and } around a sum put in its result. A sum can hold numbers, @ names, text in quotes and brackets. It uses +, -, *, / and %. + joins the two sides when either is text that is not a number. % is the remainder after dividing whole numbers. It drops the decimals first, so 7.9 % 3 is 1. A sum that fails puts in nothing. It fails on a division by zero, on an unknown @ name, or on text with -, *, / or %. A sum cannot contain }. Write Gets, for example @{ @players.max - @players.count } 17 @{ @ram.used * 100 / @ram.total } 62.5 @{ (@players.count + 1) * 2 } 8 @{ \"Online: \" + @players.count } Online: 3 @{ 7 / 2 } 3.5 @{ 1 / 0 } nothing Player Joined onComplete Condition@{ @players.max - @players.count } < 3"
+      },
+      {
+        "id": "trigger",
+        "title": "Trigger values",
+        "text": "{{trigger. and an output name and }} puts in what the trigger that started the run passed on. A field that holds only that value passes it on unchanged. An output the trigger did not set puts in nothing. run sets none, so a graph tested with run sees empty trigger values. Trigger Write Player {{trigger.playerName}}, {{trigger.playerIP}} Backup {{trigger.filename}} TPS Below Threshold {{trigger.tps}} Player Joined onComplete Commandgive {{trigger.playerName}} bread 16"
+      },
+      {
+        "id": "own-names",
+        "title": "Your own names",
+        "text": "Write Attribute with a name that is not an attribute keeps a value under that name. Blocks later in the same run read it as @ and the name, in plain fields and in sums. The name is gone when the run ends. The value is read again each time the name is used, so an @players.count inside it is always current. In the table, Write Attribute names the value who and a later Command sends say Hi @who. Value Sends Snadrochka say Hi Snadrochka @server.motd say Hi A Minecraft Server @{ \"player \" + @players.count } say Hi player 3 Heads up In the value of a name of your own, text mixed with an @ name, such as Hi @server.motd, reads as nothing, and {{trigger.…}} stays as typed. Write the text as a sum instead: @{ \"Hi \" + @server.motd }. Note To keep a trigger value under a name, leave Value empty and wire the trigger's output into it. Player Joined onComplete Write Attributewho PlayerPlayer name onComplete Commandsay Welcome, @who"
       }
     ]
   },
@@ -847,6 +950,11 @@
         "id": "control-and-data",
         "title": "Control and data",
         "text": "Control wires set the order. Each block leaves by one control port, such as onComplete or onTrue, and only the blocks wired to it run next. Blocks wired to the same port run one after another, in an order not to rely on. Chain them with a wire when the order matters. A block that no control wire reaches never runs. Data wires carry values. A wired value replaces the block's own field. A wire that has no value yet leaves the field in use. Blocks with no control ports, such as Read Attribute, Constant and Math, run when a block that needs their value runs. They run once per run, and every block wired to them gets that value. The outputs of other blocks, such as the Backup filename of Create Backup, exist once that block has run. A block wired to one that has not run yet reads nothing. Cron Schedule0 4 * * * onComplete ConditionA == 0 Read Attributeplayers.count onTrue Create BackupFull server"
+      },
+      {
+        "id": "values-in-fields",
+        "title": "Values in fields",
+        "text": "A text field can read live values such as @players.count, work out sums such as @{ @players.max - 2 }, and use trigger values such as {{trigger.playerName}}. The values fill in each time the block runs. Tip Every form, with examples, is on Values in fields. Player Joined onComplete Commandgive {{trigger.playerName}} bread 16"
       },
       {
         "id": "failures-and-limits",
@@ -929,6 +1037,119 @@
     ]
   },
   {
+    "url": "/docs/local-weather.html",
+    "title": "Match the weather outside",
+    "kind": "guide",
+    "type": "Tutorial",
+    "lead": "Make it rain in the game while it rains where the computer is.",
+    "sections": [
+      {
+        "id": "before-you-start",
+        "title": "Before you start",
+        "text": "The scheduler editorMaximize the Scheduler tile to open it."
+      },
+      {
+        "id": "what-you-build",
+        "title": "What you build",
+        "text": "Five blocks that ask a weather service every 15 minutes whether it is raining, and set the game's weather to match. Interval15 minutes onComplete HTTP RequestGET wttr.in onComplete ConditionResponse body == 0.0mm onTrue Commandweather clear 1200s onFalse Commandweather rain 1200s"
+      },
+      {
+        "id": "add-the-trigger",
+        "title": "Add the trigger",
+        "text": "Open the editor and select Open blocks. Under trigger, click Interval. Set Interval (minutes) to 15. Interval15 minutes"
+      },
+      {
+        "id": "ask",
+        "title": "Ask for the rain",
+        "text": "Add HTTP Request. Set Method to GET. Set URL to https://wttr.in/?m&format=%p. Drag from onComplete on Interval to trigger on HTTP Request. Note wttr.in is a free weather service. With no place in the URL, it answers for the place this computer's internet address belongs to. format=%p asks for the rain of the last hours alone, such as 0.0mm or 1.2mm. To pick a place, put it after the slash: https://wttr.in/Graz?m&format=%p. Interval15 minutes onComplete HTTP RequestGET wttr.in"
+      },
+      {
+        "id": "check",
+        "title": "Check for rain",
+        "text": "Add Condition. Set Operator to == and B to 0.0mm. Drag from onComplete on HTTP Request to trigger on Condition. Drag from Response body on HTTP Request to A on Condition. Note Condition leaves by onTrue when no rain fell, and by onFalse when some did. HTTP RequestGET wttr.in onComplete ConditionResponse body == 0.0mm"
+      },
+      {
+        "id": "set",
+        "title": "Set the weather",
+        "text": "Add two Command blocks. Set the first Command to weather clear 1200s. Set the second Command to weather rain 1200s. Drag from onTrue on Condition to trigger on the first Command. Drag from onFalse on Condition to trigger on the second Command. Note 1200s holds the weather for 20 minutes, which outlasts the 15 minutes to the next check. In cold biomes, rain falls as snow. ConditionResponse body == 0.0mm onTrue Commandweather clear 1200s onFalse Commandweather rain 1200s"
+      },
+      {
+        "id": "switch-it-on",
+        "title": "Switch it on",
+        "text": "Select Graph actions, then Save. Select run to test it. Select [off] so it reads [on]. Note The first check after switching on starts the timer, and the first run comes 15 minutes later."
+      },
+      {
+        "id": "when-it-refuses",
+        "title": "When it refuses",
+        "text": "What you see Do It always rains, or never does Open https://wttr.in/?m&format=%p in a browser and check that it answers like 0.0mm. The weather is for the wrong place A VPN moves the internet address. Put the place in the URL. HTTP 500 or above The weather service had a problem. The next check tries again."
+      }
+    ]
+  },
+  {
+    "url": "/docs/loyalty.html",
+    "title": "Reward regular players",
+    "kind": "guide",
+    "type": "Tutorial",
+    "lead": "Count each player's visits, welcome first-timers, reward the fiftieth visit and turn away names with no Minecraft account.",
+    "sections": [
+      {
+        "id": "before-you-start",
+        "title": "Before you start",
+        "text": "RCON switched onSet enable-rcon to true and rcon.password to a password in server.properties, then restart the server. A score for the visitsRun scoreboard objectives add visits dummy in the console once. The scores live in the world, so they outlast restarts. A Discord webhook URLIn the Discord server's settings, under Integrations, create a webhook for the channel and copy its URL. The scheduler editorMaximize the Scheduler tile to open it."
+      },
+      {
+        "id": "what-you-build",
+        "title": "What you build",
+        "text": "One graph that adds a visit on every join, then reads the new count from the server's reply. A first visit checks the name with Mojang and gives a welcome kit, and the fiftieth gives a reward. Player Joined onComplete RCON Commandscoreboard players add {{trigger.playerName}} visits 1 onComplete ConditionResponse contains (now 1) onTrue HTTP RequestGET Mojang profile onComplete Commandgive {{trigger.playerName}} bread 16 onComplete HTTP RequestPOST to Discord"
+      },
+      {
+        "id": "add-the-trigger",
+        "title": "Add the trigger",
+        "text": "Open the editor and select Open blocks. Under trigger, click Player. Leave Type at Joined. Set Cooldown (seconds) to 0. Heads up The cooldown counts for every player together. With the default 300, joins in the 5 minutes after one are not counted. Player Joined"
+      },
+      {
+        "id": "count",
+        "title": "Count the visit",
+        "text": "Add RCON Command. Set Command to scoreboard players add {{trigger.playerName}} visits 1. Drag from onComplete on Player to trigger on RCON Command. Note {{trigger.playerName}} is the name of the player who joined, one of the values a field can read. The server replies with the new count, such as Added 1 to [visits] for Snadrochka (now 7). RCON Command passes that reply on as Response. Player Joined onComplete RCON Commandscoreboard players add {{trigger.playerName}} visits 1"
+      },
+      {
+        "id": "first-visit",
+        "title": "Spot the first visit",
+        "text": "Add Condition. Set Operator to contains and B to (now 1). Drag from onComplete on RCON Command to trigger on Condition. Drag from Response on RCON Command to A on Condition. Note The closing ) keeps (now 10) and (now 11) from matching. RCON Commandscoreboard players add {{trigger.playerName}} visits 1 onComplete ConditionResponse contains (now 1)"
+      },
+      {
+        "id": "account",
+        "title": "Check the account",
+        "text": "Add HTTP Request. Set Method to GET. Set URL to https://api.mojang.com/users/profiles/minecraft/{{trigger.playerName}}. Clear Request body. Drag from onTrue on Condition to trigger on HTTP Request. Note Mojang answers 404 for a name no Minecraft account uses, which leaves by onFailed. The check matters only with online-mode set to false, where the server lets in any name. A name that belongs to a real account passes, whoever types it. ConditionResponse contains (now 1) onTrue HTTP RequestGET Mojang profile"
+      },
+      {
+        "id": "welcome",
+        "title": "Welcome the new player",
+        "text": "Add Command and set Command to give {{trigger.playerName}} bread 16. Add a second HTTP Request and paste the webhook URL into URL. Set its Request body to {\"content\": \"{{trigger.playerName}} joined for the first time.\"}. Drag from onComplete on the Mojang HTTP Request to trigger on Command. Drag from onComplete on Command to trigger on the Discord HTTP Request. HTTP RequestGET Mojang profile onComplete Commandgive {{trigger.playerName}} bread 16 onComplete HTTP RequestPOST to Discord"
+      },
+      {
+        "id": "unknown-names",
+        "title": "Turn away unknown names",
+        "text": "Add a Condition. Leave Operator at == and set B to 404. Add a Command and set Command to kick {{trigger.playerName}} Join with the name of a Minecraft account. Add a Command and set Command to scoreboard players reset {{trigger.playerName}} visits. Add Notify and set Message to Account check failed for {{trigger.playerName}}. Drag from onFailed on the Mojang HTTP Request to trigger on Condition. Drag from HTTP status on the Mojang HTTP Request to A on Condition. Drag from onTrue to the kick Command, and from its onComplete to the scoreboard Command. Drag from onFalse to Notify. Note With its score reset, the name's next join counts as a first visit and is checked again. onFalse means Mojang did not answer, so the player stays and Konnekt tells you. A turned-away name marks the run failed, because the request answered 404. HTTP RequestGET Mojang profile onFailed ConditionHTTP status == 404 onTrue Commandkick, then reset visits onFalse NotifyAccount check failed"
+      },
+      {
+        "id": "fiftieth",
+        "title": "Reward the fiftieth visit",
+        "text": "Add a Condition. Set Operator to contains and B to (now 50). Add a Command and set Command to give {{trigger.playerName}} diamond 5. Add a Command and set Command to say {{trigger.playerName}} has visited 50 times! Drag from onFalse on the first-visit Condition to trigger on the new Condition. Drag from Response on RCON Command to A on the new Condition. Drag from onTrue on the new Condition to the give Command, and from its onComplete to the say Command. ConditionResponse contains (now 1) onFalse ConditionResponse contains (now 50) onTrue Commandgive {{trigger.playerName}} diamond 5 onComplete Commandsay {{trigger.playerName}} has visited 50 times!"
+      },
+      {
+        "id": "switch-it-on",
+        "title": "Switch it on",
+        "text": "Select Graph actions, then Save. Select [off] so it reads [on]. Join the server to test it. Note run has no player name, so the server refuses the command and nothing else happens. A graph runs once at a time. A player who joins while it is still checking another player's name is not counted."
+      },
+      {
+        "id": "when-it-refuses",
+        "title": "When it refuses",
+        "text": "What you see Do RCON not enabled or not running Switch RCON on in server.properties, then restart the server. Nothing happens on a first join Run scoreboard objectives add visits dummy in the console. Every first visit is kicked Check the URL ends in {{trigger.playerName}} with no space. Account check failed Mojang did not answer. The player stays, so check the name yourself."
+      }
+    ]
+  },
+  {
     "url": "/docs/modpack-sync.html",
     "title": "Keep a server in sync with a modpack",
     "kind": "guide",
@@ -992,7 +1213,7 @@
       {
         "id": "before-you-start",
         "title": "Before you start",
-        "text": "Konnekt left open overnightGraphs run only while Konnekt is open. The scheduler editorMaximize the Scheduler tile to open it."
+        "text": "The scheduler editorMaximize the Scheduler tile to open it."
       },
       {
         "id": "what-you-build",
@@ -1081,6 +1302,60 @@
         "id": "server-types",
         "title": "Server types",
         "text": "Type Servers Plain and plugin Vanilla, Paper, Spigot and Bukkit Modded Fabric, Forge and NeoForge Not supported Bedrock The loader is detected automatically."
+      }
+    ]
+  },
+  {
+    "url": "/docs/rush-hour-lock.html",
+    "title": "Lock the server when it is nearly full",
+    "kind": "guide",
+    "type": "Tutorial",
+    "lead": "Turn the whitelist on when fewer than 3 slots are free, and off again once the rush is over.",
+    "sections": [
+      {
+        "id": "before-you-start",
+        "title": "Before you start",
+        "text": "Regular players on the whitelistAdd each one with whitelist add <name> in the console. They can still join while the server is locked. enforce-whitelist left at falseWith true, turning the whitelist on kicks every player online who is not on it. A Discord webhook URLIn the Discord server's settings, under Integrations, create a webhook for the channel and copy its URL. The scheduler editorMaximize the Scheduler tile to open it."
+      },
+      {
+        "id": "what-you-build",
+        "title": "What you build",
+        "text": "Two graphs. The first locks the server when a join leaves fewer than 3 free slots. The second unlocks it when a leave makes more than 5 free. Player Joined onComplete Condition@{ @players.max - @players.count } < 3 onTrue Condition@server.whitelist == false onTrue Write Attributeserver.whitelist = true onComplete Commandsay The server is nearly full. Only whitelisted players can join now. onComplete HTTP RequestPOST to Discord"
+      },
+      {
+        "id": "add-the-trigger",
+        "title": "Add the trigger",
+        "text": "Open the editor and select Open blocks. Under trigger, click Player. Leave Type at Joined. Set Cooldown (seconds) to 0. Heads up The cooldown counts for every player together. With the default 300, joins in the 5 minutes after one are not checked. Player Joined"
+      },
+      {
+        "id": "free-slots",
+        "title": "Count the free slots",
+        "text": "Add Condition. Set A to @{ @players.max - @players.count }. Set Operator to < and B to 3. Drag from onComplete on Player to trigger on Condition. Note @players.max and @players.count read the server's slots and the players online when the block runs. @{ } works out the sum, so A is the number of free slots. The other values a field can read are on Values in fields. Player Joined onComplete Condition@{ @players.max - @players.count } < 3"
+      },
+      {
+        "id": "already-locked",
+        "title": "Skip it when already locked",
+        "text": "Add a second Condition. Set A to @server.whitelist. Leave Operator at == and set B to false. Drag from onTrue on the first Condition to trigger on the second. Note Without this check, every join while the server is full would post to Discord again. Condition@{ @players.max - @players.count } < 3 onTrue Condition@server.whitelist == false"
+      },
+      {
+        "id": "lock",
+        "title": "Lock and announce it",
+        "text": "Add Write Attribute. Set Attribute to server.whitelist and Value to true. Add Command and set Command to say The server is nearly full. Only whitelisted players can join now. Add HTTP Request and paste the webhook URL into URL. Set Request body to {\"content\": \"The server is nearly full and only takes whitelisted players for now.\"}. Drag from onTrue on the second Condition to trigger on Write Attribute. Drag from onComplete on Write Attribute to trigger on Command. Drag from onComplete on Command to trigger on HTTP Request. Note Write Attribute saves the whitelist in server.properties and sends whitelist on to the server, so it locks at once. Condition@server.whitelist == false onTrue Write Attributeserver.whitelist = true onComplete Commandsay The server is nearly full. Only whitelisted players can join now. onComplete HTTP RequestPOST to Discord"
+      },
+      {
+        "id": "unlock",
+        "title": "Build the unlock graph",
+        "text": "Select Graph actions, then Save. Select Graph actions, then Duplicate graph. Select Graph actions, then Rename, and name it Unlock. Set Type on Player to Left. Change the blocks as in the table. Block Field Value First Condition Operator > First Condition B 5 Second Condition B true Write Attribute Value false Command Command say The server is open to everyone again. HTTP Request Request body {\"content\": \"The server is open to everyone again.\"} Note The gap between 3 and 5 keeps one player joining and leaving from switching the whitelist on and off. Player Left onComplete Condition@{ @players.max - @players.count } > 5 onTrue Condition@server.whitelist == true onTrue Write Attributeserver.whitelist = false onComplete Commandsay The server is open to everyone again. onComplete HTTP RequestPOST to Discord"
+      },
+      {
+        "id": "switch-them-on",
+        "title": "Switch them on",
+        "text": "Select Graph actions, then Save. Select [off] so it reads [on]. Open the first graph in the Graph picker. Select [off] so it reads [on]. Note Duplicate graph makes the copy switched off, so each graph needs its own switch."
+      },
+      {
+        "id": "when-it-refuses",
+        "title": "When it refuses",
+        "text": "What you see Do The server never locks Check that Cooldown (seconds) on Player is 0. The server stays locked Run whitelist off in the console, then check the unlock graph is on. server.whitelist takes true, false, 1 or 0 Set Value to true or false. HTTP 401 or HTTP 404 The webhook was deleted. Create a new one and paste its URL."
       }
     ]
   },
@@ -1341,7 +1616,7 @@
       {
         "id": "before-you-start",
         "title": "Before you start",
-        "text": "Konnekt left openGraphs run only while Konnekt is open. The 6-hour timer lives in memory, so closing Konnekt resets it. The scheduler editorMaximize the Scheduler tile to open it."
+        "text": "The scheduler editorMaximize the Scheduler tile to open it."
       },
       {
         "id": "what-you-build",
@@ -1351,7 +1626,7 @@
       {
         "id": "add-the-trigger",
         "title": "Add the trigger",
-        "text": "Open the editor and select Open blocks. Under trigger, click Interval. Set Interval (minutes) to 360. Note The first check that sees the graph on starts the timer. The first restart comes 6 hours after that. For fixed times, use Cron Schedule with 0 */6 * * * instead. Interval360 minutes"
+        "text": "Open the editor and select Open blocks. Under trigger, click Interval. Set Interval (minutes) to 360. Note The first check that sees the graph on starts the timer. The first restart comes 6 hours after that. Closing Konnekt resets the timer. For fixed times, use Cron Schedule with 0 */6 * * * instead. Interval360 minutes"
       },
       {
         "id": "warn-the-players",

@@ -7,7 +7,7 @@ order: 2
 summary: Start the server again when it dies.
 facts:
   Duration: ~3 min
-  Requirements: A server · An open Konnekt
+  Requirements: A server
   Topics: Scheduler
 related:
   - /docs/blocks/trigger-server.html
@@ -18,8 +18,6 @@ related:
 
 ## Before you start
 
-- [ ] Konnekt left open
-      Graphs run only while Konnekt is open.
 - [ ] The scheduler editor
       Maximize the Scheduler tile to open it.
 

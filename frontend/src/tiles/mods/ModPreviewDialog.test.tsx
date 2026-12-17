@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { act, render, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import { models } from '../../../wailsjs/go/models'
-import { LAYER, declaredLayer } from '../../lib/layers'
 import { ModPreviewDialog } from './ModPreviewDialog'
 
 vi.mock('../../../wailsjs/runtime/runtime')
@@ -47,6 +46,7 @@ function dialog(props: Partial<Parameters<typeof ModPreviewDialog>[0]> = {}) {
       onResolveDeps={vi.fn().mockResolvedValue([])}
       onInstall={vi.fn().mockResolvedValue(undefined)}
       onChangeVersion={vi.fn().mockResolvedValue(undefined)}
+      noun="plugins"
       onOpenInBrowser={vi.fn()}
       {...props}
     />
@@ -57,37 +57,8 @@ function renderDialog(props: Partial<Parameters<typeof ModPreviewDialog>[0]> = {
   return render(dialog(props))
 }
 
-// The layer a node declares, read off its class list and resolved through
-// lib/layers.ts. jsdom computes no layout and Tailwind's classes never reach it
-// as CSS, so the declared value is the only thing there is to compare — which
-// is exactly the axis the bug was on, so it is the right thing to pin. A bare
-// number is not accepted on purpose: a surface that regresses to a literal has
-// left the scale, and that should fail here rather than be compared.
-function declaredZ(el: Element | null): number {
-  const layer = declaredLayer(el?.className ?? '')
-  if (!layer) throw new Error(`no z-<layer> class on ${el?.className || 'a missing element'}`)
-  return LAYER[layer]
-}
-
 describe('ModPreviewDialog', () => {
-  // The bug behind #257: opened from the compact InstalledPanel, this 600px
-  // dialog rendered inline in a grid tile that react-grid-layout transforms,
-  // and a transformed ancestor is the containing block for `fixed`, so it was
-  // clamped to the tile's box. The portal is what gets it out; the layer
-  // assertions below are what keep it ordered once it is there.
-  it('renders outside the tile that opened it', () => {
-    const { container, getByText } = renderDialog()
-    const panel = getByText('EssentialsX').closest('.fixed')
-    expect(panel).not.toBeNull()
-    expect(container.contains(panel)).toBe(false)
-  })
-
-  // The bug: the dependency dialog was z-50 and this one was z-[400]/z-[401],
-  // so confirming a switch that needed a dependency mounted the confirm dialog
-  // *under* this dialog's backdrop. All the user saw was the page dimming a
-  // second time, and the next click landed on the backdrop and closed
-  // everything — a version switch that silently could not be made. Now the
-  // pair is z-dialog over z-modal, and this pins that the scale still says so.
+  // The dependency dialog opens above this one: it is z-dialog over z-modal.
   it('opens the dependency dialog above itself', async () => {
     const { getByText, findByText } = renderDialog({
       onResolveDeps: vi.fn().mockResolvedValue([
@@ -101,12 +72,13 @@ describe('ModPreviewDialog', () => {
       ]),
     })
 
-    fireEvent.click(getByText('versions'))
+    fireEvent.click(getByText('Versions'))
     fireEvent.click(getByText('Switch'))
 
-    const depDialog = (await findByText('Dependencies')).closest('.fixed')
-    const previewPanel = getByText('EssentialsX').closest('.fixed')
-    expect(declaredZ(depDialog)).toBeGreaterThan(declaredZ(previewPanel))
+    const dep = (await findByText('Dependencies')).closest('[class*="z-"]')
+    const preview = getByText('EssentialsX').closest('[class*="z-"]')
+    expect(dep?.className).toContain('z-dialog')
+    expect(preview?.className).toContain('z-modal')
   })
 
   // The dependency walk runs before anything else and takes seconds on a deep
@@ -121,7 +93,7 @@ describe('ModPreviewDialog', () => {
       onResolveDeps: vi.fn(() => new Promise<never>(() => {})),
     })
 
-    fireEvent.click(getByText('versions'))
+    fireEvent.click(getByText('Versions'))
     fireEvent.click(getAllByText('Switch')[0])
 
     expect(getByText('…').closest('button')?.disabled).toBe(true)
@@ -137,8 +109,8 @@ describe('ModPreviewDialog', () => {
       onChangeVersion,
     })
 
-    fireEvent.click(getByText('versions'))
-    expect(getByText('client only')).toBeTruthy()
+    fireEvent.click(getByText('Versions'))
+    expect(getByText('Client only')).toBeTruthy()
     fireEvent.click(getByText('Switch'))
 
     expect(await findByText('Client-only mod')).toBeTruthy()
@@ -155,7 +127,7 @@ describe('ModPreviewDialog', () => {
       installError: 'modrinth: HTTP 429',
     })
 
-    fireEvent.click(getByText('versions'))
+    fireEvent.click(getByText('Versions'))
     expect(getByText('modrinth: HTTP 429')).toBeTruthy()
   })
 
@@ -167,7 +139,7 @@ describe('ModPreviewDialog', () => {
       mod: models.InstalledMod.createFrom({ ...mod, versionId: '' }),
     })
 
-    fireEvent.click(getByText('versions'))
+    fireEvent.click(getByText('Versions'))
     await waitFor(() => expect(getByText(/no version to switch it to/)).toBeTruthy())
     expect(queryByText('Switch')).toBeNull()
   })
@@ -185,7 +157,7 @@ describe('ModPreviewDialog', () => {
       onClose,
     })
 
-    fireEvent.click(getByText('versions'))
+    fireEvent.click(getByText('Versions'))
     fireEvent.click(getByText('Switch'))
     fireEvent.click(await findByText('Install anyway'))
 
@@ -201,17 +173,14 @@ describe('ModPreviewDialog', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
   })
 
-  // Closing plays the exit, so the dialog is still there, inert, until the
-  // animation ends; jsdom never fires it, so the timeout fallback ends it here.
-  it('stays up, inert, through its exit and then unmounts', () => {
+  // Closing fades: the dialog is inert while it goes, then unmounts.
+  it('goes inert on close and then unmounts', () => {
     vi.useFakeTimers()
     try {
       const { getByText, queryByText, rerender } = renderDialog()
       rerender(dialog({ open: false }))
 
-      const panel = getByText('EssentialsX').closest('.fixed')
-      expect(panel?.className).toContain('modal-panel-out')
-      expect(panel?.hasAttribute('inert')).toBe(true)
+      expect(getByText('EssentialsX').closest('[inert]')).not.toBeNull()
 
       act(() => void vi.advanceTimersByTime(1000))
       expect(queryByText('EssentialsX')).toBeNull()

@@ -1,10 +1,9 @@
 import type { ConnectorsState, LocalMCPState, RemoteGrant } from '../../stores/useRemoteStore'
 import { relativeMs } from '../../lib/format'
-import { SettingRow } from '../ui/SettingRow'
-import { Toggle } from '../ui/Toggle'
-import { Tooltip } from '../ui/Tooltip'
+import { Button } from '../ui/Button'
+import { FadeText } from '../ui/FadeText'
+import { ListRow, SettingGroup, ToggleRow } from '../ui/SettingRow'
 import { CopyButton } from './CopyButton'
-import { DANGER_BUTTON, QUIET_BUTTON } from './controls'
 import {
   claudeCodeHttpLine,
   claudeCodeStdioLine,
@@ -24,23 +23,21 @@ interface Props {
   onRevokeAll: () => void
 }
 
-const SECTION = 'border-border-subtle border-b-hairline py-3'
-
 function lastUsed(grant: RemoteGrant): string {
   return grant.lastUsed ? `Last used ${relativeMs(grant.lastUsed)}` : 'Not used yet'
 }
 
+/** A literal line to copy, in a field on the right of its label. */
 function SetupLine({ label, text }: { label: string; text: string }) {
   return (
-    <div className="mt-2 flex items-center justify-between gap-3">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-text-secondary text-xs">{label}</span>
-        <Tooltip text={text}>
-          <span className="text-text-muted text-1xs truncate font-mono">{text}</span>
-        </Tooltip>
+    <ListRow label={label}>
+      <div className="bg-canvas flex w-[300px] shrink-0">
+        <span className="text-text-primary min-w-0 flex-1 px-3 py-1.5 font-mono text-xs">
+          <FadeText>{text}</FadeText>
+        </span>
+        <CopyButton text={text} />
       </div>
-      <CopyButton text={text} />
-    </div>
+    </ListRow>
   )
 }
 
@@ -67,102 +64,87 @@ export function ClaudeSection({
   // for a named tunnel (§ S9.10), and for the password every sign-in asks for.
   const connectorsReady = connectors.url !== '' && passwordSet
   const connectorsNote = !passwordSet
-    ? 'Set the password below first.'
+    ? 'Set the password first.'
     : connectors.url === ''
-      ? 'Set up your own address under Tunnel first.'
+      ? 'Set up your own address under Reach it from anywhere first.'
       : undefined
 
   return (
     <>
-      <SettingRow label="Claude on this computer">
-        <Toggle checked={local.enabled} disabled={disabled} onChange={onLocal} />
-      </SettingRow>
-
-      {local.enabled && (
-        <div className={SECTION}>
-          <p className="text-text-muted text-xs">
-            {local.running
-              ? `Listening on ${local.addr}. Register Konnekt once; Claude finds it again after a restart.`
-              : 'Not listening. Switch it off and on again, or check konnekt.log.'}
-          </p>
-          <SetupLine label="Claude Code" text={claudeCodeStdioLine(local.executable)} />
-          <SetupLine label="Claude Desktop config" text={claudeDesktopEntry(local.executable)} />
-        </div>
-      )}
-
-      <SettingRow label="Claude connectors" note={connectorsNote}>
-        <Toggle
+      <SettingGroup title="Claude">
+        <ToggleRow
+          label="Claude on this computer"
+          sub={
+            local.enabled
+              ? local.running
+                ? `Listening on ${local.addr}`
+                : 'Not listening. Switch it off and on again, or check konnekt.log.'
+              : undefined
+          }
+          checked={local.enabled}
+          disabled={disabled}
+          onChange={onLocal}
+        />
+        {local.enabled && (
+          <>
+            <SetupLine label="Claude Code" text={claudeCodeStdioLine(local.executable)} />
+            <SetupLine label="Claude Desktop config" text={claudeDesktopEntry(local.executable)} />
+          </>
+        )}
+        <ToggleRow
+          label="Claude connectors"
+          sub={connectorsNote}
           checked={connectors.enabled}
           disabled={disabled || (!connectors.enabled && !connectorsReady)}
           onChange={onConnectors}
         />
-      </SettingRow>
-
-      {connectors.enabled && (
-        <div className={SECTION}>
-          {connectors.url !== '' ? (
+        {connectors.enabled &&
+          (connectors.url !== '' ? (
             <>
-              <SetupLine
-                label="Connector URL, for claude.ai and Claude Desktop"
-                text={connectors.url}
-              />
+              <SetupLine label="Connector URL" text={connectors.url} />
               <SetupLine label="Claude Code" text={claudeCodeHttpLine(connectors.url)} />
             </>
           ) : (
-            <p className="text-text-muted text-xs">
-              No address yet: set up your own address under Tunnel, and the connector URL appears
-              here.
-            </p>
-          )}
+            <ListRow
+              label="Connector URL"
+              sub="Set up your own address under Reach it from anywhere"
+            />
+          ))}
+      </SettingGroup>
 
-          <div className="mt-3">
-            <span className="text-text-secondary text-xs">Connected clients</span>
-            {grants.length === 0 ? (
-              <p className="text-text-muted text-1xs mt-0.5">
-                None yet. Add the connector in Claude and sign in; it appears here once you approve
-                it.
-              </p>
-            ) : (
-              <>
-                <ul className="mt-2 flex flex-col gap-2">
-                  {grants.map((grant) => (
-                    <li key={grant.id} className="flex items-center justify-between gap-3">
-                      <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className="text-text-secondary truncate text-xs">
-                          {grant.client}
-                          {grant.redirect && (
-                            <span className="text-text-faint"> via {grant.redirect}</span>
-                          )}
-                        </span>
-                        <span className="text-text-muted text-1xs">{scopesLine(grant.scopes)}</span>
-                        <span className="text-text-muted text-1xs">
-                          Connected {relativeMs(grant.createdAt)}. {lastUsed(grant)}.
-                        </span>
-                      </div>
-                      <button
-                        disabled={disabled}
-                        onClick={() => onRevoke(grant.id)}
-                        className={DANGER_BUTTON}
-                      >
-                        Revoke
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                {grants.length > 1 && (
-                  <div className="mt-3 flex items-center gap-3">
-                    <button disabled={disabled} onClick={onRevokeAll} className={QUIET_BUTTON}>
-                      Revoke all
-                    </button>
-                    <span className="text-text-muted text-1xs">
-                      Each one signs in again with the password and your approval.
-                    </span>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </div>
+      {connectors.enabled && (
+        <SettingGroup title="Connected clients">
+          {grants.length === 0 && (
+            <ListRow
+              label="None yet"
+              sub="Add the connector in Claude and sign in, then approve it here"
+            />
+          )}
+          {grants.map((grant) => (
+            <ListRow
+              key={grant.id}
+              label={grant.client}
+              sub={`${scopesLine(grant.scopes)}. Connected ${relativeMs(grant.createdAt)}. ${lastUsed(grant)}.${
+                grant.redirect ? ` Via ${grant.redirect}.` : ''
+              }`}
+            >
+              <Button
+                disabled={disabled}
+                onClick={() => onRevoke(grant.id)}
+                aria-label={`Revoke ${grant.client}`}
+              >
+                Revoke
+              </Button>
+            </ListRow>
+          ))}
+          {grants.length > 1 && (
+            <ListRow label="">
+              <Button disabled={disabled} onClick={onRevokeAll}>
+                Revoke all
+              </Button>
+            </ListRow>
+          )}
+        </SettingGroup>
       )}
     </>
   )

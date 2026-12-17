@@ -6,6 +6,7 @@ import { BrowsePanel } from './BrowsePanel'
 import { PackPanel } from './PackPanel'
 import { usePackSync } from './usePackSync'
 import { modToProject } from './modToProject'
+import { Page } from '../../components/ui/Panel'
 import { useProcessesStore } from '../../stores/useProcessesStore'
 import { errMsg, isRemoteBrowser } from '../../lib/ipc'
 
@@ -29,7 +30,6 @@ export function ModsLibrary({
   const [view, setView] = useState<ModsView>('library')
   const [refreshing, setRefreshing] = useState(false)
   const [addError, setAddError] = useState<string | null>(null)
-  const noun = kind === 'plugins' ? 'Plugin' : 'Mod'
   const modProcess = useProcessesStore((s) => s.processes['mod:' + serverId])
   const sync = usePackSync(serverId)
 
@@ -76,125 +76,22 @@ export function ModsLibrary({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* Header */}
-      <div className="border-border-subtle border-b-hairline flex shrink-0 items-center gap-2 px-3 py-2">
-        {view !== 'library' ? (
-          <>
-            <button
-              onClick={openLibrary}
-              className="text-text-muted font-mono text-xs transition-colors"
-              onMouseEnter={(e) => {
-                ;(e.currentTarget as HTMLButtonElement).style.color = 'var(--text-secondary)'
-              }}
-              onMouseLeave={(e) => {
-                ;(e.currentTarget as HTMLButtonElement).style.color = 'var(--text-muted)'
-              }}
-            >
-              ← Library
-            </button>
-            <span className="text-text-secondary flex-1 text-xs font-semibold">
-              {view === 'pack' ? 'Pack' : `Add ${noun}`}
-            </span>
-          </>
-        ) : (
-          <>
-            <span className="text-text-secondary flex-1 text-xs font-semibold">
-              {mods.installed.length}{' '}
-              {mods.installed.length === 1
-                ? noun.toLowerCase()
-                : kind === 'plugins'
-                  ? 'plugins'
-                  : 'mods'}
-            </span>
-            {running && (
-              <span className="text-text-muted text-2xs shrink-0 text-xs">
-                restart needed for changes
-              </span>
-            )}
-            {/* Refresh button */}
-            <button
-              onClick={handleRefresh}
-              disabled={refreshing}
-              className={`text-text-muted border-border-subtle border-hairline shrink-0 rounded bg-transparent px-2 py-1 font-mono text-xs transition-colors ${
-                refreshing ? 'opacity-50' : 'opacity-100'
-              }`}
-              aria-label="Refresh"
-              onMouseEnter={(e) => {
-                ;(e.currentTarget as HTMLButtonElement).style.background = 'var(--hover-surface)'
-              }}
-              onMouseLeave={(e) => {
-                ;(e.currentTarget as HTMLButtonElement).style.background = 'transparent'
-              }}
-            >
-              {refreshing ? '…' : '↺'}
-            </button>
-            {kind === 'mods' && (
-              <button
-                onClick={() => setView('pack')}
-                className="text-text-secondary border-border-subtle border-hairline hover:bg-hover shrink-0 rounded bg-transparent px-3 py-1 text-xs font-semibold transition-colors"
-              >
-                Pack
-              </button>
-            )}
-            {/* Add Files: ModInstallLocal is a native file dialog, not callable from a remote browser. */}
-            {!isRemoteBrowser() && (
-              <button
-                onClick={handleAddFiles}
-                className="text-text-secondary border-border-subtle border-hairline shrink-0 rounded bg-transparent px-3 py-1 text-xs font-semibold transition-colors"
-                onMouseEnter={(e) => {
-                  ;(e.currentTarget as HTMLButtonElement).style.background = 'var(--hover-surface)'
-                }}
-                onMouseLeave={(e) => {
-                  ;(e.currentTarget as HTMLButtonElement).style.background = 'transparent'
-                }}
-              >
-                Add Files
-              </button>
-            )}
-            {/* Add Content button */}
-            <button
-              onClick={openBrowse}
-              className="bg-accent text-canvas shrink-0 rounded px-3 py-1 text-xs font-semibold transition-colors"
-              onMouseEnter={(e) => {
-                ;(e.currentTarget as HTMLButtonElement).style.opacity = '0.85'
-              }}
-              onMouseLeave={(e) => {
-                ;(e.currentTarget as HTMLButtonElement).style.opacity = '1'
-              }}
-            >
-              Add Content
-            </button>
-          </>
-        )}
-      </div>
-
-      {/* Download progress bar */}
+    <div className="relative h-full">
       {modProcess?.status === 'running' && (
-        <div className="bg-border-subtle h-0.5 w-full shrink-0">
+        <div className="bg-active-surface absolute inset-x-0 top-0 z-[1] h-0.5">
           <div
-            className="bg-accent h-full transition-all duration-300"
+            className="bg-text-secondary h-full transition-[width] duration-300"
             // eslint-disable-next-line no-restricted-syntax -- width is a live download-progress percent
             style={{ width: `${modProcess.percent}%` }}
           />
         </div>
       )}
-
-      {view === 'library' && addError && (
-        <div
-          role="alert"
-          className="text-danger border-border-subtle border-b-hairline shrink-0 px-3 py-1.5 text-xs"
-        >
-          {addError}
-        </div>
-      )}
-
-      {/* Content */}
-      <div className="min-h-0 flex-1 overflow-hidden">
+      <Page>
         {view === 'pack' ? (
-          <PackPanel sync={sync} />
+          <PackPanel sync={sync} onBack={openLibrary} />
         ) : view === 'library' ? (
           <InstalledPanel
+            serverId={serverId}
             mods={mods.installed}
             loading={mods.installedLoading}
             error={mods.installedError}
@@ -219,9 +116,17 @@ export function ModsLibrary({
             onResolveDeps={mods.resolveDeps}
             onInstall={mods.install}
             onOpenInBrowser={openInBrowser}
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            onFind={openBrowse}
+            onPack={kind === 'mods' ? () => setView('pack') : undefined}
+            onAddFiles={isRemoteBrowser() ? undefined : handleAddFiles}
+            addError={addError}
           />
         ) : (
           <BrowsePanel
+            kind={kind}
+            onBack={openLibrary}
             results={mods.searchResults}
             total={mods.searchTotal}
             offset={mods.searchOffset}
@@ -250,7 +155,7 @@ export function ModsLibrary({
             installedProjectIds={new Set(mods.installed.map((m) => m.projectId).filter(Boolean))}
           />
         )}
-      </div>
+      </Page>
     </div>
   )
 }

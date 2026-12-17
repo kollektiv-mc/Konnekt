@@ -1,10 +1,13 @@
 import { useMemo } from 'react'
+import type { ReactNode } from 'react'
 import type { Edge } from '@xyflow/react'
 import type { models } from '../../../../wailsjs/go/models'
 import type { NodeData } from './graphMapping'
 import { Combobox } from '../../../components/ui/Combobox'
+import { FadeText } from '../../../components/ui/FadeText'
 import { DestinationField } from './DestinationField'
-import { WIRED_BG_CLASS, WIRED_BORDER_CLASS, WIRED_TEXT_CLASS } from './blockMeta'
+import { TextInput } from '../../../components/ui/TextInput'
+import { Toggle } from '../../../components/ui/Toggle'
 
 interface Props {
   nodeId: string
@@ -13,24 +16,6 @@ interface Props {
   edges: Edge[]
   onChange: (key: string, value: unknown) => void
 }
-
-/**
- * The one class string every field control wears, so six branches cannot drift
- * into six near-identical variants of it (#163). Anything a single field type
- * genuinely needs on top is appended at that branch.
- *
- * It carries the hover and focus border the rest of the app's fields have and
- * this one did not, which is what the transition-colors was always for: the
- * panel declared the transition without ever having a state to transition.
- *
- * The background stays bg-surface rather than moving to the bg-hover most of
- * the app's dialogs use. That difference is real but it is not the scheduler's
- * alone: Combobox is shared with the server edit form, whose own fields are
- * bg-surface, so changing it here would fix one form by splitting another.
- * Recorded in the checklist's open backlog instead.
- */
-const FIELD_CLASS =
-  'bg-surface border-border-subtle text-text-primary hover:border-border-hover focus:border-border-hover border-hairline w-full rounded px-2 py-1 font-mono text-xs transition-colors outline-none'
 
 /**
  * Whether a field is drawn. A field with `showWhen` follows the field it names:
@@ -71,103 +56,110 @@ interface FieldControlProps {
   onChange: (key: string, value: unknown) => void
 }
 
+function Labelled({
+  label,
+  required,
+  children,
+}: {
+  label: string
+  required?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span className="text-text-secondary">
+        {label}
+        {required && <span className="text-danger">*</span>}
+      </span>
+      {children}
+    </div>
+  )
+}
+
 /** One config field: its label and the control for its type. */
 function FieldControl({ field, val, isWired, onChange }: FieldControlProps) {
   const options = (field.options ?? []).map((o) => ({ value: o.value, label: o.label }))
+  const set = (v: unknown) => onChange(field.key, v)
 
-  // An unwired bool is a checkbox named by its label, with no heading above it.
+  // An unwired bool is a switch beside its label.
   if (field.type === 'bool' && !isWired) {
     return (
-      <label className="flex min-w-0 items-center gap-2">
-        <input
-          type="checkbox"
-          checked={Boolean(val)}
-          onChange={(e) => onChange(field.key, e.target.checked)}
-          className="accent-accent"
-        />
-        <span className="text-text-muted font-mono text-xs">
-          {field.label}
-          {field.required && <span className="text-danger">*</span>}
+      <div className="text-text-secondary flex min-w-0 items-center justify-between gap-3">
+        <span className="min-w-0">
+          <FadeText>{field.label}</FadeText>
         </span>
-      </label>
+        <Toggle checked={Boolean(val)} onChange={set} label={field.label} />
+      </div>
     )
   }
 
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <label className="text-text-muted flex items-center gap-1 font-mono text-xs">
-        {field.label}
-        {field.required && <span className="text-danger">*</span>}
-        {isWired && (
-          <span className={`text-3xs ml-1 rounded px-1 ${WIRED_BG_CLASS} ${WIRED_TEXT_CLASS}`}>
-            wired
-          </span>
-        )}
-      </label>
-
-      {isWired ? (
-        <div
-          className={`bg-canvas border-hairline min-h-[26px] rounded px-2 py-1 font-mono text-xs ${WIRED_BORDER_CLASS} ${WIRED_TEXT_CLASS}`}
-        >
-          ← data edge
-        </div>
-      ) : field.type === 'select' ? (
+  let control: ReactNode
+  if (isWired) {
+    // A data edge supplies the value, so the field only says so.
+    control = <div className="bg-canvas text-text-muted px-3 py-2">Wired</div>
+  } else if (field.type === 'select') {
+    control = (
+      <Combobox
+        value={String(val)}
+        onChange={(v) => set(v)}
+        options={options}
+        ariaLabel={field.label}
+      />
+    )
+  } else if (field.type === 'destination') {
+    control = (
+      <DestinationField
+        optional={!field.required}
+        value={String(val)}
+        onChange={(v) => set(v)}
+        ariaLabel={field.label}
+      />
+    )
+  } else if (field.type === 'attribute') {
+    control = (
+      <Combobox
+        value={String(val)}
+        onChange={(v) => set(v)}
+        options={options}
+        ariaLabel={field.label}
+        freeText
+      />
+    )
+  } else if (field.type === 'number') {
+    control = (
+      <TextInput
+        type="number"
+        label={field.label}
+        value={val === '' ? '' : Number(val)}
+        onChange={(e) => set(e.target.value === '' ? '' : Number(e.target.value))}
+      />
+    )
+  } else if (field.type === 'command') {
+    // A literal command is the one mono field; the wrapper sets the face the
+    // Combobox's textarea and its list inherit.
+    control = (
+      <div className="font-mono text-xs">
         <Combobox
           value={String(val)}
-          onChange={(v) => onChange(field.key, v)}
-          options={options}
-          ariaLabel={field.label}
-        />
-      ) : field.type === 'destination' ? (
-        <DestinationField
-          optional={!field.required}
-          value={String(val)}
-          onChange={(v) => onChange(field.key, v)}
-          ariaLabel={field.label}
-        />
-      ) : field.type === 'attribute' ? (
-        <>
-          <Combobox
-            value={String(val)}
-            onChange={(v) => onChange(field.key, v)}
-            options={options}
-            ariaLabel={field.label}
-            freeText
-          />
-          <span className="text-text-faint text-3xs">
-            Type a built-in or custom attribute name.
-          </span>
-        </>
-      ) : field.type === 'number' ? (
-        <input
-          type="number"
-          value={val === '' ? '' : Number(val)}
-          onChange={(e) => onChange(field.key, e.target.value === '' ? '' : Number(e.target.value))}
-          className={FIELD_CLASS}
-        />
-      ) : field.type === 'command' ? (
-        <Combobox
-          value={String(val)}
-          onChange={(v) => onChange(field.key, v)}
+          onChange={(v) => set(v)}
           options={options}
           ariaLabel={field.label}
           freeText
           multiline
         />
-      ) : (
-        <input
-          type="text"
-          value={String(val)}
-          onChange={(e) => onChange(field.key, e.target.value)}
-          className={FIELD_CLASS}
-        />
-      )}
-    </div>
-  )
+      </div>
+    )
+  } else {
+    control = (
+      <TextInput label={field.label} value={String(val)} onChange={(e) => set(e.target.value)} />
+    )
+  }
+
+  return <Labelled label={field.label}>{control}</Labelled>
 }
 
 export function NodeConfigPanel({ nodeId, data, def, edges, onChange }: Props) {
-  // Keys that are wired via a data edge — shown as read-only.
+  // Keys that are wired via a data edge: shown as read-only.
   const wiredKeys = useMemo(() => {
     return new Set(
       edges
@@ -176,36 +168,20 @@ export function NodeConfigPanel({ nodeId, data, def, edges, onChange }: Props) {
     )
   }, [edges, nodeId])
 
-  if (!def) {
-    return (
-      <div className="p-3">
-        <span className="text-text-faint font-mono text-xs">unknown block type</span>
-      </div>
-    )
-  }
+  if (!def) return <p className="text-text-muted m-0">Unknown block type</p>
 
   const fields = (def.configSchema ?? []).filter((f) => f.key !== '_collapsed')
   const shown = fields.filter((f) => isShown(f, fields, data.config))
 
-  if (fields.length === 0) {
-    return (
-      <div className="p-3">
-        <div className="text-text-primary mb-2 font-mono text-xs font-semibold">{def.label}</div>
-        <span className="text-text-faint font-mono text-xs">{def.description}</span>
-      </div>
-    )
-  }
+  if (fields.length === 0) return <p className="text-text-muted m-0">No settings</p>
 
   return (
-    <div className="flex flex-col gap-2 p-3">
-      <div className="text-text-primary font-mono text-xs font-semibold">{def.label}</div>
-      <div className="text-text-muted text-xs">{def.description}</div>
-
+    <div className="flex flex-col gap-3">
       {toLines(shown).map((line) => (
         <div
           key={line.map((f) => f.key).join('+')}
           data-row={line[0].row || undefined}
-          className="grid auto-cols-fr grid-flow-col gap-2"
+          className="grid auto-cols-fr grid-flow-col gap-3"
         >
           {line.map((field) => (
             <FieldControl

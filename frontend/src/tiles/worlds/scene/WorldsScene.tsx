@@ -5,30 +5,22 @@ import * as THREE from 'three'
 import { Galaxy } from './Galaxy'
 import { MOTION, clampDelta, springDamp } from './motion'
 import { OVERVIEW_EYE, OVERVIEW_TARGET } from './overview'
-import { WorldHud } from '../WorldHud'
+import { Button } from '../../../components/ui/Button'
 import type { WorldSystem as WorldSystemData } from '../useWorlds'
-import type { WorldBackup } from '../useWorldBackups'
 
 interface Props {
   worlds: WorldSystemData[]
-  onSetActive: (name: string) => Promise<void>
-  onDelete: (name: string) => Promise<void>
-  onRename: (old: string, next: string) => Promise<void>
-  onDuplicate: (name: string, next: string) => Promise<void>
-  onOpenFolder: (name: string) => Promise<void>
-  onBackup: (name: string) => Promise<void>
-  backups: WorldBackup[]
-  onRestoreBackup: (filename: string) => Promise<void>
-  onDeleteBackup: (filename: string) => Promise<void>
-  onRefresh: () => void
+  /** The world the page's inspector shows; a focused planet follows it. */
+  selected: string | null
+  onSelect: (name: string) => void
 }
 
 // Fixed scene-space offset from the focused planet (not sun-axis-relative)
 const FOCUS_ELEV = 5.5 // units above the orbital plane
 const FOCUS_BACK = 2.5 // units in +Z (gives slight frontal tilt; sun visible when planet is at +Z)
 const FOCUS_DIST = Math.sqrt(FOCUS_ELEV * FOCUS_ELEV + FOCUS_BACK * FOCUS_BACK) // ≈ 4.92
-const CLOSE_DIST_MOON = 1.2 // camera distance when a moon is the HUD focus
-const CLOSE_DIST_PLANET = 2.5 // camera distance when the main planet is the HUD focus
+const CLOSE_DIST_MOON = 1.2 // camera distance when a moon is focused
+const CLOSE_DIST_PLANET = 2.5 // camera distance when the main planet is focused
 
 // Wheel-driven user zoom multiplier layered on top of the auto zoom-to-fit
 // scale computed by Galaxy's LayoutScaleController.
@@ -38,12 +30,6 @@ const WHEEL_ZOOM_SENSITIVITY = 0.0012
 
 // Precomputed unit direction: offset applied from the focused body to place the camera eye
 const FOCUS_DIR = new THREE.Vector3(0, FOCUS_ELEV, FOCUS_BACK).normalize()
-
-// The scene's overlay buttons (← solar / ← system). Same hairline-outline shape as
-// WorldHud's buttons, one step roomier since these sit over the 3D view rather than
-// inside a panel.
-const NAV_BTN =
-  'border-hairline border-border-subtle text-text-muted text-1xs cursor-pointer rounded bg-transparent px-2.5 py-[3px] font-mono'
 
 function SlowStars({ zoomRef }: { zoomRef: React.MutableRefObject<number> }) {
   const groupRef = useRef<THREE.Group>(null)
@@ -162,7 +148,6 @@ interface ControllerProps {
   positionsRef: React.MutableRefObject<Map<string, THREE.Vector3>>
   zoomRef: React.MutableRefObject<number>
   camRef: React.RefObject<CameraControls | null>
-  hudOpenRef: React.MutableRefObject<boolean>
   selectedDimensionRef: React.MutableRefObject<string | null>
   layoutScaleRef: React.MutableRefObject<number>
 }
@@ -172,11 +157,9 @@ function SceneController({
   positionsRef,
   zoomRef,
   camRef,
-  hudOpenRef,
   selectedDimensionRef,
   layoutScaleRef,
 }: ControllerProps) {
-  const hudOffsetRef = useRef(0)
   // Live camera state, sprung toward desiredEye/desiredTarget each frame
   const currentEye = useRef(OVERVIEW_EYE.clone())
   const currentTarget = useRef(OVERVIEW_TARGET.clone())
@@ -191,7 +174,7 @@ function SceneController({
   const lastDesiredTarget = useRef(OVERVIEW_TARGET.clone())
   const carry = useRef(new THREE.Vector3())
 
-  useFrame((state, rawDelta) => {
+  useFrame((_, rawDelta) => {
     const delta = clampDelta(rawDelta)
     // Keep zoomRef updated for SlowStars fade (0 = overview, 1 = focused)
     zoomRef.current = THREE.MathUtils.damp(
@@ -200,16 +183,6 @@ function SceneController({
       MOTION.ZOOM_LAMBDA,
       delta,
     )
-
-    // HUD offset drives the view-offset shift; kept independent of eye/target math
-    const hudTarget = hudOpenRef.current ? 1 : 0
-    hudOffsetRef.current = THREE.MathUtils.damp(
-      hudOffsetRef.current,
-      hudTarget,
-      MOTION.HUD_LAMBDA,
-      delta,
-    )
-    const t = hudOffsetRef.current
 
     // Compute desired eye + target from discrete logical state — no feedback loops
     const name = focusNameRef.current
@@ -280,36 +253,19 @@ function SceneController({
         false,
       )
     }
-
-    // Shift focused body into right 2/3 when HUD panel is open
-    // Formula (t = 0→1): fullW = W*(1 + t/3) → planet at (fullW/2)/W = 0.5 + t/6 → 0.667 at t=1
-    // aislop-ignore-next-line ai-slop/double-type-assertion -- three vs @react-three/fiber Camera types, the documented mismatch (HEALTH_CHECKLIST, Clean)
-    const perspCam = state.camera as unknown as THREE.PerspectiveCamera
-    if (t > 0.001) {
-      const W = state.gl.domElement.width
-      const H = state.gl.domElement.height
-      perspCam.setViewOffset(W * (1 + t / 3), H, 0, 0, W, H)
-    } else {
-      perspCam.clearViewOffset()
-    }
   })
 
   return null
 }
 
-export function WorldsScene({
-  worlds,
-  onSetActive,
-  onDelete,
-  onRename,
-  onDuplicate,
-  onOpenFolder,
-  onBackup,
-  backups,
-  onRestoreBackup,
-  onDeleteBackup,
-  onRefresh,
-}: Props) {
+// Worlds with no other dimensions skip the planetary view and go straight to the close view of
+// the overworld; the others let the user pick a dimension.
+function dimensionOnFocus(worlds: WorldSystemData[], name: string): string | null {
+  const world = worlds.find((w) => w.name === name)
+  return world?.dimensions.some((d) => d.kind !== 'overworld') ? null : 'overworld'
+}
+
+export function WorldsScene({ worlds, selected, onSelect }: Props) {
   const [focusName, setFocusName] = useState<string | null>(null)
   const [selectedDimension, setSelectedDimension] = useState<string | null>(null)
   const [revealed, setRevealed] = useState(false)
@@ -323,7 +279,6 @@ export function WorldsScene({
   const positionsRef = useRef(new Map<string, THREE.Vector3>())
   const zoomRef = useRef(0)
   const camRef = useRef<CameraControls>(null)
-  const hudOpenRef = useRef(false)
   const selectedDimensionRef = useRef<string | null>(null)
   // Wheel-driven zoom multiplier (galaxy overview only) and the resulting
   // damped scale published by Galaxy's LayoutScaleController each frame —
@@ -333,19 +288,17 @@ export function WorldsScene({
   const wrapperRef = useRef<HTMLDivElement>(null)
 
   // Keep refs in sync each render so SceneController reads the latest value each frame
-  hudOpenRef.current = !!(focusName && selectedDimension)
   selectedDimensionRef.current = selectedDimension
 
-  function selectWorld(name: string) {
+  function focusWorld(name: string) {
     focusNameRef.current = name
     setFocusName(name)
-    // Skip the intermediate planetary view for worlds with no other dimensions:
-    // go straight to the overworld focus (HUD + close zoom), matching what a
-    // second click would otherwise do. Worlds with orbiting dimensions still
-    // enter planetary view so the user can pick a dimension.
-    const world = worlds.find((w) => w.name === name)
-    const hasOtherDimensions = !!world && world.dimensions.some((d) => d.kind !== 'overworld')
-    setSelectedDimension(hasOtherDimensions ? null : 'overworld')
+    setSelectedDimension(dimensionOnFocus(worlds, name))
+  }
+
+  function selectWorld(name: string) {
+    focusWorld(name)
+    onSelect(name)
   }
 
   function goBack() {
@@ -355,10 +308,18 @@ export function WorldsScene({
     userZoomRef.current = 1 // reset wheel zoom on return to the galaxy overview
   }
 
+  // A list row picked while a planet is focused moves the camera to that world.
+  // The planet click already selected it, so focusing it again is skipped.
+  useEffect(() => {
+    if (focusNameRef.current && selected && selected !== focusNameRef.current) {
+      focusNameRef.current = selected
+      setFocusName(selected)
+      setSelectedDimension(dimensionOnFocus(worlds, selected))
+    }
+  }, [selected, worlds])
+
   // Non-passive wheel listener so we can preventDefault (mirrors BackupCarousel.tsx's
-  // precedent). Ignored while a planet is focused — scrolling then either does nothing
-  // (solar button visible) or hits the HUD panel's own overflowY:auto scroll, which
-  // this must not fight.
+  // precedent). Ignored while a planet is focused.
   useEffect(() => {
     const el = wrapperRef.current
     if (!el) return
@@ -375,35 +336,30 @@ export function WorldsScene({
     return () => el.removeEventListener('wheel', handleWheel)
   }, [])
 
-  const hudWorld = focusName ? (worlds.find((w) => w.name === focusName) ?? null) : null
-  const hudOpen = !!(focusName && selectedDimension)
+  const focusedWorld = focusName ? worlds.find((w) => w.name === focusName) : undefined
+  const inDimension = !!focusedWorld && selectedDimension !== null
+  const hasOtherDimensions = !!focusedWorld?.dimensions.some((d) => d.kind !== 'overworld')
 
   return (
     <div className="relative h-full w-full">
-      {/* Entrance reveal — wrapper div so the WebGL drawing-buffer size (set by Canvas
-          layout, already correct after the 220ms gate) is never affected by transform.
-          400ms on its own curve is a one-off scene reveal, deliberately outside the
-          motion token vocabulary (agent_docs/HEALTH_CHECKLIST.md, Clean pillar). */}
+      {/* The wrapper fades in once WebGL has drawn, so the Canvas's own size (set by layout)
+          is never affected by a transform. */}
       <div
         ref={wrapperRef}
-        className={`absolute inset-0 ${
-          revealed
-            ? 'opacity-100 transition-opacity duration-[400ms] ease-[cubic-bezier(0.25,0,0.25,1)]'
-            : 'opacity-0 transition-none'
+        className={`duration-fast absolute inset-0 transition-opacity ease-out ${
+          revealed ? 'opacity-100' : 'opacity-0'
         }`}
       >
-        {/* ← solar button — only visible in planetary view when the HUD panel is closed */}
-        {focusName && !hudOpen && (
-          <button onClick={goBack} className={`${NAV_BTN} absolute top-2.5 left-2.5 z-20`}>
-            ← solar
-          </button>
+        {focusName && (
+          <div className="absolute top-3 left-3 z-10 flex gap-1.5">
+            <Button onClick={goBack}>All worlds</Button>
+            {inDimension && hasOtherDimensions && (
+              <Button onClick={() => setSelectedDimension(null)}>Dimensions</Button>
+            )}
+          </div>
         )}
 
-        <Canvas
-          camera={{ position: OVERVIEW_EYE.toArray(), fov: 50 }}
-          // eslint-disable-next-line no-restricted-syntax -- r3f's Canvas writes position/width/height/overflow inline on its own container div and spreads `style` after them, so a className cannot win the cascade for `position`
-          style={{ position: 'absolute', inset: 0, background: '#050608' }}
-        >
+        <Canvas camera={{ position: OVERVIEW_EYE.toArray(), fov: 50 }}>
           <Suspense fallback={null}>
             <SlowStars zoomRef={zoomRef} />
             <FirstFrameSignal onReady={handleReady} />
@@ -429,7 +385,6 @@ export function WorldsScene({
                 positionsRef={positionsRef}
                 zoomRef={zoomRef}
                 camRef={camRef}
-                hudOpenRef={hudOpenRef}
                 selectedDimensionRef={selectedDimensionRef}
                 layoutScaleRef={layoutScaleRef}
               />
@@ -438,50 +393,6 @@ export function WorldsScene({
 
           <CameraControls ref={camRef} enabled={false} />
         </Canvas>
-
-        {/* HUD panel — outside Canvas so it receives pointer events normally.
-          Slides in from the LEFT; camera simultaneously shifts the planet into the right 2/3
-          via setViewOffset (planet at ≈66.7% from left = centre of the right two-thirds).
-          250ms is deliberate, not a near-miss of --duration-panel: it is hand-matched to the
-          view-offset shift's exponential damp above (MOTION.HUD_LAMBDA, 4.5, in motion.ts), which
-          has no fixed duration to share a token with. Moving it to 280ms desyncs the panel from
-          the shift.
-          bg-overlay, not bg-surface: surface is a translucent tint (alpha 0.025 in dark), so over
-          the 3D scene the panel read as no background at all. Overlay is the opaque floating-panel
-          surface. */}
-        <div
-          className={`border-r-border-subtle bg-overlay border-r-hairline absolute top-0 bottom-0 left-0 z-10 flex w-1/3 flex-col overflow-y-auto px-5 pt-4 pb-6 transition-transform duration-[250ms] ease-[cubic-bezier(0.25,0,0.25,1)] ${
-            hudOpen ? 'pointer-events-auto translate-x-0' : 'pointer-events-none -translate-x-full'
-          }`}
-        >
-          {/* Navigation */}
-          <div className="mb-5 flex shrink-0 gap-1.5">
-            <button className={NAV_BTN} onClick={goBack}>
-              ← solar
-            </button>
-            <button className={NAV_BTN} onClick={() => setSelectedDimension(null)}>
-              ← system
-            </button>
-          </div>
-
-          {hudWorld && selectedDimension && (
-            <WorldHud
-              world={hudWorld}
-              dimension={selectedDimension}
-              onClose={() => setSelectedDimension(null)}
-              onSetActive={onSetActive}
-              onDelete={onDelete}
-              onRename={onRename}
-              onDuplicate={onDuplicate}
-              onOpenFolder={onOpenFolder}
-              onBackup={onBackup}
-              backups={backups}
-              onRestoreBackup={onRestoreBackup}
-              onDeleteBackup={onDeleteBackup}
-              onRefresh={onRefresh}
-            />
-          )}
-        </div>
       </div>
     </div>
   )

@@ -27,12 +27,9 @@ export function InstallLog({ lines, maxHeight = 'max-h-40' }: Props) {
   if (lines.length === 0) return null
 
   return (
-    <div
-      ref={ref}
-      className={`border-border-subtle bg-surface border-hairline overflow-y-auto rounded p-2 ${maxHeight}`}
-    >
+    <div ref={ref} className={`bg-canvas overflow-y-auto p-3 font-mono text-xs ${maxHeight}`}>
       {lines.map((line, i) => (
-        <div key={i} className="text-text-muted text-2xs leading-relaxed break-all">
+        <div key={i} className="text-text-secondary leading-[1.55] break-all">
           {line}
         </div>
       ))}

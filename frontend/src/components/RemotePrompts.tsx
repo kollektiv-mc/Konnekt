@@ -1,8 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRemoteStore } from '../stores/useRemoteStore'
 import type { RemoteApproval, RemotePendingDevice } from '../stores/useRemoteStore'
 import { emitRequestNotification } from '../lib/notify'
-import { PendingDeviceCard } from './settings/PendingDeviceCard'
+import { useDialogFocus } from '../hooks/useDialogFocus'
+import { useRetained } from '../hooks/usePresence'
+import { Button } from './ui/Button'
+import { Dialog, DialogActions } from './ui/Dialog'
+import { FormField } from './ui/FormField'
+import { TextInput } from './ui/TextInput'
 
 type Waiting =
   | { kind: 'approval'; id: string; at: number; approval: RemoteApproval }
@@ -86,15 +91,18 @@ function pretty(arg: string): string {
 export function RemotePrompts() {
   const approvals = useRemoteStore((s) => s.access.approvals)
   const pending = useRemoteStore((s) => s.access.pendingDevices)
-  const items = waitingItems(approvals, pending)
-  const current = items[0]
+  // Memoised: `useRetained` compares by identity, and a fresh object each render would loop.
+  const items = useMemo(() => waitingItems(approvals, pending), [approvals, pending])
+  const current = items[0] ?? null
+  // Kept through the closing fade, when nothing waits any more.
+  const shown = useRetained(current)
 
   // Ids already announced, so a refresh that re-sends the same item does not
   // notify twice. The text names no argument and no code: a notification outlives
   // the dialog and is readable on a locked screen.
   const announced = useRef(new Set<string>())
   useEffect(() => {
-    for (const item of waitingItems(approvals, pending)) {
+    for (const item of items) {
       if (announced.current.has(item.id)) continue
       announced.current.add(item.id)
       emitRequestNotification(
@@ -104,72 +112,103 @@ export function RemotePrompts() {
           : approvalNotice(item.approval),
       )
     }
-  }, [approvals, pending])
+  }, [items])
 
-  if (!current) return null
+  if (!shown) return null
 
   return (
-    <div className="z-dialog fixed inset-0 flex items-center justify-center bg-[rgba(0,0,0,0.6)]">
-      {current.kind === 'approval' ? (
-        <ApprovalPrompt key={current.id} approval={current.approval} total={items.length} />
-      ) : (
-        <DevicePrompt key={current.id} request={current.request} total={items.length} />
+    <Dialog
+      open={current !== null}
+      onClose={ignore}
+      title={
+        shown.kind === 'approval' ? approvalTitle(shown.approval) : 'A new device wants to connect'
+      }
+      layer="z-dialog"
+      size={shown.kind === 'approval' ? 'md' : 'sm'}
+    >
+      {items.length > 1 && (
+        <span className="text-text-muted -mt-2 text-xs">1 of {items.length} waiting</span>
       )}
-    </div>
+      {shown.kind === 'approval' ? (
+        <ApprovalPrompt key={shown.id} approval={shown.approval} />
+      ) : (
+        <DevicePrompt key={shown.id} request={shown.request} />
+      )}
+    </Dialog>
   )
 }
 
-const CARD =
-  'bg-canvas border-border-subtle border-hairline flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-4 rounded-xl p-5'
+// An unanswered security prompt does not close on Escape or a click outside.
+function ignore() {}
 
-function Count({ total }: { total: number }) {
-  if (total <= 1) return null
-  return <span className="text-text-faint text-2xs">1 of {total} waiting</span>
-}
-
-function DevicePrompt({ request, total }: { request: RemotePendingDevice; total: number }) {
+function DevicePrompt({ request }: { request: RemotePendingDevice }) {
   const approveDevice = useRemoteStore((s) => s.approveDevice)
   const denyDevice = useRemoteStore((s) => s.denyDevice)
-  const card = useRef<HTMLDivElement>(null)
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const trimmed = name.trim()
 
   // The name field, so the person can type straight away. Keyed on the request:
   // a second device replaces this one in place and the focus follows it.
-  useEffect(() => {
-    card.current?.querySelector('input')?.focus()
-  }, [request.id])
+  useDialogFocus(root, 'input', request.id)
+
+  const run = async (call: () => Promise<void>) => {
+    setBusy(true)
+    try {
+      await call()
+    } catch {
+      // The store recorded the refusal in its `error`; the form stays as it was.
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
-    <div
-      ref={card}
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="remote-prompt-title"
-      className={CARD}
-    >
+    <div ref={root} className="flex flex-col gap-4">
+      <p className="text-text-secondary m-0">Approve it only if this code is on your own screen.</p>
       <div className="flex flex-col gap-1">
-        <Count total={total} />
-        <span id="remote-prompt-title" className="text-text-primary text-sm font-medium">
-          A new device wants to connect
+        <span className="text-text-primary font-mono text-2xl font-semibold tracking-widest">
+          {request.code}
         </span>
-        <span className="text-text-muted text-xs">
-          Approve it only if this code is on your own screen.
-        </span>
+        {request.userAgent && (
+          <span className="text-text-muted text-xs break-words">{request.userAgent}</span>
+        )}
       </div>
-      <PendingDeviceCard
-        request={request}
-        onApprove={(name) => approveDevice(request.id, name)}
-        onDeny={() => denyDevice(request.id)}
-      />
+      <FormField label="Device name">
+        <TextInput
+          label="Device name"
+          placeholder="Name this device"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </FormField>
+      <DialogActions>
+        <Button
+          variant="danger"
+          disabled={busy}
+          onClick={() => void run(() => denyDevice(request.id))}
+        >
+          Deny
+        </Button>
+        <Button
+          variant="accent"
+          disabled={trimmed === '' || busy}
+          onClick={() => void run(() => approveDevice(request.id, trimmed))}
+        >
+          Approve
+        </Button>
+      </DialogActions>
     </div>
   )
 }
 
-function ApprovalPrompt({ approval, total }: { approval: RemoteApproval; total: number }) {
+function ApprovalPrompt({ approval }: { approval: RemoteApproval }) {
   const answerApproval = useRemoteStore((s) => s.answerApproval)
   const error = useRemoteStore((s) => s.error)
   const [busy, setBusy] = useState(false)
   const [now, setNow] = useState(() => Date.now())
-  const deny = useRef<HTMLButtonElement>(null)
+  const root = useRef<HTMLDivElement>(null)
 
   // A clock, not data: it only re-renders the countdown. The backend refuses the
   // call itself at expiresAt; this just says how long is left.
@@ -179,9 +218,7 @@ function ApprovalPrompt({ approval, total }: { approval: RemoteApproval; total: 
   }, [])
 
   // Deny, the safe default: an Enter or a space pressed by accident refuses.
-  useEffect(() => {
-    deny.current?.focus()
-  }, [approval.id])
+  useDialogFocus(root, '[data-deny]', approval.id)
 
   const secondsLeft = Math.max(0, Math.ceil((approval.expiresAt - now) / 1000))
 
@@ -197,31 +234,20 @@ function ApprovalPrompt({ approval, total }: { approval: RemoteApproval; total: 
   }
 
   return (
-    <div
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="remote-prompt-title"
-      className={CARD}
-    >
-      <div className="flex flex-col gap-1">
-        <Count total={total} />
-        <span id="remote-prompt-title" className="text-text-primary text-sm font-medium">
-          {approvalTitle(approval)}
-        </span>
-        {approval.method !== CONSENT_METHOD && (
-          <span className="text-text-primary font-mono text-xs">{approval.method}</span>
-        )}
-        <span className="text-text-muted text-xs">{approval.reason}</span>
-      </div>
+    <div ref={root} className="flex flex-col gap-4">
+      {approval.method !== CONSENT_METHOD && (
+        <span className="text-text-primary font-mono text-xs">{approval.method}</span>
+      )}
+      <p className="text-text-secondary m-0">{approval.reason}</p>
 
       {approval.args.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <span className="text-text-faint text-2xs">What it sent</span>
-          <div className="bg-elevated border-border-subtle border-hairline max-h-60 overflow-auto rounded p-2">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-text-secondary">What it sent</span>
+          <div className="bg-canvas max-h-60 overflow-auto p-3">
             {approval.args.map((a, i) => (
               <pre
                 key={i}
-                className="text-text-secondary text-2xs font-mono break-all whitespace-pre-wrap"
+                className="text-text-secondary m-0 font-mono text-xs break-all whitespace-pre-wrap"
               >
                 {pretty(a)}
               </pre>
@@ -232,31 +258,20 @@ function ApprovalPrompt({ approval, total }: { approval: RemoteApproval; total: 
 
       <span className="text-text-muted text-xs">Refused in {secondsLeft}s if you do nothing</span>
 
-      <div className="flex justify-end gap-2">
-        <button
-          ref={deny}
-          type="button"
-          disabled={busy}
-          onClick={() => answer(false)}
-          className="border-danger/20 bg-danger/10 text-danger hover:bg-danger/20 border-hairline rounded px-3 py-1.5 text-xs transition-colors disabled:opacity-40"
-        >
-          Deny
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => answer(true)}
-          className="text-accent border-accent/30 hover:bg-accent/10 border-hairline rounded px-3 py-1.5 text-xs transition-colors disabled:opacity-40"
-        >
-          {approval.method === CONSENT_METHOD ? 'Allow' : 'Allow once'}
-        </button>
-      </div>
-
       {error && (
-        <span role="alert" className="text-danger text-xs">
+        <span role="alert" className="text-danger">
           {error}
         </span>
       )}
+
+      <DialogActions>
+        <Button data-deny variant="danger" disabled={busy} onClick={() => void answer(false)}>
+          Deny
+        </Button>
+        <Button variant="accent" disabled={busy} onClick={() => void answer(true)}>
+          {approval.method === CONSENT_METHOD ? 'Allow' : 'Allow once'}
+        </Button>
+      </DialogActions>
     </div>
   )
 }

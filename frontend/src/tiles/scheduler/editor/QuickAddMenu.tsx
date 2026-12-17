@@ -4,25 +4,33 @@ import { createPortal } from 'react-dom'
 import type { models } from '../../../../wailsjs/go/models'
 import { Tooltip } from '../../../components/ui/Tooltip'
 import { useOutsideDismiss } from '../../../hooks/useOutsideDismiss'
-import {
-  CATEGORY_ICON,
-  categoryBorderClass,
-  categoryColor,
-  categoryTextClass,
-  NO_GRAPH_KEYS,
-  orderedCategories,
-} from './blockMeta'
+import { Icon } from '../../../components/ui/Icon'
+import { TextInput } from '../../../components/ui/TextInput'
+import { ChevronRight } from '../../../lib/icons'
+import { categoryLabel, NO_GRAPH_KEYS, orderedCategories } from './blockMeta'
 import { blockEntries } from './blockGroups'
 import { placeFlyoutTop, placeGroupPanelLeft, placeQuickAdd, type Size } from './quickAddPlacement'
 
-// First-paint guess only; the primary panel is measured before the browser paints.
-const INITIAL_PANEL: Size = { w: 160, h: 0 }
+// The panels as the Graph-Add board draws them: the category list, then a
+// wider list of blocks beside it. First-paint height is a guess; the primary
+// panel is measured before the browser paints.
+const PRIMARY_W = 208
+const FLYOUT_W = 228
+const INITIAL_PANEL: Size = { w: PRIMARY_W, h: 0 }
+// The panel's inner padding: a fly-out lines its first row up with the row that opened it.
+const PAD = 4
+
+// Same 33px row as MenuRow: a 17px line with 8px above and below.
+const ROW =
+  'text-text-primary flex w-full cursor-pointer items-center justify-between gap-4 px-3 py-2 text-left leading-[17px] select-none'
 
 interface Props {
   blockDefs: models.BlockDef[]
   screenPos: { x: number; y: number }
   onPick: (def: models.BlockDef) => void
   onClose: () => void
+  /** The search field shows at once (a right-click, Tab); otherwise the first key typed brings it. */
+  search?: boolean
   /** An exit is playing (QuickAddHost keeps the menu mounted for it). */
   leaving?: boolean
   /**
@@ -38,6 +46,7 @@ export function QuickAddMenu({
   screenPos,
   onPick,
   onClose,
+  search = false,
   leaving = false,
   trigger,
 }: Props) {
@@ -59,9 +68,10 @@ export function QuickAddMenu({
   const [groupOffset, setGroupOffset] = useState(0)
   const categories = orderedCategories(blockDefs)
 
+  const showSearch = search || query !== ''
   useEffect(() => {
-    inputRef.current?.focus()
-  }, [])
+    if (showSearch) inputRef.current?.focus()
+  }, [showSearch])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -85,6 +95,11 @@ export function QuickAddMenu({
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         onClose()
+        return
+      }
+      // With no field showing yet, the first printable key opens it.
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (document.activeElement !== inputRef.current) setQuery((q) => q + e.key)
         return
       }
       if (!isSearching) return
@@ -115,7 +130,12 @@ export function QuickAddMenu({
   }, [rowCount])
 
   const viewport = { w: window.innerWidth, h: window.innerHeight }
-  const { primaryLeft, primaryTop, flyoutLeft } = placeQuickAdd(screenPos, panelSize, viewport)
+  const { primaryLeft, primaryTop, flyoutLeft } = placeQuickAdd(
+    screenPos,
+    panelSize,
+    viewport,
+    FLYOUT_W,
+  )
   const flyoutTop = placeFlyoutTop(primaryTop, rowOffset, flyoutHeight, viewport.h)
 
   // A press outside closes it, with no backdrop to eat that press: the one
@@ -128,7 +148,7 @@ export function QuickAddMenu({
   const groupDefs = activeGroupEntry?.kind === 'group' ? activeGroupEntry.defs : []
   const showGroupPanel = !isSearching && activeCategory !== null && groupDefs.length > 0
   const groupTop = placeFlyoutTop(flyoutTop, groupOffset, groupHeight, viewport.h)
-  const groupLeft = placeGroupPanelLeft(primaryLeft, flyoutLeft, panelSize.w, viewport.w)
+  const groupLeft = placeGroupPanelLeft(primaryLeft, flyoutLeft, panelSize.w, FLYOUT_W, viewport.w)
 
   // The fly-out is measured like the primary panel, so the clamp to the window
   // uses its real height. Re-run per category, since each list is a different
@@ -149,7 +169,8 @@ export function QuickAddMenu({
 
   function hoverCategory(cat: string, row: HTMLElement) {
     const panel = panelRef.current
-    if (panel) setRowOffset(row.getBoundingClientRect().top - panel.getBoundingClientRect().top)
+    if (panel)
+      setRowOffset(row.getBoundingClientRect().top - panel.getBoundingClientRect().top - PAD)
     // A group belongs to the category it was opened in; a same-named group in
     // the next category must not open by itself.
     if (cat !== activeCategory) setActiveGroup(null)
@@ -158,10 +179,10 @@ export function QuickAddMenu({
 
   function hoverGroup(name: string, row: HTMLElement) {
     const flyout = flyoutRef.current
-    if (flyout) setGroupOffset(row.getBoundingClientRect().top - flyout.getBoundingClientRect().top)
+    if (flyout)
+      setGroupOffset(row.getBoundingClientRect().top - flyout.getBoundingClientRect().top - PAD)
     setActiveGroup(name)
   }
-  const activeColor = categoryColor(activeCategory ?? '')
 
   // A block row in either fly-out panel. Hovering one also closes any open group
   // panel: the pointer has left the group row for a plain block.
@@ -170,20 +191,10 @@ export function QuickAddMenu({
       <Tooltip key={def.id} text={def.description}>
         <div
           onClick={() => onPick(def)}
-          className="text-text-primary text-1xs border-l-2 border-l-transparent px-3 py-[5px] font-mono select-none"
-          onMouseEnter={(e) => {
-            const el = e.currentTarget as HTMLDivElement
-            el.style.borderLeftColor = activeColor
-            el.style.background = 'var(--hover-surface)'
-            // A member of the group panel itself is where the pointer is headed,
-            // so only the fly-out's own blocks close it.
-            if (inFlyout) setActiveGroup(null)
-          }}
-          onMouseLeave={(e) => {
-            const el = e.currentTarget as HTMLDivElement
-            el.style.borderLeftColor = 'transparent'
-            el.style.background = 'transparent'
-          }}
+          className={`${ROW} hover:bg-hover`}
+          // A member of the group panel itself is where the pointer is headed,
+          // so only the fly-out's own blocks close it.
+          onMouseEnter={inFlyout ? () => setActiveGroup(null) : undefined}
         >
           {def.label}
         </div>
@@ -191,14 +202,11 @@ export function QuickAddMenu({
     )
   }
 
-  // Both panels share it, so NO_GRAPH_KEYS lands on both. The menu is portaled
-  // to body, well outside the canvas, but React Flow binds its keys to the
-  // document, so being elsewhere in the tree guards nothing (#159).
-  const panelClass = `fixed z-popover w-40 bg-overlay border-hairline border-border-subtle rounded-lg overflow-hidden ${NO_GRAPH_KEYS} ${leaving ? 'menu-out pointer-events-none' : 'menu-in'}`
-  // Both panels grow from the corner the menu opened at, which is the far one
-  // where placeQuickAdd flipped it.
-  const originX = primaryLeft < screenPos.x ? 'right' : 'left'
-  const originY = primaryTop < screenPos.y ? 'bottom' : 'top'
+  // Every panel carries NO_GRAPH_KEYS. The menu is portaled to body, well
+  // outside the canvas, but React Flow binds its keys to the document, so being
+  // elsewhere in the tree guards nothing (#159).
+  const panelClass = (w: string) =>
+    `fixed z-popover ${w} bg-overlay shadow-overlay p-1 ${NO_GRAPH_KEYS} ${leaving ? 'menu-out pointer-events-none' : 'menu-in'}`
 
   // Portaled to body so the menu escapes the maximized tile's stacking
   // context; z-popover carries it over the maximize overlay (lib/layers.ts).
@@ -207,70 +215,49 @@ export function QuickAddMenu({
       {/* Primary panel */}
       <div
         ref={panelRef}
-        className={panelClass}
+        className={panelClass('w-[208px]')}
         // eslint-disable-next-line no-restricted-syntax -- left/top are viewport-computed positions (clamped against window dimensions)
-        style={{ left: primaryLeft, top: primaryTop, transformOrigin: `${originX} ${originY}` }}
+        style={{ left: primaryLeft, top: primaryTop }}
       >
-        {/* Search input */}
-        <div className="border-border-subtle border-b-hairline flex items-center gap-1 px-3 py-[5px]">
-          <span className="text-text-faint text-3xs">⌕</span>
-          <input
+        {showSearch && (
+          <TextInput
             ref={inputRef}
-            type="text"
+            label="Search blocks"
+            placeholder="Search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="search blocks…"
-            className="text-text-primary text-1xs min-w-0 flex-1 border-none bg-transparent font-mono outline-none"
+            className="mb-1 w-full"
           />
-        </div>
+        )}
 
-        {/* Results area */}
         <div className="max-h-[260px] overflow-y-auto">
           {isSearching ? (
             filtered.length === 0 ? (
-              <div className="text-text-faint text-1xs px-3 py-1.5 font-mono">no results</div>
+              <div className="text-text-muted px-3 py-2">No blocks</div>
             ) : (
-              filtered.map((def, i) => {
-                const isHilit = i === highlightIdx
-                const borderClass = categoryBorderClass(def.category)
-                return (
-                  <Tooltip key={def.id} text={def.description}>
-                    <div
-                      onClick={() => onPick(def)}
-                      onMouseEnter={() => setHighlightIdx(i)}
-                      className={`text-text-primary text-1xs flex items-center gap-1.5 border-l-2 px-3 py-1 font-mono select-none ${
-                        isHilit ? `bg-hover ${borderClass}` : 'border-l-transparent bg-transparent'
-                      }`}
-                    >
-                      <span className="flex-1">{def.label}</span>
-                      <span className="text-text-faint text-3xs uppercase">
-                        {def.group ?? def.category}
-                      </span>
-                    </div>
-                  </Tooltip>
-                )
-              })
+              filtered.map((def, i) => (
+                <Tooltip key={def.id} text={def.description}>
+                  <div
+                    onClick={() => onPick(def)}
+                    onMouseEnter={() => setHighlightIdx(i)}
+                    className={`${ROW} ${i === highlightIdx ? 'bg-hover' : 'bg-transparent'}`}
+                  >
+                    {def.label}
+                  </div>
+                </Tooltip>
+              ))
             )
           ) : (
-            categories.map((cat) => {
-              const icon = CATEGORY_ICON[cat] ?? '?'
-              const isActive = activeCategory === cat
-              const textClass = categoryTextClass(cat)
-              const borderClass = categoryBorderClass(cat)
-              return (
-                <div
-                  key={cat}
-                  onMouseEnter={(e) => hoverCategory(cat, e.currentTarget)}
-                  className={`text-1xs flex cursor-default items-center gap-1.5 border-l-2 px-3 py-[5px] font-mono select-none ${textClass} ${
-                    isActive ? `bg-hover ${borderClass}` : 'border-l-transparent bg-transparent'
-                  }`}
-                >
-                  <span>{icon}</span>
-                  <span className="flex-1 uppercase">{cat}</span>
-                  <span className="text-text-faint text-3xs">›</span>
-                </div>
-              )
-            })
+            categories.map((cat) => (
+              <div
+                key={cat}
+                onMouseEnter={(e) => hoverCategory(cat, e.currentTarget)}
+                className={`${ROW} ${activeCategory === cat ? 'bg-hover' : 'bg-transparent'}`}
+              >
+                <span>{categoryLabel(cat)}</span>
+                <Icon icon={ChevronRight} size="xs" className="text-text-muted" />
+              </div>
+            ))
           )}
         </div>
       </div>
@@ -279,29 +266,20 @@ export function QuickAddMenu({
       {!isSearching && activeCategory && (
         <div
           ref={flyoutRef}
-          className={panelClass}
+          className={panelClass('w-[228px]')}
           // eslint-disable-next-line no-restricted-syntax -- left/top are viewport-computed positions (clamped against window dimensions)
-          style={{
-            left: flyoutLeft,
-            top: flyoutTop,
-            transformOrigin: `${flyoutLeft < primaryLeft ? 'right' : 'left'} ${originY}`,
-          }}
+          style={{ left: flyoutLeft, top: flyoutTop }}
         >
           {activeEntries.map((entry) => {
             if (entry.kind === 'block') return blockRow(entry.def, true)
-            const isActive = activeGroup === entry.name
             return (
               <div
                 key={`group:${entry.name}`}
                 onMouseEnter={(e) => hoverGroup(entry.name, e.currentTarget)}
-                className={`text-text-primary text-1xs flex cursor-default items-center gap-1.5 border-l-2 px-3 py-[5px] font-mono select-none ${
-                  isActive
-                    ? `bg-hover ${categoryBorderClass(activeCategory ?? '')}`
-                    : 'border-l-transparent bg-transparent'
-                }`}
+                className={`${ROW} ${activeGroup === entry.name ? 'bg-hover' : 'bg-transparent'}`}
               >
-                <span className="flex-1">{entry.name}</span>
-                <span className="text-text-faint text-3xs">›</span>
+                <span>{entry.name}</span>
+                <Icon icon={ChevronRight} size="xs" className="text-text-muted" />
               </div>
             )
           })}
@@ -312,7 +290,7 @@ export function QuickAddMenu({
       {showGroupPanel && (
         <div
           ref={groupPanelRef}
-          className={panelClass}
+          className={panelClass('w-[228px]')}
           // eslint-disable-next-line no-restricted-syntax -- left/top are viewport-computed positions (clamped against window dimensions)
           style={{ left: groupLeft, top: groupTop }}
         >

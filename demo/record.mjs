@@ -193,7 +193,7 @@ async function film(scene) {
   let crop;
   if (tile) {
     const r = await page.$eval(`[data-tile-id="${tile}"]`, (el) => {
-      const b = el.closest(".react-grid-item").getBoundingClientRect();
+      const b = el.getBoundingClientRect();
       return { x: b.x, y: b.y, width: b.width, height: b.height };
     });
     const off = (a, b) => Math.abs(a - b) > 2;

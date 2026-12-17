@@ -1,14 +1,6 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { UnsavedChangesDialog } from './UnsavedChangesDialog'
-
-// jsdom has no AnimationEvent, so React listens for the prefixed name; see
-// components/commands/CommandDialogs.test.tsx for the same helper.
-function panelExitEnds(panel: Element | null) {
-  const ev = new Event('webkitAnimationEnd', { bubbles: true })
-  Object.defineProperty(ev, 'animationName', { value: 'modal-panel-out' })
-  fireEvent(panel as Element, ev)
-}
 
 afterEach(cleanup)
 
@@ -28,23 +20,21 @@ describe('UnsavedChangesDialog', () => {
     expect(screen.queryByText('Unsaved changes')).toBeNull()
   })
 
-  it('opens with the shared entrance', () => {
-    render(dialog(true))
-    const overlay = screen.getByText('Unsaved changes').closest('.fixed')
-    expect(overlay?.className).toContain('modal-overlay-in')
-    expect(overlay?.firstElementChild?.className).toContain('modal-panel-in')
-  })
-
-  it('plays the exit, inert, before it unmounts', () => {
+  it('fades out inert before it unmounts', async () => {
     const { rerender } = render(dialog(true))
     rerender(dialog(false))
 
-    const overlay = screen.getByText('Unsaved changes').closest('.fixed')
-    expect(overlay?.className).toContain('modal-overlay-out')
-    expect(overlay?.hasAttribute('inert')).toBe(true)
+    const overlay = screen.getByRole('dialog').parentElement
+    await waitFor(() => expect(overlay?.hasAttribute('inert')).toBe(true))
+    await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull())
+  })
 
-    panelExitEnds(overlay?.firstElementChild ?? null)
-    expect(screen.queryByText('Unsaved changes')).toBeNull()
+  it('leaves out Discard when the caller gives no way to discard', () => {
+    render(
+      <UnsavedChangesDialog open saving={false} onCancel={() => {}} onSaveAndContinue={() => {}} />,
+    )
+    expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Save & continue' })).toBeTruthy()
   })
 
   it('stops answering Escape once it is closing', () => {

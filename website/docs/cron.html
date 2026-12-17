@@ -133,13 +133,21 @@
                   <a href="#fields"><span class="num">01</span><span>Fields</span></a>
                 </li>
                 <li>
-                  <a href="#syntax"><span class="num">02</span><span>Syntax</span></a>
+                  <a href="#days"
+                    ><span class="num">02</span><span>Day of month and day of week</span></a
+                  >
                 </li>
                 <li>
-                  <a href="#examples"><span class="num">03</span><span>Examples</span></a>
+                  <a href="#syntax"><span class="num">03</span><span>Syntax</span></a>
                 </li>
                 <li>
-                  <a href="#limits"><span class="num">04</span><span>Limits</span></a>
+                  <a href="#macros"><span class="num">04</span><span>Macros</span></a>
+                </li>
+                <li>
+                  <a href="#examples"><span class="num">05</span><span>Examples</span></a>
+                </li>
+                <li>
+                  <a href="#limits"><span class="num">06</span><span>Limits</span></a>
                 </li>
               </ol>
             </nav>
@@ -175,28 +183,56 @@
                         </tr>
                         <tr>
                           <td>Month</td>
-                          <td><code>1</code> to <code>12</code></td>
+                          <td>
+                            <code>1</code> to <code>12</code>, or <code>jan</code> to
+                            <code>dec</code>
+                          </td>
                         </tr>
                         <tr>
                           <td>Day of week</td>
-                          <td><code>0</code> to <code>6</code>, where <code>0</code> is Sunday</td>
+                          <td>
+                            <code>0</code> to <code>7</code>, or <code>sun</code> to
+                            <code>sat</code>. Both <code>0</code> and <code>7</code> are Sunday.
+                          </td>
                         </tr>
                       </tbody>
                     </table>
                   </div>
                   <ul class="doc-points">
                     <li>Write the five fields in that order, separated by spaces.</li>
+                    <li>Names are three letters and can be upper or lower case.</li>
                     <li>The block checks the clock at the start of each minute.</li>
                     <li>It uses the time zone of this computer.</li>
-                    <li>Day of month and day of week must both match.</li>
                     <li>A block fires at most once a minute, and only while its graph is on.</li>
+                  </ul>
+                </div>
+              </section>
+              <section class="doc-section block" id="days" aria-labelledby="days-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">02</span>
+                    <h2 id="days-title">Day of month and day of week</h2>
+                  </div>
+                </div>
+                <div class="doc-body">
+                  <ul class="doc-points">
+                    <li>
+                      When neither day field starts with <code>*</code>, a day that matches either
+                      one fires.<br />
+                      <code>0 9 13 * 5</code> runs at 09:00 on every 13th and on every Friday.
+                    </li>
+                    <li>
+                      When one starts with <code>*</code>, the day must match both.<br />
+                      <code>0 9 * * 5</code> runs only on Fridays.<br />
+                      <code>0 9 */2 * 5</code> runs only on Fridays with an odd date.
+                    </li>
                   </ul>
                 </div>
               </section>
               <section class="doc-section block" id="syntax" aria-labelledby="syntax-title">
                 <div class="band doc-band">
                   <div class="band-title">
-                    <span class="num">02</span>
+                    <span class="num">03</span>
                     <h2 id="syntax-title">Syntax</h2>
                   </div>
                 </div>
@@ -222,22 +258,89 @@
                           <td>Exactly that value.</td>
                         </tr>
                         <tr>
+                          <td>Name</td>
+                          <td><code>mon</code></td>
+                          <td>The month or day of week with that name.</td>
+                        </tr>
+                        <tr>
                           <td>Range</td>
                           <td><code>9-17</code></td>
-                          <td>Every value from the first to the second, both included.</td>
+                          <td>
+                            Every value from the first to the second, both included. The first
+                            cannot be above the second.
+                          </td>
                         </tr>
                         <tr>
                           <td>List</td>
                           <td><code>0,15,45</code></td>
-                          <td>Any listed value. An item can be a value or a range.</td>
+                          <td>Any listed value. An item can be a value, a range or a step.</td>
                         </tr>
                         <tr>
                           <td>Step</td>
                           <td><code>*/10</code></td>
                           <td>
-                            Every value divisible by the step. Day of month <code>*/10</code> is the
-                            10th, 20th and 30th.
+                            Every 10th value, from the field's first. Day of month
+                            <code>*/10</code> is the 1st, 11th, 21st and 31st.
                           </td>
+                        </tr>
+                        <tr>
+                          <td>Step on a range</td>
+                          <td><code>1-11/2</code></td>
+                          <td>Every 2nd value in the range: 1, 3, 5, 7, 9 and 11.</td>
+                        </tr>
+                        <tr>
+                          <td>Step from a start</td>
+                          <td><code>5/15</code></td>
+                          <td>Every 15th value from 5 to the field's last: 5, 20, 35 and 50.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+              <section class="doc-section block" id="macros" aria-labelledby="macros-title">
+                <div class="band doc-band">
+                  <div class="band-title">
+                    <span class="num">04</span>
+                    <h2 id="macros-title">Macros</h2>
+                  </div>
+                </div>
+                <div class="doc-body">
+                  <p class="doc-prose">A macro stands for a whole expression.</p>
+                  <div class="doc-table-wrap">
+                    <table class="doc-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Macro</th>
+                          <th scope="col">Same as</th>
+                          <th scope="col">Runs</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td><code>@hourly</code></td>
+                          <td><code>0 * * * *</code></td>
+                          <td>At the start of every hour.</td>
+                        </tr>
+                        <tr>
+                          <td><code>@daily</code> or <code>@midnight</code></td>
+                          <td><code>0 0 * * *</code></td>
+                          <td>Every day at midnight.</td>
+                        </tr>
+                        <tr>
+                          <td><code>@weekly</code></td>
+                          <td><code>0 0 * * 0</code></td>
+                          <td>At midnight on Sunday.</td>
+                        </tr>
+                        <tr>
+                          <td><code>@monthly</code></td>
+                          <td><code>0 0 1 * *</code></td>
+                          <td>At midnight on the 1st of each month.</td>
+                        </tr>
+                        <tr>
+                          <td><code>@yearly</code> or <code>@annually</code></td>
+                          <td><code>0 0 1 1 *</code></td>
+                          <td>At midnight on 1 January.</td>
                         </tr>
                       </tbody>
                     </table>
@@ -247,7 +350,7 @@
               <section class="doc-section block" id="examples" aria-labelledby="examples-title">
                 <div class="band doc-band">
                   <div class="band-title">
-                    <span class="num">03</span>
+                    <span class="num">05</span>
                     <h2 id="examples-title">Examples</h2>
                   </div>
                 </div>
@@ -291,6 +394,10 @@
                             <td>At 04:00 from Monday to Friday.</td>
                           </tr>
                           <tr>
+                            <td><code>0 4 * * mon-fri</code></td>
+                            <td>The same, with names.</td>
+                          </tr>
+                          <tr>
                             <td><code>0 0 * * 0</code></td>
                             <td>At midnight on Sunday.</td>
                           </tr>
@@ -299,12 +406,12 @@
                             <td>At 12:00 on the 1st of each month.</td>
                           </tr>
                           <tr>
-                            <td><code>15 3 1 1 *</code></td>
+                            <td><code>15 3 1 jan *</code></td>
                             <td>At 03:15 on 1 January.</td>
                           </tr>
                           <tr>
                             <td><code>0 9 13 * 5</code></td>
-                            <td>At 09:00 on a day that is both the 13th and a Friday.</td>
+                            <td>At 09:00 on every 13th and on every Friday.</td>
                           </tr>
                         </tbody>
                       </table>
@@ -334,7 +441,7 @@
               <section class="doc-section block" id="limits" aria-labelledby="limits-title">
                 <div class="band doc-band">
                   <div class="band-title">
-                    <span class="num">04</span>
+                    <span class="num">06</span>
                     <h2 id="limits-title">Limits</h2>
                   </div>
                 </div>
@@ -342,20 +449,19 @@
                   <div class="doc-note" data-tone="warn">
                     <span class="label">Heads up</span>
                     <p>
-                      An expression the parser cannot read never matches, and nothing reports it.
+                      An expression Konnekt cannot read never fires.<br />
+                      The editor shows a warning on its block that says why.
                     </p>
                   </div>
                   <ul class="doc-points">
-                    <li>An expression that does not have five fields never matches.</li>
+                    <li>An expression needs exactly five fields, or one macro.</li>
+                    <li>A value outside its field's range cannot be read.</li>
                     <li>
-                      Names such as <code>MON</code> or <code>JAN</code>, macros such as
-                      <code>@hourly</code>, and <code>7</code> for Sunday are not read.
+                      A range that wraps, such as <code>22-2</code>, cannot be read.<br />
+                      Write it as a list: <code>22-23,0-2</code>.
                     </li>
-                    <li>
-                      A step works only as <code>*/n</code>, so <code>1-5/2</code> and
-                      <code>5/15</code> never match.
-                    </li>
-                    <li>A range that wraps, such as <code>22-2</code>, never matches.</li>
+                    <li>A step must be 1 or more.</li>
+                    <li><code>@reboot</code> cannot be read.</li>
                     <li>
                       The next run is looked up 14 days ahead.<br />
                       A rarer schedule shows no next run time.

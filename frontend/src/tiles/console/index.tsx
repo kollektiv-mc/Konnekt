@@ -1,4 +1,5 @@
-import { useEffect, useRef, useCallback, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useCallback, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { SendCommand } from '../../../wailsjs/go/main/App'
 import { useConsoleStore } from '../../stores/useConsoleStore'
 import { useSettingsStore } from '../../stores/useSettingsStore'
@@ -7,80 +8,54 @@ import { errMsg } from '../../lib/ipc'
 import { Segmented } from '../../components/ui/Segmented'
 import { Icon } from '../../components/ui/Icon'
 import { IconButton } from '../../components/ui/IconButton'
-import { ChevronLeft, ChevronRight } from '../../lib/icons'
-import { QuickCommandsPanel } from '../../components/QuickCommandsPanel'
+import { Button } from '../../components/ui/Button'
+import { Page, Panel } from '../../components/ui/Panel'
+import { TextInput } from '../../components/ui/TextInput'
+import { PanelRightClose, PanelRightOpen } from '../../lib/icons'
+import { CommandRail } from './CommandRail'
+import { TileMeta } from '../TileWrapper'
+import { useTileShape } from '../TileWrapper/useTileShape'
 import type { TileProps } from '../../types'
-import { foldQuiet, isFold } from '../../lib/logImportance'
 import type { LogLine, ManagerOutcome } from '../../stores/useConsoleStore'
 
 // Server output only. Konnekt's own narration (#113) does not take a level
-// class at all: it renders as its own block below.
+// class at all: it renders as its own muted line below.
 const LEVEL_CLASS: Record<Exclude<LogLine['level'], 'manager'>, string> = {
-  success: 'text-accent',
-  warn: 'text-yellow-400',
-  error: 'text-red-400',
-  dim: 'text-[var(--text-secondary)]',
+  success: 'text-text-primary',
+  warn: 'text-warning',
+  error: 'text-danger',
+  dim: 'text-text-primary',
 }
 
-// Konnekt's narration is boxed rather than merely tinted. A differently
-// coloured line is easy to scroll straight past in a thousand lines of server
-// output, and an outlined block with a status dot is not; the block is also
-// what lets the line drop the "[Konnekt] " text tag it used to carry, since
-// the box already says who is speaking.
-//
-// The dot says how the work went, which the tag never did. Its colours are the
-// status tokens from Settings > Appearance, so narration retints with the rest
-// of the app and follows the light theme's darker variants — unlike the raw
-// text-sky-400 this replaced, which sat outside the token layer entirely.
-const OUTCOME_STYLE: Record<ManagerOutcome, { block: string; dot: string; label: string }> = {
-  progress: {
-    block: 'border-warning/40 bg-warning/[0.07]',
-    dot: 'bg-warning',
-    label: 'Konnekt, in progress',
-  },
-  ok: {
-    block: 'border-success/40 bg-success/[0.07]',
-    dot: 'bg-success',
-    label: 'Konnekt, finished',
-  },
-  failed: {
-    block: 'border-danger/40 bg-danger/[0.07]',
-    dot: 'bg-danger',
-    label: 'Konnekt, failed',
-  },
+// Konnekt's narration reads apart from server output by being muted, which is
+// what lets it drop the "[Konnekt] " tag it used to carry. How the work went is
+// said to assistive tech, and a failure turns the line red: the status colour
+// sits on the line that carries the status.
+const OUTCOME_STYLE: Record<ManagerOutcome, { text: string; label: string }> = {
+  progress: { text: 'text-text-muted', label: 'Konnekt, in progress' },
+  ok: { text: 'text-text-muted', label: 'Konnekt, finished' },
+  failed: { text: 'text-danger', label: 'Konnekt, failed' },
 }
 
-// w-fit keeps the block the width of what it says rather than a full-width
-// band: a run of them (a backup narrates up to five) reads as discrete blocks
-// inset in the stream instead of banding the panel. max-w-full is what lets a
-// long line still wrap inside the box.
 function ManagerLine({
   line,
   query,
   showTimestamp,
+  rowClass,
 }: {
   line: LogLine
   query: string
   showTimestamp: boolean
+  rowClass: string
 }) {
   const style = OUTCOME_STYLE[line.outcome ?? 'progress']
   return (
-    <div
-      className={`border-hairline my-1 flex w-fit max-w-full items-start gap-2 rounded-md px-2 py-1 ${style.block}`}
-    >
-      {showTimestamp && <span className="text-text-faint h-5 shrink-0">{line.timestamp}</span>}
-      {/* The dot is the only thing naming the outcome and it sits in no
-          labelled control, so it is named rather than aria-hidden. The h-5 box
-          matches leading-5, which centres it on the first line however far the
-          text wraps — no magic offset to re-tune when the type scale moves. */}
-      <span className="flex h-5 shrink-0 items-center">
-        <span
-          role="img"
-          aria-label={style.label}
-          className={`h-1.5 w-1.5 rounded-full ${style.dot}`}
-        />
+    <div className={rowClass}>
+      {showTimestamp && <span className="text-text-faint shrink-0">{line.timestamp}</span>}
+      <span className={style.text}>
+        <span className="sr-only">{style.label}: </span>
+        {highlightQuery(line.text, query)}
       </span>
-      <span className="text-text-primary min-w-0 flex-1">{highlightQuery(line.text, query)}</span>
     </div>
   )
 }
@@ -100,9 +75,7 @@ function highlightQuery(text: string, query: string) {
   return (
     <>
       {text.slice(0, idx)}
-      <mark className="bg-accent text-canvas rounded-sm">
-        {text.slice(idx, idx + query.length)}
-      </mark>
+      <mark className="bg-accent text-canvas">{text.slice(idx, idx + query.length)}</mark>
       {text.slice(idx + query.length)}
     </>
   )
@@ -112,65 +85,60 @@ function LogRow({
   line,
   query,
   showTimestamps,
+  oneLine = false,
 }: {
   line: LogLine
   query: string
   showTimestamps: boolean
+  /** A face line never wraps: it fades out at the end instead. */
+  oneLine?: boolean
 }) {
+  const rowClass = oneLine
+    ? 'fade-end flex shrink-0 gap-2 overflow-hidden whitespace-nowrap'
+    : 'flex gap-2'
   if (line.level === 'manager') {
-    return <ManagerLine line={line} query={query} showTimestamp={showTimestamps} />
+    return (
+      <ManagerLine line={line} query={query} showTimestamp={showTimestamps} rowClass={rowClass} />
+    )
   }
   return (
-    <div className="flex gap-2">
+    <div className={rowClass}>
       {showTimestamps && <span className="text-text-faint shrink-0">{line.timestamp}</span>}
       <span className={LEVEL_CLASS[line.level]}>{highlightQuery(line.text, query)}</span>
     </div>
   )
 }
 
-/**
- * A run of quiet lines in the compact layout: one row with the count, which
- * opens in place to show them. The count is the whole point of the row, so
- * it stays visible while the run is open, as the row's header.
- */
-function QuietFoldRow({
-  lines,
-  open,
-  onToggle,
-  query,
-  showTimestamps,
+/** The command line under the log, on the page and on the face. */
+function CommandField({
+  value,
+  onChange,
+  enabled,
+  className = '',
 }: {
-  lines: LogLine[]
-  open: boolean
-  onToggle: () => void
-  query: string
-  showTimestamps: boolean
+  value: string
+  onChange: (value: string) => void
+  enabled: boolean
+  className?: string
 }) {
   return (
-    <div>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className="text-text-faint hover:text-text-muted flex items-center gap-2 text-left transition-colors"
-      >
-        <span>{open ? '▾' : '▸'}</span>
-        <span>
-          {lines.length} {lines.length === 1 ? 'line' : 'lines'}
-        </span>
-      </button>
-      {open && (
-        <div className="border-border-subtle border-l-hairline ml-1 pl-2">
-          {lines.map((line) => (
-            <LogRow key={line.id} line={line} query={query} showTimestamps={showTimestamps} />
-          ))}
-        </div>
-      )}
-    </div>
+    <TextInput
+      mono
+      label="Server command"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      disabled={!enabled}
+      placeholder={enabled ? 'Command' : 'Server offline'}
+      className={`bg-surface! w-full ${className}`}
+    />
   )
 }
 
-export function ConsoleTile({ serverId, maximized, layout = 'default' }: TileProps) {
+export function ConsoleTile({ serverId, maximized }: TileProps) {
+  return maximized ? <ConsolePage serverId={serverId} /> : <ConsoleFace serverId={serverId} />
+}
+
+function ConsolePage({ serverId }: { serverId: string }) {
   const lines = useConsoleStore((s) => s.lines)
   const clear = useConsoleStore((s) => s.clear)
   const showTimestamps = useSettingsStore((s) => s.settings.consoleTimestamps)
@@ -178,20 +146,15 @@ export function ConsoleTile({ serverId, maximized, layout = 'default' }: TilePro
   const updateSettings = useSettingsStore((s) => s.update)
   const [input, setInput] = useState('')
   const [autoScroll, setAutoScrollState] = useState(true)
-  const [filterOpen, setFilterOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('all')
   const [sendError, setSendError] = useState<string | null>(null)
-  // The folds the user has opened in the compact layout, by the fold's id
-  // (its first line), so an open fold stays open as lines arrive after it.
-  const [openFolds, setOpenFolds] = useState<ReadonlySet<number>>(() => new Set())
   const scrollRef = useRef<HTMLDivElement | null>(null)
 
   // The tail state is mirrored into a ref written at call time, not synced in
   // an effect: a ResizeObserver callback can fire between React's commit and
   // the effect that would have updated it, so an effect-synced ref is read
-  // stale exactly when the observer needs it. Same reason, same shape as
-  // `tiles/mods/useGridPageAnimation.ts`.
+  // stale exactly when the observer needs it.
   const autoScrollRef = useRef(true)
   const setAutoScroll = useCallback((v: boolean) => {
     autoScrollRef.current = v
@@ -212,15 +175,6 @@ export function ConsoleTile({ serverId, maximized, layout = 'default' }: TilePro
     }
     return result
   }, [lines, levelFilter, query])
-
-  // The compact layout shows what matters and folds each run of chatter
-  // into one row (lib/logImportance.ts); detailed shows every line at a
-  // tighter leading; default is the log as it comes.
-  const entries = useMemo(
-    () => (layout === 'compact' ? foldQuiet(filtered) : filtered),
-    [filtered, layout],
-  )
-  const leading = layout === 'detailed' ? 'leading-4' : 'leading-5'
 
   useEffect(() => {
     if (autoScroll && scrollRef.current) {
@@ -251,11 +205,10 @@ export function ConsoleTile({ serverId, maximized, layout = 'default' }: TilePro
   // needed several times a session.
   //
   // A callback ref rather than an effect with a dependency array: the pane is
-  // a different element in the maximized and canvas branches of this tile, so
-  // an effect keyed on anything but the element itself observes a detached
-  // node after a maximize. Guarded for jsdom, which has no ResizeObserver, the
-  // way `hooks/useElementSize` is. Writing `scrollTop` cannot resize the
-  // observed element, so there is no observer loop to fall into.
+  // a different element when the commands panel is shown or hidden, so an
+  // effect keyed on anything but the element itself could observe a detached
+  // node. Guarded for jsdom, which has no ResizeObserver. Writing `scrollTop`
+  // cannot resize the observed element, so there is no observer loop.
   const observerRef = useRef<ResizeObserver | null>(null)
   const attachPane = useCallback((el: HTMLDivElement | null) => {
     observerRef.current?.disconnect()
@@ -288,211 +241,191 @@ export function ConsoleTile({ serverId, maximized, layout = 'default' }: TilePro
     [input, serverId, acceptsCommands],
   )
 
-  const consoleColumn = (
-    <div className="flex h-full min-w-0 flex-1 flex-col">
-      {/* Search / filter toolbar — collapsed by default */}
-      <div className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-1">
-        <button
-          onClick={() => setFilterOpen((v) => !v)}
-          className={`flex shrink-0 items-center gap-1 font-mono text-xs transition-colors ${
-            filterOpen ? 'text-text-secondary' : 'text-text-faint'
-          }`}
-          onMouseEnter={(e) => {
-            ;(e.currentTarget as HTMLButtonElement).style.color = 'var(--text-secondary)'
-          }}
-          onMouseLeave={(e) => {
-            ;(e.currentTarget as HTMLButtonElement).style.color = filterOpen
-              ? 'var(--text-secondary)'
-              : 'var(--text-faint)'
-          }}
-        >
-          <span>{filterOpen ? '▾' : '▸'}</span>
-          <span>{filterOpen ? 'Filter' : levelFilter !== 'all' ? levelFilter : 'All'}</span>
-        </button>
-        {filterOpen && (
-          <>
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="search…"
-              className="bg-hover border-border-subtle text-text-primary border-hairline flex-1 rounded px-2 py-0.5 font-mono text-xs outline-none"
-              onFocus={(e) => {
-                ;(e.target as HTMLInputElement).style.borderColor = 'var(--border-hover)'
-              }}
-              onBlur={(e) => {
-                ;(e.target as HTMLInputElement).style.borderColor = 'var(--border-subtle)'
-              }}
-            />
-            <Segmented
-              options={LEVEL_FILTER_OPTIONS}
-              value={levelFilter}
-              onChange={setLevelFilter}
-              compact
-            />
-            <span className="text-text-faint shrink-0 font-mono text-xs">
-              {filtered.length}/{lines.length}
+  const filtering = levelFilter !== 'all' || query.trim() !== ''
+
+  return (
+    <Page>
+      <Panel className="flex-1 p-3">
+        <div className="flex items-center gap-2 pb-3">
+          <TextInput
+            label="Filter lines"
+            placeholder="Filter"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="w-[304px] shrink"
+          />
+          <Segmented
+            label="Lines"
+            options={LEVEL_FILTER_OPTIONS}
+            value={levelFilter}
+            onChange={setLevelFilter}
+          />
+          {filtering && (
+            <span className="text-text-muted whitespace-nowrap">
+              {filtered.length} of {lines.length}
             </span>
-          </>
-        )}
-      </div>
+          )}
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            {!autoScroll && (
+              <Button
+                variant="quiet"
+                onClick={() => {
+                  setAutoScroll(true)
+                  if (scrollRef.current)
+                    scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+                }}
+              >
+                Scroll to bottom
+              </Button>
+            )}
+            <Button variant="quiet" onClick={clear}>
+              Clear
+            </Button>
+            <IconButton
+              onClick={() =>
+                updateSettings({ consoleQuickCommandsCollapsed: !quickCommandsCollapsed }).catch(
+                  () => {},
+                )
+              }
+              label={quickCommandsCollapsed ? 'Show quick commands' : 'Hide quick commands'}
+            >
+              <Icon icon={quickCommandsCollapsed ? PanelRightOpen : PanelRightClose} />
+            </IconButton>
+          </div>
+        </div>
 
-      <div
-        ref={attachPane}
-        onScroll={handleScroll}
-        className={`min-h-0 flex-1 overflow-y-auto px-3 py-2 font-mono text-xs select-text ${leading}`}
-      >
-        {lines.length === 0 ? (
-          // 2026-08-20 this was a bare empty <div> and an unreachable server, a
-          // stopped one and a quiet one were indistinguishable, so each got a
-          // sentence (HEALTH_LOG.md). On 2026-10-21 Sandro asked for an empty
-          // console when there is nothing to show, so a stopped or quiet server
-          // is an empty pane again. The unreachable case still speaks: it is a
-          // real failure, not an absence of output.
-          !reachable ? (
-            <div className="text-text-faint py-2 font-mono text-xs">
-              Server unreachable — no output.
-            </div>
-          ) : null
-        ) : filtered.length === 0 ? (
-          <div className="text-text-faint py-2 font-mono text-xs">No matching lines</div>
-        ) : (
-          entries.map((entry) =>
-            isFold(entry) ? (
-              <QuietFoldRow
-                key={`fold:${entry.id}`}
-                lines={entry.lines}
-                open={openFolds.has(entry.id)}
-                onToggle={() =>
-                  setOpenFolds((prev) => {
-                    const next = new Set(prev)
-                    if (next.has(entry.id)) next.delete(entry.id)
-                    else next.add(entry.id)
-                    return next
-                  })
-                }
-                query={query}
-                showTimestamps={showTimestamps}
-              />
-            ) : (
-              <LogRow key={entry.id} line={entry} query={query} showTimestamps={showTimestamps} />
-            ),
-          )
-        )}
-      </div>
-
-      {!autoScroll && (
-        <button
-          onClick={() => {
-            setAutoScroll(true)
-            if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
-          }}
-          className="text-text-muted mx-3 mb-1 text-center text-xs transition-colors"
+        <div
+          ref={attachPane}
+          onScroll={handleScroll}
+          className="min-h-0 flex-1 overflow-y-auto px-2 select-text"
         >
-          ↓ scroll to bottom
-        </button>
-      )}
+          <div className="flex min-h-full flex-col justify-end gap-1 font-mono text-xs leading-[1.55]">
+            {lines.length === 0 ? (
+              // An empty console is empty when the server is stopped or quiet;
+              // only an unreachable backend is a failure worth a sentence.
+              !reachable && (
+                <div className="text-text-muted font-sans text-base">
+                  Server unreachable. No output.
+                </div>
+              )
+            ) : filtered.length === 0 ? (
+              <div className="text-text-muted font-sans text-base">No matching lines</div>
+            ) : (
+              filtered.map((line) => (
+                <LogRow key={line.id} line={line} query={query} showTimestamps={showTimestamps} />
+              ))
+            )}
+          </div>
+        </div>
 
+        {sendError && (
+          <div role="alert" className="text-danger pt-2">
+            Command failed: {sendError}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-3">
+          <CommandField
+            value={input}
+            onChange={setInput}
+            enabled={acceptsCommands}
+            className="py-3"
+          />
+        </form>
+      </Panel>
+      {!quickCommandsCollapsed && <CommandRail serverId={serverId} />}
+    </Page>
+  )
+}
+
+/** Lines drawn before the pane is measured: more than any tile has room for. */
+const FACE_LINES = 60
+const LINE_GAP = 4
+
+/** How many whole lines fit the pane, so the top line is never cut in half. */
+function useLinesFit(hasLines: boolean) {
+  const pane = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState(FACE_LINES)
+  useLayoutEffect(() => {
+    const el = pane.current
+    if (!el) return
+    const measure = () => {
+      const line = el.firstElementChild?.getBoundingClientRect().height
+      if (line) setFit(Math.max(1, Math.floor((el.clientHeight + LINE_GAP) / (line + LINE_GAP))))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    // Flushed so the new size is drawn in the frame that resized the element.
+    const observer = new ResizeObserver(() => flushSync(measure))
+    observer.observe(el)
+    return () => observer.disconnect()
+    // Measured again once the first line is drawn: an empty pane has no line to size by.
+  }, [hasLines])
+  return [pane, fit] as const
+}
+
+/**
+ * The console on the dashboard (docs/design/app/tile-sizes/Console.dc.html):
+ * the newest lines from the bottom up, clipped at the top, and the command
+ * input. Filtering and scrolling back are the page's.
+ */
+function ConsoleFace({ serverId }: { serverId: string }) {
+  const lines = useConsoleStore((s) => s.lines)
+  const settingsTimestamps = useSettingsStore((s) => s.settings.consoleTimestamps)
+  const shape = useTileShape()
+  const running = useServerStore((s) => s.status.running)
+  const reachable = useServerStore((s) => s.reachable)
+  const acceptsCommands = reachable && running
+  const [input, setInput] = useState('')
+  const [sendError, setSendError] = useState<string | null>(null)
+  const showTimestamps = settingsTimestamps && shape !== 'column'
+  const [pane, fit] = useLinesFit(lines.length > 0)
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const command = input.trim()
+    if (!command || !acceptsCommands) return
+    setSendError(null)
+    SendCommand(serverId, command).catch((err: unknown) => {
+      setSendError(errMsg(err))
+      setInput(command)
+    })
+    setInput('')
+  }
+
+  return (
+    <>
+      <TileMeta>All lines</TileMeta>
+      <div
+        ref={pane}
+        className="flex min-h-0 flex-1 flex-col justify-end gap-1 overflow-hidden font-mono text-xs leading-[1.55]"
+      >
+        {lines.length === 0
+          ? !reachable && (
+              <div className="text-text-muted font-sans text-base">
+                Server unreachable. No output.
+              </div>
+            )
+          : lines
+              .slice(-fit)
+              .map((line) => (
+                <LogRow
+                  key={line.id}
+                  line={line}
+                  query=""
+                  showTimestamps={showTimestamps}
+                  oneLine
+                />
+              ))}
+      </div>
       {sendError && (
-        <div role="alert" className="text-danger mx-3 mb-1 font-mono text-xs">
+        <div role="alert" className="text-danger shrink-0 truncate text-xs">
           Command failed: {sendError}
         </div>
       )}
-
-      <form onSubmit={handleSubmit} className="flex gap-2 px-3 pt-1 pb-3">
-        <span className="text-accent self-center font-mono text-sm">&gt;</span>
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          disabled={!acceptsCommands}
-          aria-label="Server command"
-          placeholder={acceptsCommands ? 'Enter command...' : 'Server offline'}
-          className="bg-hover border-border-subtle text-text-primary border-hairline flex-1 rounded px-2 py-1 font-mono text-sm transition-colors outline-none disabled:opacity-40"
-          onFocus={(e) => {
-            ;(e.target as HTMLInputElement).style.borderColor = 'var(--border-hover)'
-          }}
-          onBlur={(e) => {
-            ;(e.target as HTMLInputElement).style.borderColor = 'var(--border-subtle)'
-          }}
-        />
-        <button
-          type="submit"
-          disabled={!acceptsCommands}
-          className="border-border-subtle text-text-secondary border-hairline rounded px-3 py-1 text-xs transition-colors disabled:opacity-40"
-          onMouseEnter={(e) => {
-            ;(e.currentTarget as HTMLButtonElement).style.color = 'var(--text-primary)'
-            ;(e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--border-hover)'
-          }}
-          onMouseLeave={(e) => {
-            ;(e.currentTarget as HTMLButtonElement).style.color = 'var(--text-secondary)'
-            ;(e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--border-subtle)'
-          }}
-        >
-          Send
-        </button>
-        <button
-          type="button"
-          onClick={clear}
-          className="border-border-subtle text-text-faint border-hairline rounded px-3 py-1 text-xs transition-colors"
-          onMouseEnter={(e) => {
-            ;(e.currentTarget as HTMLButtonElement).style.color = 'var(--text-secondary)'
-            ;(e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--border-hover)'
-          }}
-          onMouseLeave={(e) => {
-            ;(e.currentTarget as HTMLButtonElement).style.color = 'var(--text-faint)'
-            ;(e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--border-subtle)'
-          }}
-          aria-label="Clear console"
-        >
-          clr
-        </button>
+      <form onSubmit={submit} className={`flex shrink-0 ${shape === 'strip' ? '' : 'mt-1'}`}>
+        <CommandField value={input} onChange={setInput} enabled={acceptsCommands} />
       </form>
-    </div>
-  )
-
-  if (!maximized) return consoleColumn
-
-  // At a phone's width the rail is not drawn, open or closed: it would take
-  // more than half of the log's width, and Commands is its own tile on the
-  // home screen there.
-  return (
-    <div className="flex h-full min-h-0">
-      {consoleColumn}
-      {quickCommandsCollapsed ? (
-        // A full-height strip rather than an IconButton: with the rail closed
-        // this edge is the only thing that reopens it, and a 24px box in the
-        // middle of it would be a smaller target than the strip already is.
-        <button
-          type="button"
-          onClick={() => updateSettings({ consoleQuickCommandsCollapsed: false }).catch(() => {})}
-          className="border-border-subtle text-text-faint hover:text-text-secondary border-l-hairline flex w-6 shrink-0 items-center justify-center transition-colors max-sm:hidden"
-          aria-label="Show quick commands"
-        >
-          <Icon icon={ChevronLeft} />
-        </button>
-      ) : (
-        <div className="border-border-subtle border-l-hairline flex w-56 shrink-0 flex-col max-sm:hidden">
-          <div className="border-border-subtle border-b-hairline flex shrink-0 items-center justify-between px-3 py-2">
-            <span className="text-text-secondary font-title text-xs font-medium">Commands</span>
-            {/* Was a bare › at text-xs with no box: the hit target was whatever
-                the glyph happened to occupy, a few pixels across, against the
-                full-height strip that reopens the rail. IconButton is the box
-                the rest of the app's panel controls share. */}
-            <IconButton
-              onClick={() =>
-                updateSettings({ consoleQuickCommandsCollapsed: true }).catch(() => {})
-              }
-              label="Hide quick commands"
-            >
-              <Icon icon={ChevronRight} />
-            </IconButton>
-          </div>
-          <div className="min-h-0 flex-1 overflow-hidden">
-            <QuickCommandsPanel serverId={serverId} columns={1} />
-          </div>
-        </div>
-      )}
-    </div>
+    </>
   )
 }

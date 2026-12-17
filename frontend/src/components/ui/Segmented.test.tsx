@@ -11,15 +11,16 @@ const OPTIONS = [
   { value: 'c' as const, label: 'Gamma', disabled: true },
 ]
 
-const seg = (name: string) => screen.getByRole('button', { name })
+const seg = (name: string) => screen.getByRole('tab', { name })
 
 describe('Segmented', () => {
-  it('offers hover to the segments that are neither active nor disabled', () => {
+  it('marks the chosen segment and offers hover to the others', () => {
     render(<Segmented options={OPTIONS} value="a" onChange={() => {}} />)
 
-    expect(seg('Alpha').className).toContain('bg-accent')
+    expect(seg('Alpha').getAttribute('aria-selected')).toBe('true')
+    expect(seg('Beta').getAttribute('aria-selected')).toBe('false')
+    expect(seg('Alpha').className).toContain('bg-active-surface')
     expect(seg('Alpha').className).not.toContain('hover:')
-    expect(seg('Beta').className).toContain('hover:bg-hover')
     expect(seg('Beta').className).toContain('hover:text-text-primary')
   })
 
@@ -29,7 +30,8 @@ describe('Segmented', () => {
 
     const disabled = seg('Gamma')
     expect(disabled.hasAttribute('disabled')).toBe(true)
-    expect(disabled.className).not.toContain('hover:')
+    expect(disabled.className).toContain('enabled:hover:')
+    expect(disabled.className).not.toContain(' hover:')
 
     fireEvent.click(disabled)
     expect(onChange).not.toHaveBeenCalled()
@@ -43,23 +45,9 @@ describe('Segmented', () => {
     expect(onChange).toHaveBeenCalledWith('b')
   })
 
-  // The slide variant's accent pill is absolutely positioned *under* the
-  // buttons, so a background on a hovered segment would occlude it as the pill
-  // travels past. It takes the text half of the hover only.
-  it('keeps the slide variant transparent so its pill stays visible', () => {
-    render(<Segmented options={OPTIONS} value="a" onChange={() => {}} slide />)
+  it('names the strip for assistive tech', () => {
+    render(<Segmented options={OPTIONS} value="a" onChange={() => {}} label="Mode" />)
 
-    expect(seg('Beta').className).toContain('hover:text-text-primary')
-    expect(seg('Beta').className).not.toContain('hover:bg-hover')
-    expect(seg('Beta').className).toContain('bg-transparent')
-  })
-
-  it('disables an option in the slide variant too', () => {
-    const onChange = vi.fn()
-    render(<Segmented options={OPTIONS} value="a" onChange={onChange} slide />)
-
-    expect(seg('Gamma').hasAttribute('disabled')).toBe(true)
-    fireEvent.click(seg('Gamma'))
-    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.getByRole('tablist', { name: 'Mode' })).toBeTruthy()
   })
 })

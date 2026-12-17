@@ -1,12 +1,11 @@
 // aislop-ignore-file code-quality/duplicate-block -- #313
-import React, { memo, useContext } from 'react'
+import { memo, useContext } from 'react'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { SchedulerCtx } from './schedulerContext'
 import { Icon } from '../../../components/ui/Icon'
 import { fmtDowntime } from '../../../lib/format'
-import { Power, TriangleAlert } from '../../../lib/icons'
+import { ChevronDown, ChevronRight, Power, TriangleAlert } from '../../../lib/icons'
 import {
-  CATEGORY_ICON,
   categoryColor,
   CTRL_PORT_COLOR,
   CTRL_PORT_FALLBACK_IN,
@@ -19,6 +18,7 @@ import {
 } from './blockMeta'
 import type { BlockFlowNode, NodeData } from './graphMapping'
 import { resolveDataPortType } from './portTypes'
+import { FadeText } from '../../../components/ui/FadeText'
 import { Tooltip } from '../../../components/ui/Tooltip'
 import type { models } from '../../../../wailsjs/go/models'
 
@@ -28,22 +28,21 @@ const INFO_H = 20
 // it takes the same height.
 const STATUS_H = INFO_H
 const ROW_H = 22
-const PAD = 6
+// Under the last port row.
+const BOTTOM_PAD = 4
+// Centres a port's 8px dot in its handle, which is the larger grab area (scheduler.css).
+const HANDLE_BOX = 'flex items-center justify-center'
 
-// Border/shadow per run-state — a closed set of 4 states, independent of the
-// per-node computed height/category-color that must stay inline (see below).
-// `.node-running`'s own CSS animation (scheduler.css) drives its box-shadow, so
-// no shadow class is needed for that state.
-// The borders are tokens and the glows are literals, because an arbitrary
-// box-shadow cannot take a themed colour at an alpha without color-mix. `failed`
-// was the one that spelled its border out as well (#163); the other two already
-// read the token, so it was inconsistent rather than deliberate.
-const RUN_STATE_CLASS: Record<string, string> = {
-  running: 'border-accent border-2',
-  success: 'border-success border-2 shadow-[0_0_0_1px_#22c55e55,0_0_12px_#22c55e44]',
-  failed: 'border-danger border-2 shadow-[0_0_0_1px_#ef444466,0_0_12px_#ef444455]',
-  cycle: 'border-warning border-thick shadow-[0_0_0_1px_#f59e0b55]',
-}
+// The ring round a block: the run's result while the highlight shows, a cycle
+// warning, then the selection. A ring is a shadow, never a border, so nothing
+// about the box moves when it changes.
+const RING_CLASS = {
+  success: 'shadow-[0_0_0_1px_var(--success)]',
+  failed: 'shadow-[0_0_0_1px_var(--danger)]',
+  cycle: 'shadow-[0_0_0_1px_var(--warning)]',
+  selected: 'shadow-[0_0_0_1px_var(--text-primary)]',
+  idle: 'hover:shadow-[0_0_0_1px_var(--border-hover)]',
+} as const
 
 export const BlockNode = memo(function BlockNode({ data, selected }: NodeProps<BlockFlowNode>) {
   const nd = data as NodeData
@@ -69,7 +68,6 @@ export const BlockNode = memo(function BlockNode({ data, selected }: NodeProps<B
   const inCycle = cycleNodes.has(nd.id as string)
 
   const color = categoryColor(def?.category ?? '')
-  const icon = CATEGORY_ICON[def?.category ?? ''] ?? '?'
 
   const ctrlIns: string[] = def?.controlInputs ?? []
   const ctrlOuts: string[] = def?.controlOutputs ?? []
@@ -138,38 +136,24 @@ export const BlockNode = memo(function BlockNode({ data, selected }: NodeProps<B
     isCommandHandleWired(nd.id as string, edges),
   ).includes(NODE_EFFECT_STOPS_SERVER)
 
-  const bodyH = Math.max(1, leftPorts.length, rightPorts.length) * ROW_H + PAD * 2
+  const bodyH = Math.max(1, leftPorts.length, rightPorts.length) * ROW_H + BOTTOM_PAD
   // The line holds only what the last run could not finish; the server-stopping
   // effect and any advice live in the header (icons), so they add no height.
   const hasStatusLine = warning !== undefined
   const aboveBodyH = HEADER_H + (hint !== undefined ? INFO_H : 0) + (hasStatusLine ? STATUS_H : 0)
   const totalH = aboveBodyH + bodyH
-  const portTop = aboveBodyH + PAD
+  const portTop = aboveBodyH
 
-  // Border/shadow: the 4 run-states are a closed set (RUN_STATE_CLASS); the
-  // remaining default/selected case's color is a genuinely per-node dynamic
-  // value (CATEGORY_COLOR), so it's the one part that must stay inline.
-  let stateClass = ''
-  let borderClass: string
-  let borderStyle: { borderColor?: string } | undefined
-  if (runState === 'running') {
-    borderClass = RUN_STATE_CLASS.running
-    stateClass = 'node-running'
-  } else if (runState === 'success') {
-    borderClass = RUN_STATE_CLASS.success
-  } else if (runState === 'failed') {
-    borderClass = RUN_STATE_CLASS.failed
-  } else if (inCycle) {
-    borderClass = RUN_STATE_CLASS.cycle
-  } else if (selected) {
-    borderClass = 'border-accent border-thick'
-  } else {
-    // Only the plain state glows: the run-state, cycle and selected borders are
-    // themselves the signal, and a category-coloured glow over them would muddy it.
-    borderClass = 'border'
-    borderStyle = { borderColor: color }
-    stateClass = 'node-glow'
-  }
+  const ring =
+    runState === 'success'
+      ? RING_CLASS.success
+      : runState === 'failed'
+        ? RING_CLASS.failed
+        : inCycle
+          ? RING_CLASS.cycle
+          : selected
+            ? RING_CLASS.selected
+            : RING_CLASS.idle
 
   const hasExpandablePorts = dataIns.length > visibleDataIns.length || dataIns.length > 0
 
@@ -188,179 +172,148 @@ export const BlockNode = memo(function BlockNode({ data, selected }: NodeProps<B
   ].join('\n')
 
   return (
-    <>
-      <div
-        className={`node-entrance group bg-elevated relative min-w-[180px] overflow-hidden rounded ${stateClass} ${borderClass}`}
-        // eslint-disable-next-line no-restricted-syntax -- height is computed from port count; --node-anim-delay and --node-glow are per-node CSS custom properties; default-state borderColor comes from the per-category CATEGORY_COLOR map, not a static value
-        style={
-          {
-            '--node-anim-delay': `${data._animDelay ?? 0}ms`,
-            '--node-glow': color,
-            height: totalH,
-            ...borderStyle,
-          } as React.CSSProperties
-        }
-      >
-        {/* Header */}
-        <div
-          className="flex h-[30px] items-center gap-1.5 px-2.5"
-          // eslint-disable-next-line no-restricted-syntax -- border color is derived from the per-category CATEGORY_COLOR map
-          style={{ borderBottom: `0.5px solid ${color}20` }}
-        >
-          <span
-            className="text-2xs shrink-0 font-mono font-bold tracking-wider"
-            // eslint-disable-next-line no-restricted-syntax -- color varies per block category (CATEGORY_COLOR)
-            style={{ color }}
-          >
-            {icon}
-          </span>
-          <span className="text-text-primary text-1xs flex-1 truncate font-mono font-semibold">
-            {nd.label}
-          </span>
-          {hasExpandablePorts && (
-            <span
-              onClick={() => onToggleCollapse(nd.id as string)}
-              className="nodrag text-text-faint text-3xs shrink-0 pl-1 font-mono opacity-0 transition-opacity select-none group-hover:opacity-100"
-              aria-label={isCollapsed ? 'Expand ports' : 'Collapse ports'}
-            >
-              {isCollapsed ? '▸' : '▾'}
-            </span>
-          )}
-          {stopsServer && (
-            <span
-              role="img"
-              aria-label={stopsServerTip}
-              className="text-text-faint flex shrink-0 items-center"
-            >
-              <Icon icon={Power} size="xs" />
-            </span>
-          )}
-          {flagTip !== '' && (
-            <span
-              role="img"
-              aria-label={flagTip}
-              data-testid="node-flag"
-              className={`flex shrink-0 items-center ${failed ? 'text-danger' : 'text-text-faint'}`}
-            >
-              <Icon icon={TriangleAlert} size="xs" />
-            </span>
-          )}
-        </div>
-
-        {/* Config hint */}
-        {hint !== undefined && (
-          <div className="text-text-faint border-border-subtle border-b-hairline text-3xs flex h-5 items-center truncate px-2.5 font-mono">
-            {String(hint)}
-          </div>
-        )}
-
-        {/* What the last run could not finish (the node still completed) */}
-        {warning !== undefined && (
-          <div className="text-warning border-border-subtle border-b-hairline text-3xs flex h-5 items-center justify-between gap-2 truncate px-2.5 font-mono">
-            <Tooltip text={warning}>
-              <span className="text-text-muted min-w-0 truncate">warning: {warning}</span>
-            </Tooltip>
-          </div>
-        )}
-
-        {/* Left port labels */}
-        {leftPorts.map((p, i) => (
-          <div
-            key={p.id}
-            className="text-3xs absolute left-3.5 flex h-[22px] items-center font-mono"
-            // eslint-disable-next-line no-restricted-syntax -- top is computed from port index/count; color is the port's data-type/control color
-            style={{ top: portTop + i * ROW_H, color: p.color }}
-          >
-            {p.label}
-          </div>
-        ))}
-
-        {/* Right port labels */}
-        {rightPorts.map((p, i) => (
-          <div
-            key={p.id}
-            className="text-3xs absolute right-3.5 flex h-[22px] items-center text-right font-mono"
-            // eslint-disable-next-line no-restricted-syntax -- top is computed from port index/count; color is the port's data-type/control color
-            style={{ top: portTop + i * ROW_H, color: p.color }}
-          >
-            {p.label}
-          </div>
-        ))}
-
-        {/* Left handles (visible) — the Handle box itself is the grab area,
-          oversized vs. the small decorative dot rendered inside it. */}
-        {leftPorts.map((p, i) => (
-          <Handle
-            key={p.id}
-            id={p.id}
-            type="target"
-            position={Position.Left}
-            // The Handle's own box is xyflow's actual grab/drop hit area, not just
-            // its visual dot — sized well past the visible dot (below) so
-            // connections are easy to grab. Border comes from scheduler.css's
-            // `.react-flow__handle` rule (needs `!important` to beat xyflow's own
-            // inline-styled default).
-            className="bg-hover flex h-[18px] w-[18px] items-center justify-center rounded-full"
-            // eslint-disable-next-line no-restricted-syntax -- top is computed from port index/count
-            style={{ top: portTop + i * ROW_H + ROW_H / 2 }}
-          >
-            <span
-              className={`pointer-events-none block ${p.isData ? 'h-1.5 w-1.5 rounded-sm' : 'h-2 w-2 rounded-full'}`}
-              // eslint-disable-next-line no-restricted-syntax -- port color varies by data-type/control-port kind
-              style={{ background: p.color }}
-            />
-          </Handle>
-        ))}
-
-        {/* Hidden handles for collapsed data-in ports — keeps existing edges valid */}
-        {hiddenDataIns.map((p) => (
-          <Handle
-            key={p.id}
-            id={p.id}
-            type="target"
-            position={Position.Left}
-            className="pointer-events-none h-0 w-0 opacity-0"
-            // eslint-disable-next-line no-restricted-syntax -- top is computed from port index/count
-            style={{ top: portTop + ROW_H / 2 }}
-          />
-        ))}
-
-        {/* Right handles — same oversized-hit-area / small-dot split as the left side. */}
-        {rightPorts.map((p, i) => (
-          <Handle
-            key={p.id}
-            id={p.id}
-            type="source"
-            position={Position.Right}
-            // The Handle's own box is xyflow's actual grab/drop hit area, not just
-            // its visual dot — sized well past the visible dot (below) so
-            // connections are easy to grab. Border comes from scheduler.css's
-            // `.react-flow__handle` rule (needs `!important` to beat xyflow's own
-            // inline-styled default).
-            className="bg-hover flex h-[18px] w-[18px] items-center justify-center rounded-full"
-            // eslint-disable-next-line no-restricted-syntax -- top is computed from port index/count
-            style={{ top: portTop + i * ROW_H + ROW_H / 2 }}
-          >
-            <span
-              className={`pointer-events-none block ${p.isData ? 'h-1.5 w-1.5 rounded-sm' : 'h-2 w-2 rounded-full'}`}
-              // eslint-disable-next-line no-restricted-syntax -- port color varies by data-type/control-port kind
-              style={{ background: p.color }}
-            />
-          </Handle>
-        ))}
-      </div>
-      {/* The cursor glow (useNodeGlow): a ring over the node's own border. A
-        sibling rather than a pseudo-element of the node, which clips its overflow
-        at the padding box and would cut the border off; `rounded` is the node's
-        own radius, so the two corners match. */}
-      {stateClass === 'node-glow' && (
-        <div
+    <div
+      className={`group bg-elevated relative w-[190px] ${ring}`}
+      // eslint-disable-next-line no-restricted-syntax -- height is computed from the port count
+      style={{ height: totalH }}
+    >
+      {runState === 'running' && (
+        <span
           aria-hidden
-          className="node-glow-ring rounded"
-          // eslint-disable-next-line no-restricted-syntax -- the ring takes the node's per-category colour (CATEGORY_COLOR)
-          style={{ '--node-glow': color } as React.CSSProperties}
+          className="node-running-ring pointer-events-none absolute inset-0 shadow-[0_0_0_2px_var(--accent)]"
         />
       )}
-    </>
+
+      <div className="flex h-[30px] items-center gap-2 px-3 font-semibold">
+        <span
+          aria-hidden
+          className="size-2 shrink-0"
+          // eslint-disable-next-line no-restricted-syntax -- colour varies per block category (CATEGORY_COLOR)
+          style={{ background: color }}
+        />
+        <span className="min-w-0 flex-1">
+          <FadeText>{nd.label}</FadeText>
+        </span>
+        {hasExpandablePorts && (
+          <button
+            type="button"
+            onClick={() => onToggleCollapse(nd.id as string)}
+            className="nodrag text-text-muted hover:text-text-primary flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+            aria-label={isCollapsed ? 'Expand ports' : 'Collapse ports'}
+          >
+            <Icon icon={isCollapsed ? ChevronRight : ChevronDown} size="xs" />
+          </button>
+        )}
+        {stopsServer && (
+          <span
+            role="img"
+            aria-label={stopsServerTip}
+            className="text-text-muted flex shrink-0 items-center"
+          >
+            <Icon icon={Power} size="xs" />
+          </span>
+        )}
+        {flagTip !== '' && (
+          <span
+            role="img"
+            aria-label={flagTip}
+            data-testid="node-flag"
+            className={`flex shrink-0 items-center ${failed ? 'text-danger' : 'text-text-muted'}`}
+          >
+            <Icon icon={TriangleAlert} size="xs" />
+          </span>
+        )}
+      </div>
+
+      {hint !== undefined && (
+        <div className="text-text-muted border-border-subtle text-1xs border-b-hairline flex h-5 items-center px-3">
+          <FadeText>{String(hint)}</FadeText>
+        </div>
+      )}
+
+      {/* What the last run could not finish (the node still completed) */}
+      {warning !== undefined && (
+        <div className="text-warning border-border-subtle text-1xs border-b-hairline flex h-5 items-center px-3">
+          <Tooltip text={warning}>
+            <span className="min-w-0 flex-1">
+              <FadeText>Warning: {warning}</FadeText>
+            </span>
+          </Tooltip>
+        </div>
+      )}
+
+      {leftPorts.map((p, i) => (
+        <div
+          key={p.id}
+          className="text-text-secondary text-1xs absolute left-3 flex h-[22px] items-center"
+          // eslint-disable-next-line no-restricted-syntax -- top is computed from the port index
+          style={{ top: portTop + i * ROW_H }}
+        >
+          {p.label}
+        </div>
+      ))}
+      {rightPorts.map((p, i) => (
+        <div
+          key={p.id}
+          className="text-text-secondary text-1xs absolute right-3 flex h-[22px] items-center text-right"
+          // eslint-disable-next-line no-restricted-syntax -- top is computed from the port index
+          style={{ top: portTop + i * ROW_H }}
+        >
+          {p.label}
+        </div>
+      ))}
+
+      {/* The Handle's own box is xyflow's grab and drop area, wider than the 8px dot inside it. */}
+      {leftPorts.map((p, i) => (
+        <Handle
+          key={p.id}
+          id={p.id}
+          type="target"
+          position={Position.Left}
+          className={HANDLE_BOX}
+          // eslint-disable-next-line no-restricted-syntax -- top is computed from the port index
+          style={{ top: portTop + i * ROW_H + ROW_H / 2 }}
+        >
+          <PortDot color={p.color} />
+        </Handle>
+      ))}
+
+      {/* Hidden handles for collapsed data-in ports — keeps existing edges valid */}
+      {hiddenDataIns.map((p) => (
+        <Handle
+          key={p.id}
+          id={p.id}
+          type="target"
+          position={Position.Left}
+          className="pointer-events-none h-0 w-0 opacity-0"
+          // eslint-disable-next-line no-restricted-syntax -- top is computed from the port index
+          style={{ top: portTop + ROW_H / 2 }}
+        />
+      ))}
+
+      {rightPorts.map((p, i) => (
+        <Handle
+          key={p.id}
+          id={p.id}
+          type="source"
+          position={Position.Right}
+          className={HANDLE_BOX}
+          // eslint-disable-next-line no-restricted-syntax -- top is computed from the port index
+          style={{ top: portTop + i * ROW_H + ROW_H / 2 }}
+        >
+          <PortDot color={p.color} />
+        </Handle>
+      ))}
+    </div>
   )
 })
+
+function PortDot({ color }: { color: string }) {
+  return (
+    <span
+      className="pointer-events-none block size-2 rounded-full"
+      // eslint-disable-next-line no-restricted-syntax -- port colour varies by data type and control port
+      style={{ background: color }}
+    />
+  )
+}

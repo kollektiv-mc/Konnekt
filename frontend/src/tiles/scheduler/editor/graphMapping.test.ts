@@ -5,6 +5,7 @@ import {
   graphToFlow,
   flowToGraph,
   graphSignature,
+  countChanges,
   isValidConnection,
   detectControlCycles,
   randId,
@@ -493,5 +494,32 @@ describe('graphSignature', () => {
     const plain = flowEdge('e1', 'n1', 'n2', 'ctrl:out', 'ctrl:in', { kind: 'control' })
     const emptied = { ...plain, data: { kind: 'control', waypoints: [] } }
     expect(graphSignature(meta, [], [plain])).toBe(graphSignature(meta, [], [emptied]))
+  })
+})
+
+describe('countChanges', () => {
+  const meta = { name: 'g1', enabled: true }
+  const n1 = flowNode('n1', 'data.constant', { value: 1 })
+  const n2 = flowNode('n2', 'data.constant', { value: 2 })
+  const sig = (m = meta, nodes = [n1], edges: FlowEdge[] = []) => graphSignature(m, nodes, edges)
+
+  it('is 0 for the same graph', () => {
+    expect(countChanges(sig(), sig())).toBe(0)
+  })
+
+  it('counts the name and the switch one each', () => {
+    expect(countChanges(sig(), sig({ name: 'g2', enabled: true }))).toBe(1)
+    expect(countChanges(sig(), sig({ name: 'g2', enabled: false }))).toBe(2)
+  })
+
+  it('counts an added, a removed and a changed block one each', () => {
+    expect(countChanges(sig(), sig(meta, [n1, n2]))).toBe(1)
+    expect(countChanges(sig(meta, [n1, n2]), sig())).toBe(1)
+    expect(countChanges(sig(), sig(meta, [{ ...n1, position: { x: 9, y: 9 } }]))).toBe(1)
+  })
+
+  it('counts a new wire', () => {
+    const wire = flowEdge('e1', 'n1', 'n2', 'ctrl:out', 'ctrl:in')
+    expect(countChanges(sig(meta, [n1, n2]), sig(meta, [n1, n2], [wire]))).toBe(1)
   })
 })

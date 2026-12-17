@@ -6,6 +6,7 @@ import { ModsTile } from './index'
 import { useServerConfigStore } from '../../stores/useServerConfigStore'
 import { isRemoteBrowser } from '../../lib/ipc'
 import type { ServerConfig } from '../../types'
+import { TileShapeContext } from '../TileWrapper/useTileShape'
 
 vi.mock('../../../wailsjs/go/main/App')
 vi.mock('../../../wailsjs/runtime/runtime')
@@ -67,13 +68,21 @@ describe('ModsTile', () => {
   })
 
   it('saves a differing detection on the desktop', async () => {
-    render(<ModsTile serverId="alpha" />)
+    render(
+      <TileShapeContext.Provider value="card">
+        <ModsTile serverId="alpha" />
+      </TileShapeContext.Provider>,
+    )
     await waitFor(() => expect(saveConfig).toHaveBeenCalledTimes(1))
   })
 
   it('does not save a differing detection in a remote browser', async () => {
     vi.mocked(isRemoteBrowser).mockReturnValue(true)
-    render(<ModsTile serverId="alpha" />)
+    render(
+      <TileShapeContext.Provider value="card">
+        <ModsTile serverId="alpha" />
+      </TileShapeContext.Provider>,
+    )
     await waitFor(() => expect(App.DetectServerLoader).toHaveBeenCalledTimes(1))
     await new Promise((r) => setTimeout(r, 20))
     expect(saveConfig).not.toHaveBeenCalled()
@@ -95,7 +104,11 @@ describe('ModsTile', () => {
     const unhandled = vi.fn()
     process.on('unhandledRejection', unhandled)
     try {
-      render(<ModsTile serverId="alpha" />)
+      render(
+        <TileShapeContext.Provider value="card">
+          <ModsTile serverId="alpha" />
+        </TileShapeContext.Provider>,
+      )
       await waitFor(() => expect(calls).toBe(1))
       await new Promise((r) => setTimeout(r, 20))
       expect(unhandled).not.toHaveBeenCalled()
@@ -108,29 +121,29 @@ describe('ModsTile', () => {
 
   // #473: handleAddFiles awaited installLocal with no catch, and the hook's
   // installError renders only in the panels, so a failed add was on screen nowhere.
-  it('shows why Add Files failed', async () => {
+  it('shows why Add files failed', async () => {
     installLocal.mockRejectedValueOnce('ModInstallLocal refused: nobody answered')
     render(<ModsTile serverId="alpha" maximized />)
 
     // The maximized face is lazy, so it arrives a tick after the render.
-    fireEvent.click(await screen.findByRole('button', { name: 'Add Files' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add files' }))
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe('ModInstallLocal refused: nobody answered')
 
     // A second try clears it.
-    fireEvent.click(screen.getByRole('button', { name: 'Add Files' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add files' }))
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
   })
 
-  it('offers Add Files on the desktop and not in a remote browser', async () => {
+  it('offers Add files on the desktop and not in a remote browser', async () => {
     const { unmount } = render(<ModsTile serverId="alpha" maximized />)
-    expect(await screen.findByRole('button', { name: 'Add Files' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Add files' })).toBeTruthy()
     unmount()
 
     vi.mocked(isRemoteBrowser).mockReturnValue(true)
     render(<ModsTile serverId="alpha" maximized />)
-    expect(await screen.findByRole('button', { name: /Add Content|Add Mod/ })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Add Files' })).toBeNull()
+    expect(await screen.findByRole('button', { name: /Find mods/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Add files' })).toBeNull()
   })
 })

@@ -25,6 +25,20 @@
   --z-index-splash: 500;
 }
 
+/* Tailwind pairs each of its own text sizes with a line height (1.5 on
+   `text-base`), and the token layer replaces only the sizes. The boards in
+   docs/design/app are drawn at each font's own line height and every row there
+   is measured against it, so the pairings are switched off rather than
+   replaced: this removes a framework default, it does not add a design value. */
+@theme {
+  --text-xs--line-height: normal;
+  --text-sm--line-height: normal;
+  --text-base--line-height: normal;
+  --text-lg--line-height: normal;
+  --text-xl--line-height: normal;
+  --text-2xl--line-height: normal;
+}
+
 /* Schibsted Grotesk and JetBrains Mono, the suite's --font-sans and --font-mono,
    are OFL and bundled from Fontsource. Satoshi and Excon are under the ITF Free
    Font License, which forbids redistributing the files through a public
@@ -73,6 +87,10 @@ html {
   background-color: var(--bg-base);
   color: var(--text-primary);
   height: 100%;
+  /* The boards in docs/design/app are drawn at each font's own line height,
+     and every row height there is measured against it. Preflight's 1.5 made
+     each line of text three pixels taller than its drawing. */
+  line-height: normal;
 }
 
 body {
@@ -81,6 +99,7 @@ body {
   background-image: var(--bg-gradient-overlay);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  font-size: var(--text-base);
   height: 100%;
   /* A desktop app, not a document: nothing on the dashboard is prose, so
      a drag that starts on a label should never start a selection, and the
@@ -211,129 +230,90 @@ input[type='number']::-webkit-outer-spin-button {
    Chromium on Windows, so ::-webkit-scrollbar is the path that is always there
    and the standard properties buy a browser this app never runs in. */
 
-/* react-grid-layout's own stylesheet (imported in Dashboard.tsx, after this
-   file) hardcodes 200ms/100ms transition durations with a plain `ease`
-   curve. Re-pointed at the shared motion tokens so grid movement joins the
-   rest of the app's timing vocabulary instead of a one-off magic number
-   (agent_docs/HEALTH_CHECKLIST.md, Clean pillar). `!important` on the
-   duration/timing-function longhands only (never the `transition` shorthand
-   or `transition-property`) — RGL's own `.resizing` / `.react-draggable-dragging`
-   states disable animation via `transition-property: none`, and that longhand
-   is untouched here, so active drags/resizes stay instant as intended; only
-   the *rate* of the settle animation changes. `!important` is required
-   because this file loads before react-grid-layout's CSS in the bundle, so
-   equal-specificity rules would otherwise lose to the later import. */
-.react-grid-layout,
-.react-grid-item {
-  transition-duration: var(--duration-fast) !important;
-  transition-timing-function: var(--ease-standard) !important;
+/* ── The tonal blocks vocabulary (docs/design/app) ───────────────────────────
+   What the boards share and Tailwind has no utility for. Everything else on a
+   board is a token class in the component. */
+
+/* The overlay shadow and the scrim stay literal: the token schema has no
+   shadow type, and the scrim is --bg-base at half strength. */
+:root {
+  --overlay-shadow: 0 16px 48px rgb(0 0 0 / 0.55);
+}
+@utility shadow-overlay {
+  box-shadow: var(--overlay-shadow);
+}
+@utility bg-scrim {
+  background-color: color-mix(in srgb, var(--bg-base) 50%, transparent);
 }
 
-.react-grid-item.react-grid-placeholder {
-  transition-duration: var(--duration-fast) !important;
+/* The surface colour is the canvas lightened, and see-through. A tile that
+   passes over other tiles while the dashboard is arranged is drawn with the
+   same colour made opaque. */
+@utility bg-surface-solid {
+  background: linear-gradient(var(--bg-surface), var(--bg-surface)), var(--bg-base);
 }
 
-/* Drag/resize placeholder — replaces RGL's default red square */
-.react-grid-placeholder {
-  background: var(--hover-surface) !important;
-  border: 0.5px solid var(--border-subtle);
-  border-radius: 10px;
-  opacity: 1 !important;
+/* A hairline frame drawn inside the box, so it never adds to the box's size
+   and a panel that gains one (layout editing, a selected skin) does not move. */
+@utility ring-hairline {
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--border-hover);
+}
+/* The same frame on a tile being carried across the dashboard, raised off it. */
+@utility ring-hairline-raised {
+  box-shadow:
+    inset 0 0 0 var(--border-hairline) var(--border-hover),
+    var(--overlay-shadow);
 }
 
-/* Tile flash: spinning gradient border + outer glow on shift-click / utility placement */
-@keyframes flash-ring-spin {
-  to {
-    transform: translate(-50%, -50%) rotate(360deg);
-  }
+/* Text too long for its box fades out at the end, never wraps or shows dots
+   (components/ui/FadeText.tsx). The two fade widths are registered lengths so
+   they transition while the text scrolls on hover; an unregistered custom
+   property would switch instead. */
+@property --fade-l {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
 }
-
-@keyframes flash-ring-fade {
-  0% {
-    opacity: 0;
-    box-shadow: none;
-  }
-  6% {
-    opacity: 1;
-    box-shadow: 0 0 20px 4px rgb(var(--accent-rgb) / 0.2);
-  }
-  72% {
-    opacity: 1;
-    box-shadow: 0 0 20px 4px rgb(var(--accent-rgb) / 0.2);
-  }
-  100% {
-    opacity: 0;
-    box-shadow: none;
-  }
+@property --fade-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
 }
-
-.tile-outer {
-  transition: transform var(--duration-fast);
-}
-
-.tile-outer:hover {
-  transform: translateY(-1px);
-}
-
-.tile-wrapper {
-  position: absolute;
-  inset: 0;
-}
-
-/* The slot a tile's face renders into is a size container, so a face can
-   rearrange itself by the room it actually has rather than by a prop nobody
-   passes it, the way .cmd-button below sizes its label by its row. `size`
-   rather than `inline-size` because the axis that runs out first on this grid
-   is height: a tile at the 4-row minimum keeps most of its width and loses
-   two thirds of its body. The named container is what the tile-tall variant
-   queries, so a nested container inside a face never answers for the tile. */
-.tile-body {
-  container: tile / size;
-}
-
-/* tile-tall:<utility> applies once the face has a default-size tile's worth of
-   height. 200px is the body of a tile between the 4-row minimum (~140px
-   inside the header) and the 8-row default (~300px), so the short arrangement
-   holds for a tile at or near the minimum and the tall one everywhere else.
-   Tailwind's own container variants query width only, which is why this is
-   declared here rather than spelled @min-[…] at the call site. */
-@custom-variant tile-tall {
-  @container tile (min-height: 200px) {
-    @slot;
-  }
-}
-
-.tile-flash-ring {
-  position: absolute;
-  /* inset must be an integer and concentric with the panel below it:
-     ring radius (11) = panel radius (10) + inset (1). A half-pixel inset
-     rasterizes unevenly top vs bottom (the "thinner top" artifact). */
-  inset: -1px;
-  border-radius: 11px;
-  overflow: hidden;
-  pointer-events: none;
-  /* The flash ring and splash below are one-off decorative sequences, deliberately
-     off-token: --duration-fast/--duration-panel name UI transition roles, and a
-     1.2s attention flash or a 3s conic sweep is neither. */
-  animation: flash-ring-fade 1.2s ease forwards;
-}
-
-.tile-flash-ring::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 200%;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%) rotate(0deg);
-  background: conic-gradient(
-    rgb(var(--accent-rgb) / 0.3) 0%,
-    rgb(var(--accent-rgb) / 0.8) 30%,
-    var(--accent) 50%,
-    rgb(var(--accent-rgb) / 0.8) 70%,
-    rgb(var(--accent-rgb) / 0.3) 100%
+.fade-text {
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--fade-l),
+    #000 calc(100% - var(--fade-r)),
+    transparent
   );
-  animation: flash-ring-spin 3s linear infinite;
+  transition-property: --fade-l, --fade-r;
+  transition-timing-function: linear;
+}
+.fade-text.fade-end {
+  --fade-r: 32px;
+}
+.fade-text.fade-start {
+  --fade-l: 32px;
+}
+/* The same end fade for a box that is not a FadeText: a console line, a row. */
+@utility fade-end {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+}
+
+/* A row's main button, made to answer a click anywhere in its row: the
+   ::before covers the nearest positioned ancestor (give the row `relative`),
+   and the button's own children sit above it so a FadeText still scrolls on
+   hover. Another control in the row needs `relative` to stay on top. */
+@utility row-button {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  & > * {
+    position: relative;
+  }
 }
 
 /* A panel that arrives through a Suspense boundary — the scheduler's graph
@@ -361,23 +341,6 @@ input[type='number']::-webkit-outer-spin-button {
 
 .lazy-panel-in {
   animation: lazy-panel-fade-in var(--duration-fast) ease-out both;
-}
-
-/* Custom tile resize handle — replaces RGL's default invisible SVG */
-.react-resizable-handle-se {
-  background-image: none;
-  width: 14px;
-  height: 14px;
-  bottom: 6px;
-  right: 6px;
-  border-right: 1.5px solid var(--border-hover);
-  border-bottom: 1.5px solid var(--border-hover);
-  border-radius: 0 0 3px 0;
-  transition: border-color var(--duration-fast);
-}
-
-.react-resizable-handle-se:hover {
-  border-color: var(--text-secondary);
 }
 
 /* Startup splash. The mark is drawn frame by frame in SplashScreen.tsx; this
@@ -471,107 +434,33 @@ input[type='number']::-webkit-outer-spin-button {
   }
 }
 
-/* Modal/dialog enter and exit animation — shared by Settings, the server
-   manager, the Quick-Commands confirms and the mods preview/dependency dialogs
-   so every popup moves consistently instead of popping in and out. The exit
-   (hooks/usePresence.ts) is the entrance reversed: the panel fades and drops a
-   little, the overlay fades, both forwards so nothing flashes back to full
-   between the last frame and the unmount. */
-@keyframes modal-overlay-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes modal-panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-@keyframes modal-overlay-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-@keyframes modal-panel-out {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-}
-.modal-overlay-in {
-  animation: modal-overlay-in var(--duration-fast) var(--ease-standard);
-}
-.modal-panel-in {
-  animation: modal-panel-in var(--duration-panel) var(--ease-standard);
-}
-.modal-overlay-out {
-  animation: modal-overlay-out var(--duration-fast) var(--ease-standard) forwards;
-}
-.modal-panel-out {
-  animation: modal-panel-out var(--duration-panel) var(--ease-standard) forwards;
-}
-
-/* In-app bubbles (components/Toasts.tsx): in from the right edge they sit
-   against, out by fading where they are, a little smaller, so a dismissal
-   reads as gone rather than as sent somewhere. Forwards on the way out, or the
-   card would flash back at full size between the last frame and its removal. */
+/* In-app bubbles (components/Toasts.tsx): an opacity fade each way, nothing
+   moves. Forwards on the way out, or the card would flash back to full
+   between the last frame and its removal. */
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateX(calc(100% + 0.75rem));
   }
   to {
     opacity: 1;
-    transform: translateX(0);
   }
 }
 @keyframes toast-out {
   from {
     opacity: 1;
-    transform: scale(1);
   }
   to {
     opacity: 0;
-    transform: scale(0.95);
   }
 }
 .toast-in {
-  animation: toast-in var(--duration-panel) var(--ease-standard);
+  animation: toast-in var(--duration-fast) ease-out;
 }
 .toast-out {
-  animation: toast-out var(--duration-panel) var(--ease-standard) forwards;
-}
-
-/* Settings (components/SettingsModal.tsx): the pane that replaces another
-   fades in, and the nav highlight slides to the selected item. The highlight's
-   transition comes from utilities, so the reduced-motion rule below is what
-   turns it into a jump. */
-.settings-pane-in {
-  animation: lazy-panel-fade-in var(--duration-fast) ease-out both;
+  animation: toast-out var(--duration-fast) ease-out forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .settings-pane-in {
-    animation: none !important;
-  }
-  .settings-nav-pill {
-    transition: none !important;
-  }
   .backup-sphere-meridian {
     animation: none !important;
   }
@@ -595,7 +484,7 @@ input[type='number']::-webkit-outer-spin-button {
    Scoped to .mod-body so styles don't leak. Handles the mix of Markdown and
    raw HTML that Modrinth project bodies contain. */
 .mod-body {
-  font-size: 12px;
+  font-size: var(--text-base);
   line-height: 1.65;
   color: var(--text-secondary);
   overflow-wrap: break-word;
@@ -781,28 +670,4 @@ input[type='number']::-webkit-outer-spin-button {
 
 .titlebar-no-drag {
   --wails-draggable: no-drag;
-}
-
-/* The compact Commands tile's buttons (components/QuickCommandsPanel.tsx).
-   Their rows share the tile's height, so a tile with six commands draws rows
-   three times taller than a tile with eighteen. Each button is a size
-   container and takes its type size from its own height, clamped to the
-   scale's xs..sm, so a tall row does not read as small text lost in a box.
-   Past 3.75rem there is room for a second line, and the command text is
-   more use there than more padding. Container units are the one place this
-   file sizes text, and the reason is that no class can know the row height. */
-.cmd-button {
-  container-type: size;
-  padding-inline: clamp(0.625rem, 6cqi, 1rem);
-}
-.cmd-button__label {
-  font-size: clamp(var(--text-xs), 28cqh, var(--text-sm));
-}
-.cmd-button__value {
-  display: none;
-}
-@container (min-height: 3.75rem) {
-  .cmd-button__value {
-    display: block;
-  }
 }

@@ -11,7 +11,7 @@
       SVG data: URIs CodeMirror's stylesheet draws its gutter and search icons
       from; a data: image cannot script, and the sanitizer still refuses one
       as an <img> source. No blob:, no worker: three.js only classifies URLs.
-      'unsafe-inline' on styles only: react-grid-layout positions tiles through
+      'unsafe-inline' on styles only: the dashboard grid places tiles through
       style attributes, and CodeMirror and @xyflow inject their own style
       elements. Wails inserts /wails/ipc.js and /wails/runtime.js as same-origin
       script tags and runs Go-to-JS callbacks host-side, neither of which a

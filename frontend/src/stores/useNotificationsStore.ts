@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { fmtClock } from '../lib/format'
 
 export type NotifKind = 'crash' | 'join' | 'info' | 'warn' | 'error'
 
@@ -65,15 +66,6 @@ let toastId = 0
 // the third takes the place of the oldest, which leaves from the top.
 export const MAX_TOASTS = 3
 
-function clock(): string {
-  return new Date().toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  })
-}
-
 /** Adds the standing ones among `toasts` to the dismissed keys; news is not remembered. */
 function remember(dismissed: Record<string, true>, toasts: readonly Toast[]): Record<string, true> {
   const standing = toasts.filter((t) => t.standing)
@@ -105,7 +97,7 @@ interface NotificationsStore {
 export const useNotificationsStore = create<NotificationsStore>((set) => ({
   items: [],
   push: (kind, text) => {
-    const timestamp = clock()
+    const timestamp = fmtClock(Date.now())
     set((s) => ({
       items: [...s.items.slice(-(MAX_ITEMS - 1)), { id: ++notifId, timestamp, kind, text }],
     }))
@@ -123,7 +115,7 @@ export const useNotificationsStore = create<NotificationsStore>((set) => ({
         dismissedToasts = { ...dismissedToasts }
         delete dismissedToasts[key]
       }
-      const timestamp = clock()
+      const timestamp = fmtClock(Date.now())
       const open = s.toasts.find((t) => t.key === key)
       if (open) {
         // A standing condition raised again as it was (an editor reopening on

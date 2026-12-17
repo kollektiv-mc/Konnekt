@@ -18,8 +18,8 @@ interface Props {
 }
 
 const TONES = {
-  muted: 'text-text-faint hover:text-text-primary hover:bg-hover',
-  danger: 'text-text-faint hover:text-danger hover:bg-danger/10',
+  muted: 'text-text-muted hover:text-text-primary hover:bg-hover',
+  danger: 'text-text-muted hover:text-danger hover:bg-danger/10',
 } as const
 
 /**
@@ -54,7 +54,7 @@ export function IconButton({
       onClick={onClick}
       onMouseDown={onMouseDown}
       aria-label={label}
-      className={`flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded transition-colors ${TONES[tone]} ${className}`}
+      className={`flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center transition-colors ${TONES[tone]} ${className}`}
     >
       {children}
     </button>

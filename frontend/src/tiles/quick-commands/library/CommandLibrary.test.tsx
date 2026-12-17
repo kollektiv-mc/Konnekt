@@ -57,41 +57,40 @@ beforeEach(() => {
 describe('CommandLibrary link states', () => {
   it('shows an applied Kommands update until it is acknowledged', async () => {
     await mount([button({ link: linkOf({ status: 'changed' }) })])
-    expect(screen.getByText('Updated in Kommands')).toBeTruthy()
+    // On the cell and in the inspector.
+    expect(screen.getAllByText('Updated').length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByRole('button', { name: 'Got it' }))
     await waitFor(() => expect(useCommandsStore.getState().items[0].link?.status).toBe('ok'))
-    // The applied value survives acknowledgement; only the badge clears.
+    // The applied value survives acknowledgement; only the note clears.
     expect(useCommandsStore.getState().items[0].value).toBe('give @p stone')
   })
 
-  it("keeps a row Kommands unlinked, and lets it become the server's own", async () => {
+  it("keeps a command Kommands unlinked, and lets it become the server's own", async () => {
     await mount([button({ link: linkOf({ status: 'broken' }) })])
-    expect(screen.getByText('Unlinked in Kommands')).toBeTruthy()
+    expect(screen.getAllByText('Unlinked').length).toBeGreaterThan(0)
     // Nothing is removed because another application tidied up.
     expect(useCommandsStore.getState().items).toHaveLength(1)
     // Still not editable: it is Kommands' text until the user claims it.
-    expect(screen.queryByLabelText('Command for Kit')).toBeNull()
+    expect(screen.queryByLabelText('Command')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Keep as own' }))
     await waitFor(() => expect(useCommandsStore.getState().items[0].link).toBeUndefined())
     expect(useCommandsStore.getState().items).toHaveLength(1)
-    // And now it is an ordinary row, editable in place.
-    expect(screen.getByLabelText('Command for Kit')).toBeTruthy()
+    expect(screen.getByLabelText('Command')).toBeTruthy()
   })
 
   it('shows a linked command as text and offers a copy instead of an edit', async () => {
     await mount([button({ link: linkOf() })])
 
-    // The label and command are Kommands'. There is no field to type into,
-    // because an edit here would be undone by the next sync; the row can still
-    // be deleted, since the user added it and nothing brings it back.
-    expect(screen.queryByLabelText('Command for Kit')).toBeNull()
-    expect(screen.queryByLabelText('Label for Kit')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Delete Kit' })).toBeTruthy()
+    // An edit here would be undone by the next sync; the command can still be
+    // removed, since the user added it and nothing brings it back.
+    expect(screen.queryByLabelText('Command')).toBeNull()
+    expect(screen.queryByLabelText('Name')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy()
     expect(screen.getByText('give @p stone')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Make a copy of Kit' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Make a copy' }))
     await waitFor(() => expect(useCommandsStore.getState().items).toHaveLength(2))
     const [original, copy] = useCommandsStore.getState().items
     // The original still follows its source; the copy is this server's own.
@@ -99,16 +98,52 @@ describe('CommandLibrary link states', () => {
     expect(copy.link).toBeUndefined()
     expect(copy.value).toBe('give @p stone')
     expect(copy.id).not.toBe(original.id)
-    expect(screen.getByLabelText('Command for Kit')).toBeTruthy()
+  })
+})
+
+describe('CommandLibrary editing', () => {
+  it('counts unsaved changes and saves them with one button', async () => {
+    await mount([button()])
+    expect(screen.queryByText(/unsaved/)).toBeNull()
+
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'give @p diamond' } })
+    expect(screen.getByText('1 unsaved change')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Gem' } })
+    expect(screen.getByText('2 unsaved changes')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(useCommandsStore.getState().items[0].value).toBe('give @p diamond'))
+    expect(useCommandsStore.getState().items[0].label).toBe('Gem')
+    expect(screen.queryByText(/unsaved/)).toBeNull()
   })
 
-  it('edits an unlinked command with no confirmation at all', async () => {
-    await mount([button()])
-    const value = screen.getByLabelText('Command for Kit')
-    fireEvent.change(value, { target: { value: 'give @p diamond' } })
-    fireEvent.blur(value)
+  it('keeps a draft when another command is selected and back', async () => {
+    await mount([button(), button({ id: '2', label: 'Other', value: 'say hi' })])
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Kit 2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Other' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Kit' }))
+    expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Kit 2')
+  })
 
-    await waitFor(() => expect(useCommandsStore.getState().items[0].value).toBe('give @p diamond'))
+  it('does not save an empty command', async () => {
+    await mount([button()])
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: '  ' } })
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
+describe('CommandLibrary sections', () => {
+  it('groups server, own and Kommands commands', async () => {
+    await mount([
+      button({ id: 's', label: 'Start', kind: 'lifecycle', value: 'start' }),
+      button({ id: 'c', label: 'Kit' }),
+      button({ id: 'k', label: 'Theirs', link: linkOf() }),
+    ])
+    // The heading and the inspector's subtitle for the selected Start.
+    expect(screen.getAllByText('Server')).toHaveLength(2)
+    expect(screen.getAllByText('Commands').length).toBeGreaterThan(0)
+    // The heading and the top row's button.
+    expect(screen.getAllByText('From Kommands')).toHaveLength(2)
   })
 })
 
@@ -118,13 +153,11 @@ describe('CommandLibrary reordering', () => {
     button({ id: 'b', label: 'Beta', value: 'say b' }),
   ]
 
-  it('moves a row with the arrow keys on its handle', async () => {
+  it('moves a command with Alt and an arrow key', async () => {
     await mount(two)
-    // The handle is a button, so it is reachable without a pointer, and the
-    // arrow keys move the row one step. Reordering used to need a drag and
-    // nothing else, and the drag did not reliably land.
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder Alpha' }), {
-      key: 'ArrowDown',
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Alpha' }), {
+      key: 'ArrowRight',
+      altKey: true,
     })
     await waitFor(() =>
       expect(useCommandsStore.getState().items.map((it) => it.id)).toEqual(['b', 'a']),
@@ -135,44 +168,46 @@ describe('CommandLibrary reordering', () => {
 
   it('does not move past either end', async () => {
     await mount(two)
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder Alpha' }), { key: 'ArrowUp' })
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder Beta' }), { key: 'ArrowDown' })
+    const key = { altKey: true }
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Alpha' }), { key: 'ArrowLeft', ...key })
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Beta' }), { key: 'ArrowRight', ...key })
     expect(App.SaveCommandButtons).not.toHaveBeenCalled()
   })
 
-  it('is off while the list is filtered', async () => {
+  it('is off while the list is searched', async () => {
     await mount(two)
     fireEvent.change(screen.getByLabelText('Search commands'), { target: { value: 'alp' } })
-    const handle = screen.getByRole('button', { name: 'Reorder Alpha' }) as HTMLButtonElement
-    expect(handle.disabled).toBe(true)
-    fireEvent.keyDown(handle, { key: 'ArrowDown' })
+    expect(screen.queryByRole('button', { name: 'Beta' })).toBeNull()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Alpha' }), {
+      key: 'ArrowRight',
+      altKey: true,
+    })
     expect(App.SaveCommandButtons).not.toHaveBeenCalled()
   })
 })
 
-describe('CommandLibrary Kommands panel', () => {
+describe('CommandLibrary From Kommands dialog', () => {
   const theirs = { id: 'k9', revision: 5, label: 'Theirs', command: 'say theirs', updatedAt: 0 }
+  const open = () => fireEvent.click(screen.getByRole('button', { name: 'From Kommands' }))
 
   it('says nothing is linked yet, with no error styling', async () => {
-    // Not having Kommands is the state essentially every user is in. It must
-    // not read as something being broken, and it has to say where linking
-    // happens, since nothing here can start one.
+    // Not having Kommands is the state essentially every user is in.
     await mount([button()])
+    open()
     expect(screen.getByText(/Nothing linked yet/i)).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('names the version when the file is newer than this build understands', async () => {
     await mount([button()], { installed: true, unsupported: true, version: 2 })
+    open()
     expect(screen.getByText(/newer format \(version 2\)/i)).toBeTruthy()
   })
 
-  it('adds a linked command as a new row, once', async () => {
+  it('adds a linked command as a new button, once', async () => {
     await mount([button()], { installed: true, savedCount: 1 }, [theirs])
-    expect(screen.getByText('1 linked')).toBeTruthy()
+    open()
 
-    // Linking in Kommands only made it visible. Adding is the act here, and it
-    // creates a new row rather than replacing one.
     fireEvent.click(screen.getByRole('button', { name: 'Add Theirs' }))
     await waitFor(() => expect(useCommandsStore.getState().items).toHaveLength(2))
     const [kit, added] = useCommandsStore.getState().items
@@ -180,9 +215,21 @@ describe('CommandLibrary Kommands panel', () => {
     expect(added.value).toBe('say theirs')
     expect(added.link).toEqual({ source: 'kommands', id: 'k9', revision: 5, status: 'ok' })
 
-    // Now a button, so the list says so and does not offer it again.
     const done = screen.getByRole('button', { name: 'Theirs is added' }) as HTMLButtonElement
     expect(done.disabled).toBe(true)
-    expect(screen.getByText('2 · 1 linked')).toBeTruthy()
+  })
+})
+
+describe('CommandLibrary add dialog', () => {
+  it('adds a typed command and selects it', async () => {
+    await mount([button()])
+    fireEvent.click(screen.getByRole('button', { name: 'Add command' }))
+    fireEvent.change(screen.getAllByLabelText('Command').at(-1) as HTMLElement, {
+      target: { value: 'say hi' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    await waitFor(() => expect(useCommandsStore.getState().items).toHaveLength(2))
+    expect(useCommandsStore.getState().items[1].value).toBe('say hi')
   })
 })

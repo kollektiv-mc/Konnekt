@@ -7,7 +7,7 @@ interface Props {
   onPick: (nodeId: string) => void
 }
 
-const ROW = 'flex w-full flex-col gap-0.5 px-3 py-1.5 text-left font-mono'
+const ROW = 'flex w-full flex-col gap-0.5 px-3 py-2 text-left'
 
 /**
  * The warnings list the toolbar's count opens, one row per warning. A warning
@@ -18,24 +18,22 @@ const ROW = 'flex w-full flex-col gap-0.5 px-3 py-1.5 text-left font-mono'
  */
 export function WarningsMenu({ rows, onPick }: Props) {
   return (
-    <div className="w-80">
+    <div className="w-80 p-1">
       {rows.map((row, i) =>
         row.nodeId ? (
           <button
             key={i}
             type="button"
             onClick={() => onPick(row.nodeId)}
-            className={`${ROW} hover:bg-hover bg-transparent transition-colors ${NO_GRAPH_KEYS}`}
+            className={`${ROW} enabled:hover:bg-hover duration-fast bg-transparent transition-colors ${NO_GRAPH_KEYS}`}
           >
-            <span className="text-text-primary text-xs font-semibold">{row.label}</span>
-            <span className="text-text-muted text-2xs">{row.text}</span>
+            <span className="text-text-primary">{row.label}</span>
+            <span className="text-text-muted text-xs">{row.text}</span>
           </button>
         ) : (
           <div key={i} className={ROW}>
-            {row.label && (
-              <span className="text-text-primary text-xs font-semibold">{row.label}</span>
-            )}
-            <span className="text-text-muted text-2xs">{row.text}</span>
+            {row.label && <span className="text-text-primary">{row.label}</span>}
+            <span className="text-text-muted text-xs">{row.text}</span>
           </div>
         ),
       )}

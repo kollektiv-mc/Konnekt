@@ -214,7 +214,7 @@
   align-items: baseline;
   gap: 20px;
   padding-block: 22px;
-  border-bottom: 0;
+  border-bottom-width: 0;
   list-style: none;
   cursor: pointer;
 }

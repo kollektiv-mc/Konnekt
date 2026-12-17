@@ -247,6 +247,7 @@ func (s *SchedulerService) GraphWarnings(serverID string, g models.Graph) ([]mod
 	warnings = append(warnings, validateGraphDestinations(g, s.registry, s.deps.destinations)...)
 	warnings = append(warnings, validateGraphRetention(g)...)
 	warnings = append(warnings, downloadPageWarnings(g)...)
+	warnings = append(warnings, cronWarnings(g)...)
 	if warnings == nil {
 		warnings = []models.GraphWarning{}
 	}

@@ -62,41 +62,82 @@ describe('the block browser toggle', () => {
     expect(update).toHaveBeenCalledWith({ schedulerPaletteCollapsed: false })
   })
 
-  it('closes an open browser', () => {
+  it('is not drawn while the crate is open', () => {
     setCollapsed(false)
     render(<PaletteToggle />)
-
-    const toggle = screen.getByRole('button', { name: 'Close blocks' })
-    expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    fireEvent.click(toggle)
-    expect(update).toHaveBeenCalledWith({ schedulerPaletteCollapsed: true })
-  })
-
-  it('shows a shut box when closed and an open one when open', () => {
-    setCollapsed(true)
-    const { rerender } = render(<PaletteToggle />)
-    expect(document.querySelector('.lucide-package')).toBeTruthy()
-
-    setCollapsed(false)
-    rerender(<PaletteToggle />)
-    expect(document.querySelector('.lucide-package-open')).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 })
 
 describe('the block browser', () => {
-  it('has no edge strip of its own', () => {
+  beforeEach(() => update.mockClear())
+
+  it('closes from its own header', () => {
     setCollapsed(false)
     render(<BlockPalette blockDefs={defs} onAdd={() => {}} />)
-    expect(screen.queryByRole('button')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Close blocks' }))
+    expect(update).toHaveBeenCalledWith({ schedulerPaletteCollapsed: true })
   })
 
-  it('keeps a closed list out of reach while it is hidden', () => {
+  it('is gone while closed', () => {
     setCollapsed(true)
-    render(<BlockPalette blockDefs={defs} onAdd={() => {}} />)
+    const { container } = render(<BlockPalette blockDefs={defs} onAdd={() => {}} />)
+    expect(container.firstChild).toBeNull()
+  })
 
-    const list = screen.getByText('blocks').closest('[aria-hidden]')
-    expect(list?.getAttribute('aria-hidden')).toBe('true')
-    expect(list?.hasAttribute('inert')).toBe(true)
+  it('names itself Blocks, with a search field', () => {
+    setCollapsed(false)
+    render(<BlockPalette blockDefs={defs} onAdd={() => {}} />)
+    expect(screen.getByRole('complementary', { name: 'Blocks' })).toBeTruthy()
+    expect(screen.getByLabelText('Search blocks')).toBeTruthy()
+  })
+
+  it('labels each category in the plural', () => {
+    setCollapsed(false)
+    render(<BlockPalette blockDefs={defs} onAdd={() => {}} />)
+    expect(screen.getByRole('button', { name: /^Actions/ })).toBeTruthy()
+  })
+})
+
+describe('searching the block browser', () => {
+  const find = (value: string) =>
+    fireEvent.change(screen.getByLabelText('Search blocks'), { target: { value } })
+
+  it('keeps the blocks whose label matches and drops the rest', () => {
+    setCollapsed(false)
+    render(<BlockPalette blockDefs={grouped} onAdd={() => {}} />)
+    find('upl')
+    expect(screen.getByText('Upload')).toBeTruthy()
+    expect(screen.queryByText('Command')).toBeNull()
+  })
+
+  it('matches on the group name and opens the group', () => {
+    setCollapsed(false)
+    render(<BlockPalette blockDefs={grouped} onAdd={() => {}} />)
+    find('distant')
+    expect(screen.queryByText('Command')).toBeNull()
+    expect(screen.getAllByText(/^DH [AB]$/)).toHaveLength(2)
+  })
+
+  it('opens a category that was closed', () => {
+    setCollapsed(false)
+    useSettingsStore.setState({
+      settings: {
+        ...useSettingsStore.getState().settings,
+        schedulerPaletteClosedCategories: { action: true },
+      },
+    })
+    render(<BlockPalette blockDefs={defs} onAdd={() => {}} />)
+    expect(screen.queryByText('Command')).toBeNull()
+    find('comm')
+    expect(screen.getByText('Command')).toBeTruthy()
+  })
+
+  it('says so when nothing matches', () => {
+    setCollapsed(false)
+    render(<BlockPalette blockDefs={defs} onAdd={() => {}} />)
+    find('zzz')
+    expect(screen.getByText('No blocks')).toBeTruthy()
   })
 })
 

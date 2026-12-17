@@ -16,7 +16,7 @@ export default {
     await wait(700);
     await page.mouse.wheel(0, 140);
     await wait(900);
-    await tile.locator('button[aria-label="Maximize tile"]').click();
+    await tile.locator("h2 button").click();
     setCrop(panelCrop(60));
     await wait(2600);
     const file = (name) => page.locator("button", { hasText: name }).first();

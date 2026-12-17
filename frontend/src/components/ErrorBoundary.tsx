@@ -45,12 +45,10 @@ export class ErrorBoundary extends Component<Props, State> {
       if (typeof fallback === 'function') return fallback(this.state.error)
       if (fallback !== undefined) return fallback
       return (
-        <div className="bg-canvas flex h-screen items-center justify-center">
-          <div className="p-8 text-center font-mono">
-            <div className="mb-3 text-sm text-red-400">render error</div>
-            <div className="max-w-md text-xs break-all text-white/40">
-              {this.state.error.message}
-            </div>
+        <div className="bg-canvas flex h-screen items-center justify-center p-4">
+          <div className="bg-overlay shadow-overlay flex w-full max-w-md flex-col gap-4 p-6">
+            <h1 className="m-0 text-xl font-semibold">Render error</h1>
+            <p className="text-text-secondary m-0 break-all">{this.state.error.message}</p>
           </div>
         </div>
       )

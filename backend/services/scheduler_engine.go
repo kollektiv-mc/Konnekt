@@ -528,6 +528,8 @@ func resolveValue(v interface{}, outputs map[string]map[string]interface{}, scop
 // resolveAttrTokens substitutes @{ expr } and @a.b.c references in a string.
 // A whole-string token preserves its native (number/string) type; embedded
 // tokens stringify. Resolution failures substitute empty (mirrors {{…}}).
+// A name that is neither built in nor custom stays as typed, so a target
+// selector (@a, @p[name=x]) or an email address reaches the server intact.
 func resolveAttrTokens(s string, scope *AttrScope) interface{} {
 	if scope == nil || !strings.Contains(s, "@") {
 		return s
@@ -543,6 +545,9 @@ func resolveAttrTokens(s string, scope *AttrScope) interface{} {
 	}
 	// Whole-string @ref — preserve type.
 	if m := reAttrRef.FindStringSubmatch(trimmed); m != nil && m[0] == trimmed {
+		if !scope.Knows(m[1]) {
+			return s
+		}
 		if val, err := scope.Resolve(m[1]); err == nil {
 			return val
 		}
@@ -560,6 +565,9 @@ func resolveAttrTokens(s string, scope *AttrScope) interface{} {
 	})
 	out = reAttrRef.ReplaceAllStringFunc(out, func(tok string) string {
 		m := reAttrRef.FindStringSubmatch(tok)
+		if !scope.Knows(m[1]) {
+			return tok
+		}
 		val, err := scope.Resolve(m[1])
 		if err != nil {
 			return ""
