@@ -18,6 +18,9 @@ Code is the smallest thing that does today's job.
 - A known limit gets a comment: `shortcut: <the limit>, <when to revisit>`.
 - Never cut for size: input validation, data-loss handling, security,
   accessibility.
+- A dialog, menu, select, combobox or tooltip comes from the platform's own
+  control or the one headless library named in `agent_docs/DEPENDENCIES.md`.
+  Never hand-write its focus, keyboard or ARIA handling.
 
 A name is a noun phrase, a message is a sentence or two, and the reason goes in
 the comment, the tooltip or the docs.

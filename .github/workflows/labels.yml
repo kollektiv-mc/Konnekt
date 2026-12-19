@@ -3,17 +3,20 @@
 #
 # Creates or updates the repo's labels from .github/labels.json, which is
 # project-owned: the type:/p0-p3 taxonomy arrives from the template and the
-# project adds its own area: labels. A personal account has no default labels
-# for new repos (that is an organization setting), so this is how a fresh repo
-# gets the labels pr-labelled and the issue forms depend on.
+# project adds its own area: labels. This is how a fresh repo gets the labels
+# pr-labelled and the issue forms depend on.
 #
-# Non-destructive: labels not in the file are left alone.
+# Then deletes GitHub's default labels, which every new repo gets
+# (docs.github.com/en/issues/using-labels-and-milestones-to-track-work/managing-labels),
+# unless labels.json keeps one or an issue or pull request still carries it:
+# deleting a label removes it from everything that has it. Other labels are left
+# alone.
 name: labels
 
 on:
   push:
     branches: [main]
-    paths: ['.github/labels.json']
+    paths: ['.github/labels.json', '.github/workflows/labels.yml']
   workflow_dispatch:
 
 permissions: {}
@@ -40,4 +43,21 @@ jobs:
           jq -c '.labels[]' .github/labels.json | while read -r l; do
             name=$(jq -r .name <<<"$l"); color=$(jq -r .color <<<"$l"); desc=$(jq -r '.description // ""' <<<"$l")
             gh label create "$name" --repo "$REPO" --color "$color" --description "$desc" --force
+          done
+      - name: Delete unused default labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          existing=$(gh label list --repo "$REPO" --limit 500 --json name --jq '.[].name')
+          for name in accessibility bug documentation duplicate enhancement \
+                      'good first issue' 'help wanted' invalid question wontfix; do
+            grep -qxF "$name" <<<"$existing" || continue
+            jq -e --arg n "$name" 'any(.labels[]; .name == $n)' .github/labels.json >/dev/null && continue
+            uri=$(jq -rn --arg n "$name" '$n | @uri')
+            if [ "$(gh api "repos/$REPO/issues?state=all&per_page=1&labels=$uri" --jq length)" = 0 ]; then
+              gh api -X DELETE "repos/$REPO/labels/$uri" --silent && echo "Deleted $name"
+            else
+              echo "Kept $name: still in use"
+            fi
           done
