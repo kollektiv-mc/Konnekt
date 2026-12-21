@@ -119,7 +119,7 @@ tree.
       no-change regeneration taking six seconds).
       The CLI is not preinstalled in a cloud container and two sessions assumed
       that made this uncheckable. It does not:
-      `go install github.com/wailsapp/wails/v2/cmd/wails@v2.12.0` takes one
+      `go install -C .github/wails-cli tool` takes one
       command, and regenerating with no source change is the zero-diff baseline
       that makes the check meaningful. Do that before concluding a binding fix
       is out of reach.
