@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Wails v2.12.0's binding generator walks a bound method's parameter and return
+// Wails v2.17.4's binding generator walks a bound method's parameter and return
 // types to decide which structs to emit into frontend/wailsjs/go/models.ts. It
 // descends into pointers, slices, arrays and struct fields — but *not* into map
 // values.

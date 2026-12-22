@@ -3,7 +3,7 @@ import { EventsOn } from '../../../wailsjs/runtime/runtime'
 import { ListBackups, RestoreBackup, DeleteBackup } from '../../../wailsjs/go/main/App'
 import type { models } from '../../../wailsjs/go/models'
 import { EVENTS } from '../../lib/constants'
-import { readOr } from '../../lib/ipc'
+import { errMsg, readOr } from '../../lib/ipc'
 
 export type WorldBackup = models.Backup
 
@@ -78,7 +78,7 @@ export function useWorldBackups(serverId: string) {
         await RestoreBackup(serverId, filename)
         await refresh()
       } catch (e) {
-        setError(String(e))
+        setError(errMsg(e))
         throw e
       }
     },
@@ -92,7 +92,7 @@ export function useWorldBackups(serverId: string) {
         await DeleteBackup(serverId, filename)
         await refresh()
       } catch (e) {
-        setError(String(e))
+        setError(errMsg(e))
         throw e
       }
     },

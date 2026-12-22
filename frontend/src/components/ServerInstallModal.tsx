@@ -1,6 +1,6 @@
 import { AbortInstall, BrowseDirectory, InstallServer } from '../../wailsjs/go/main/App'
 import { LOADER_LABELS } from '../lib/loaders'
-import { isRemoteBrowser } from '../lib/ipc'
+import { errMsg, isRemoteBrowser } from '../lib/ipc'
 import { useInstallStore } from '../stores/useInstallStore'
 import { Button } from './ui/Button'
 import { Dialog, DialogActions } from './ui/Dialog'
@@ -65,7 +65,7 @@ export function ServerInstallModal() {
     try {
       await InstallServer(installer.jarPath, targetDir)
     } catch (err) {
-      fail(String(err))
+      fail(errMsg(err))
     }
   }
 
