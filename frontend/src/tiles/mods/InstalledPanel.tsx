@@ -221,6 +221,9 @@ export function InstalledPanel(props: Props) {
   }
   const restartCount = pending.length + removed
 
+  // Emptied, the page is gone; the next item must not bring it back unasked.
+  if (attentionOpen && attention.length === 0) setAttentionOpen(false)
+
   const attentionPanel = (
     <AttentionPanel
       items={attention}
@@ -425,7 +428,7 @@ export function InstalledPanel(props: Props) {
             setRemoveOpen(true)
           }}
           detail={{
-            open: detailOpen && selected !== null,
+            open: detailOpen && selected?.fileName === selectedFile,
             label: selected?.displayName ?? '',
             onBack: () => setDetailOpen(false),
           }}

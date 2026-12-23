@@ -95,7 +95,7 @@ export function WorldsPage({ worlds: state, backups }: Props) {
 
       <Inspector
         detail={{
-          open: detailOpen && selected !== null,
+          open: detailOpen && selected?.name === selectedName,
           label: selected?.name ?? 'World',
           onBack: () => setDetailOpen(false),
         }}

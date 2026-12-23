@@ -27,7 +27,7 @@ function Step({ step, index }: { step: ChainStep; index: number }) {
 
 /**
  * The blocks of a schedule left to right: when it starts, then each step. On
- * a phone's width they run top to bottom instead, each the full width.
+ * a phone they run top to bottom instead, each the full width.
  */
 export function ScheduleChain({ columns }: { columns: ChainStep[][] }) {
   return (

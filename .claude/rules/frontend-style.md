@@ -101,6 +101,23 @@ outcome glyph). Not every `×` is an `IconButton`: the small one that clears a
 search field or drops a chip lives in a dense row at its own scale, where a
 24px box would set the row's height.
 
+## Phone layout
+
+A phone is narrower than 640px or shorter than 500px, which only a browser over
+Remote Access can be. `style.css` declares it as the `phone:` variant, with
+`desk:` for its opposite, and `hooks/useIsPhone.ts` mirrors the query for what
+CSS cannot do. Use these, never `sm:` or `max-sm:`.
+
+- The menu is the home screen, a tool is a page over it, and the top bar holds
+  Back and the page's title. The dashboard grid is not drawn.
+- A list opens its detail as a page: `Inspector`'s `detail` prop, or
+  `ui/DetailPane` for a column that is not an inspector.
+- The gutter is 12px on every page, sheet and list. A row a finger taps is at
+  least 44px tall (`min-h-11`), and a switch or typed value sits at its end.
+- A field's text is `text-md` (16px) there, below which iOS Safari zooms in.
+- A `ui/Dialog` is a sheet along the bottom edge, and `useDialogFocus` leaves a
+  text field unfocused: the keyboard would move the sheet while it slides in.
+
 ## Overlay layering
 
 **An overlay's z-index is a layer name, never a number.** `lib/layers.ts` is

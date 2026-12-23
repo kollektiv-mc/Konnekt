@@ -225,7 +225,7 @@ export function CommandLibrary({ serverId }: { serverId: string }) {
           onAcknowledge={() => void acknowledge(selected.id).catch(console.error)}
           onUnlink={() => void unlink(selected.id).catch(console.error)}
           detail={{
-            open: detailOpen,
+            open: detailOpen && selected.id === selectedId,
             label: selected.label,
             onBack: () => setDetailOpen(false),
           }}

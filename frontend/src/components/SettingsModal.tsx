@@ -196,7 +196,7 @@ export function SettingsModal() {
   return (
     <PageLayer shown={page.shown} layer="z-modal">
       <Page className="phone:flex-col">
-        {/* On a phone's width the nav is a scrolling row above the pane, so the
+        {/* On a phone the nav is a scrolling row above the pane, so the
             pane keeps the full width. */}
         <Panel
           as="nav"

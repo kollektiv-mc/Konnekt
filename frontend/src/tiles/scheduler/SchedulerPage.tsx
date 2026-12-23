@@ -320,7 +320,7 @@ export function SchedulerPage({
       {selected && (
         <DetailPane
           detail={{
-            open: detailOpen,
+            open: detailOpen && selected.id === selectedId,
             label: selected.name || 'Schedule',
             onBack: () => setDetailOpen(false),
           }}

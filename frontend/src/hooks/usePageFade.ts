@@ -4,7 +4,7 @@ import { PHONE_QUERY } from './useIsPhone'
 
 /**
  * How long a page takes to come in over the dashboard, and go: it fades in
- * `duration-fast`, and on a phone's width it slides in `duration-panel`, the
+ * `duration-fast`, and on a phone it slides in `duration-panel`, the
  * way a detail page does (PageLayer, Dialog).
  */
 export function pageMs(): number {

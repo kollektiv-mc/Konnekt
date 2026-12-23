@@ -4,7 +4,9 @@ import { useUiStore } from '../stores/useUiStore'
 
 /**
  * On a phone the detail of a list is a page of its own: a row opens it over
- * the list and the top bar's Back closes it. `label` is the bar's title.
+ * the list and the top bar's Back closes it. `label` is the bar's title. A
+ * page whose list falls back to another row when the chosen one goes passes
+ * `open` only for the chosen one: its buttons must not change target unseen.
  */
 export interface PhoneDetail {
   open: boolean

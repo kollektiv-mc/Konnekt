@@ -157,7 +157,7 @@ export function PlayerRoster({ players, reachable, serverId, onMutated }: Props)
 
       <Inspector
         detail={{
-          open: detailOpen && selected !== null,
+          open: detailOpen && selected?.name === selectedName,
           label: selected?.name ?? 'Player',
           onBack: () => setDetailOpen(false),
         }}

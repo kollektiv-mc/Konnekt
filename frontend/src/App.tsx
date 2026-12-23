@@ -90,8 +90,8 @@ function App() {
     if (!settingsOpen || SettingsModal) return
     void import('./components/SettingsModal').then((m) => setSettingsModal(() => m.SettingsModal))
   }, [settingsOpen, SettingsModal])
-  // Below 640px the menu is the home screen and a maximized tile is a page
-  // over it, and the grid is never drawn.
+  // On a phone the menu is the home screen and a maximized tile is a page over
+  // it, and the grid is never drawn.
   const pageOpen = useUiStore(
     (s) => s.maximizedTileId !== null || s.settingsOpen || s.serverManagerOpen,
   )

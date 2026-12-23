@@ -7,8 +7,8 @@ import { useCommandRunner } from '../../components/commands/useCommandRunner'
  * The console page's commands panel: every command button, name over command,
  * one click to run. Managing them is the Commands tile's job.
  *
- * Hidden at a phone's width: it would take more than half of the log's width,
- * and Commands is its own tile on the home screen there.
+ * Hidden on a phone, where it would take more than half of the log's width:
+ * `CommandChips` stands in for it there.
  */
 export function CommandRail({ serverId }: { serverId: string }) {
   const runner = useCommandRunner(serverId)

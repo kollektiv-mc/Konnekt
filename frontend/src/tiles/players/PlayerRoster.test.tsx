@@ -2,10 +2,18 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { PlayerRoster } from './PlayerRoster'
 import type { Player } from '../../types'
+import { useIsPhone } from '../../hooks/useIsPhone'
 
 vi.mock('../../../wailsjs/go/main/App')
+vi.mock('../../hooks/useIsPhone', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../hooks/useIsPhone')>()),
+  useIsPhone: vi.fn(() => false),
+}))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.mocked(useIsPhone).mockReturnValue(false)
+})
 
 function player(name: string, over: Partial<Player> = {}): Player {
   return {
@@ -70,6 +78,21 @@ describe('PlayerRoster', () => {
     renderRoster()
     fireEvent.click(screen.getByRole('button', { name: 'OP level' }))
     expect(names().map((t) => t.slice(0, 6))).toEqual(['Snadro', 'Matzzz', 'frogip'])
+  })
+
+  // Its Kick and Ban would otherwise act on whoever the list falls back to.
+  it("closes a phone's player page when the player leaves", () => {
+    vi.mocked(useIsPhone).mockReturnValue(true)
+    const { rerender } = renderRoster()
+    const page = () => screen.getByRole('complementary', { hidden: true })
+    expect(page().hasAttribute('inert')).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: /Matzzz__/ }))
+    expect(page().hasAttribute('inert')).toBe(false)
+
+    const left = roster.filter((p) => p.name !== 'Matzzz__')
+    rerender(<PlayerRoster players={left} reachable serverId="srv1" onMutated={() => {}} />)
+    expect(page().hasAttribute('inert')).toBe(true)
   })
 
   it('shows the inspector of the clicked player', () => {

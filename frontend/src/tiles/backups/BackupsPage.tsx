@@ -333,7 +333,7 @@ export function BackupsPage({ serverId }: { serverId: string }) {
 
         <Inspector
           detail={{
-            open: detailOpen && selected !== null,
+            open: detailOpen && selected?.filename === selectedName,
             label: selected ? label(selected) : 'Backup',
             onBack: () => setDetailOpen(false),
           }}

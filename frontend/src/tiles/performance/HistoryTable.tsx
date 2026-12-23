@@ -9,7 +9,7 @@ import { ChevronDown } from '../../lib/icons'
 type SortKey = 'timestamp' | 'tps' | 'ramUsedMB' | 'ramPct' | 'cpuPercent' | 'players'
 type SortDir = 'asc' | 'desc'
 
-// On a phone's width the megabytes go and the percentage takes the plain name.
+// On a phone the megabytes go and the percentage takes the plain name.
 const COLUMNS: { key: SortKey; label: string; phone?: string }[] = [
   { key: 'timestamp', label: 'Time' },
   { key: 'tps', label: 'TPS' },
