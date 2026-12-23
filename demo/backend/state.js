@@ -85,18 +85,35 @@ export const lastStop = (id) => rec(id).lastStop;
 const BOOT_LINE_MS = 190; // twenty-one lines in about four seconds
 const STOP_LINE_MS = 240;
 
-function line(text, extra) {
-  events.EventsEmit("log:line", {
+/* Each server's scrollback, what GetConsoleHistory answers: the app loads it
+   at boot and on every switch of the server tab, as it does from the ring
+   buffer each server instance keeps in server.go (#232). */
+const scrollback = new Map([
+  [SERVER_ID, []],
+  [SURVIVAL_ID, []],
+]);
+
+export const consoleHistory = (id) => scrollback.get(id) ?? [];
+
+/** The fixture's history, before the app first asks for it. */
+export function seedConsole(id, lines) {
+  scrollback.get(id)?.push(...lines);
+}
+
+function line(id, text, extra) {
+  const entry = {
     timestamp: new Date().toISOString(),
     line: text,
     ...extra,
-  });
+  };
+  scrollback.get(id)?.push(entry);
+  events.EventsEmit("log:line", { ...entry, serverID: id });
 }
 
 /* Konnekt's own narration, the boxed lines the console draws around a
    lifecycle event. */
-function narrate(text, outcome) {
-  line(text, { source: "manager", outcome });
+function narrate(id, text, outcome) {
+  line(id, text, { source: "manager", outcome });
 }
 
 function transition(id, state, patch) {
@@ -131,10 +148,13 @@ export function startServer(id) {
     tps: 0,
     ramUsed: 0,
   });
-  narrate(`Starting ${name} (${mcVersion})`, "progress");
+  narrate(id, `Starting ${name} (${mcVersion})`, "progress");
   const lines = bootLines(id);
   play([
-    ...lines.map((text, i) => [i === 0 ? 450 : BOOT_LINE_MS, () => line(text)]),
+    ...lines.map((text, i) => [
+      i === 0 ? 450 : BOOT_LINE_MS,
+      () => line(id, text),
+    ]),
     [
       250,
       () => {
@@ -145,7 +165,7 @@ export function startServer(id) {
           tps: 20,
           ramUsed: Math.round(r.status.ramTotal * 0.31),
         });
-        narrate(`${name} is running`, "ok");
+        narrate(id, `${name} is running`, "ok");
         events.EventsEmit("server:started");
       },
     ],
@@ -158,11 +178,11 @@ export function stopServer(id) {
   if (!r.status.running) throw new Error(`${name} is not running`);
 
   transition(id, "stopping", {});
-  narrate(`Stopping ${name}`, "progress");
+  narrate(id, `Stopping ${name}`, "progress");
   play([
     ...STOP_LINES.map((text, i) => [
       i === 0 ? 350 : STOP_LINE_MS,
-      () => line(text),
+      () => line(id, text),
     ]),
     [
       300,
@@ -174,7 +194,7 @@ export function stopServer(id) {
           tps: 0,
           ramUsed: 0,
         });
-        narrate(`${name} stopped`, "ok");
+        narrate(id, `${name} stopped`, "ok");
         events.EventsEmit("server:stopped", r.lastStop);
       },
     ],

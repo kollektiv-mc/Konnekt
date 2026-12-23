@@ -32,7 +32,7 @@ const { chromium } = require("playwright");
 const { SCENES } = await import(
   pathToFileURL(path.join(DEMO, "scenes/index.mjs")).href
 );
-const { PANEL } = await import(
+const { PAGE } = await import(
   pathToFileURL(path.join(DEMO, "scenes/lib.mjs")).href
 );
 
@@ -55,7 +55,7 @@ for (const scene of SCENES) {
     process.exit(1);
   }
   const out = path.join(OUT, `${scene.id}.webp`);
-  // 1224px is the clip's width in CSS pixels, whatever DEMO_SCALE filmed it at.
+  // 1224px wide in the README, whatever DEMO_SCALE filmed the clip at.
   execFileSync(FFMPEG, [
     "-y",
     "-loglevel",
@@ -87,7 +87,7 @@ const browser = await chromium.launch({
   executablePath: process.env.DEMO_CHROMIUM || undefined,
 });
 const context = await browser.newContext({
-  viewport: { width: 1440, height: 900 },
+  viewport: { width: 1440, height: 853 },
   deviceScaleFactor: 1.5,
   colorScheme: "dark",
 });
@@ -105,7 +105,7 @@ async function shoot(url, prepare, clip) {
   await page.goto(`http://demo/${url}`);
   await page.waitForSelector("[data-tile-id]", { timeout: 20_000 });
   await page.waitForTimeout(6000);
-  // The boot replay raises toasts; a still shows the dashboard without them.
+  // The boot events raise toasts; a still shows the dashboard without them.
   const dismiss = page.locator(
     '[aria-label="Notifications"] button[aria-label="Dismiss"]',
   );
@@ -113,7 +113,7 @@ async function shoot(url, prepare, clip) {
     await dismiss.first().click();
     await page.waitForTimeout(600);
   }
-  await page.mouse.move(700, 880);
+  await page.mouse.move(700, 840);
   await prepare?.(page);
   await page.waitForTimeout(800);
   const png = await page.screenshot({ clip, omitBackground: true });
@@ -156,12 +156,12 @@ await frame.close();
 webp(
   "scheduler",
   await shoot(
-    "?tile=scheduler&h=9",
+    "?tile=scheduler&h=8",
     async (page) => {
       await page.locator('[data-tile-id="scheduler"] h2 button').click();
       await page.waitForTimeout(1500);
     },
-    PANEL,
+    PAGE,
   ),
 );
 

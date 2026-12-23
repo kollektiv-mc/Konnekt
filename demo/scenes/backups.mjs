@@ -1,8 +1,8 @@
-/* Backups: the compact summary, then the maximized carousel scrolled with
- * its arrows and narrowed with a tag search. Restoring is refused by the
- * demo, so it is looked at, not pressed. */
+/* Backups: the wide face's growth chart, then the tile's page, a backup
+ * picked from the list and the list narrowed by a search. Restoring is
+ * refused by the demo, so it is looked at, not pressed. */
 
-import { centre, panelCrop } from "./lib.mjs";
+import { centre, pageCrop } from "./lib.mjs";
 
 export default {
   id: "backups",
@@ -12,22 +12,23 @@ export default {
   async run({ page, tile, wait, glide, type, setCrop }) {
     await wait(1100);
     await tile.locator("h2 button").click();
-    setCrop(panelCrop(350));
-    await wait(1800);
-    const next = page.locator('button[aria-label="Next backup"]');
-    let p = await centre(next);
+    setCrop(pageCrop(46));
+    await wait(1600);
+    const row = (name) =>
+      page.locator("button[aria-pressed]", { hasText: name }).first();
+    let p = await centre(row("47908"));
     await glide(p.x, p.y, 800);
-    await next.click();
-    await wait(1200);
-    await next.click();
-    await wait(1200);
-    const search = page.locator(
-      'input[placeholder="Search by #tag, date, or ID"]',
-    );
+    await row("47908").click();
+    await wait(1400);
+    const search = page.locator('input[placeholder="Search"]');
     p = await centre(search);
     await glide(p.x - 400, p.y, 700);
     await search.click();
     await type("#keep", 90);
+    await wait(900);
+    p = await centre(row("Before 1.21.1 update"));
+    await glide(p.x, p.y, 600);
+    await row("Before 1.21.1 update").click();
     await wait(1800);
   },
 };

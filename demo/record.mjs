@@ -3,7 +3,7 @@
  *   node demo/record.mjs [scene id ...]        # every scene by default
  *
  * Runs against the demo that demo/build.mjs just built: a static server on a
- * loopback port, one Chromium context per scene at a 1440x900 viewport, and a
+ * loopback port, one Chromium context per scene at a 1440x853 viewport, and a
  * loop of clip screenshots of the frame's region while the scene's run()
  * drives the page. The frames are lossless PNGs, one per thirtieth of a
  * second of scene time, and ffmpeg turns them into three files per scene:
@@ -13,7 +13,7 @@
  *   demo/dist/scenes/<id>.webp     the poster the site shows before playback
  *
  * plus scenes/index.json listing what was made. Every clip is the same size,
- * one tile across the full grid at nine rows (backend/frame.js), so the site
+ * one tile across the full grid at eight rows (backend/frame.js), so the site
  * can hold one box for all of them and switch what plays in it.
  *
  * Time is the page's fake clock, not the wall's. Playwright's clock is
@@ -39,7 +39,7 @@
  * CSS pixel, and the recorder then re-encodes to VP8 at about a megabit —
  * 12px console text came out visibly soft. A clip screenshot can ask for
  * more pixels per CSS pixel: 2x by default (DEMO_SCALE changes it), which
- * is 2448x912 frames. VP9 and H.264 as browsers play them keep colour at
+ * is 2856x1064 frames. VP9 and H.264 as browsers play them keep colour at
  * half the resolution (4:2:0), and at 1.5x that smeared coloured text,
  * status dots and chart lines; at 2x colour has one sample per CSS pixel.
  * 4:4:4 would do the same at 1.5x, but Safari cannot play it.
@@ -84,14 +84,17 @@ const { chromium } = require("playwright");
 
 const FFMPEG = process.env.DEMO_FFMPEG || "ffmpeg";
 const SCALE = Number(process.env.DEMO_SCALE || 2);
-const VIEWPORT = { width: 1440, height: 900 };
-// One tile across all six columns at nine rows, in CSS pixels, measured in
+// The height is what makes eight of the grid's twelve rows come out at the
+// website's clip box, 1836 / 684 in website/home.css, so the box needs no
+// change when the grid does.
+const VIEWPORT = { width: 1440, height: 853 };
+// One tile across all twelve columns at eight rows, in CSS pixels, measured in
 // the viewport above. Tile scenes assert their tile is this size; window
 // scenes cut this much out of the ordinary dashboard.
-const CROP = { width: 1224, height: 456 };
+const CROP = { width: 1428, height: 532 };
 const FPS = 30;
 const TICK_MS = 1000 / FPS;
-const SETTLE_MS = 2850; // the splash, the reveal after it, and the boot replay
+const SETTLE_MS = 2850; // the splash, the reveal after it, and the boot events
 const HOLD_MS = 1200;
 const SCENE_TIMEOUT_MS = 240_000; // wall time; a 15s scene is ~450 captures
 // Scenes filmed at once. Capture is one page rendering and encoding a frame
@@ -184,10 +187,20 @@ async function film(scene) {
   await page.clock.install();
 
   const { tile, window: region } = scene.frame;
-  const url = tile ? `${base}?tile=${tile}&h=9` : base;
+  const url = tile ? `${base}?tile=${tile}&h=8` : base;
   await page.goto(url);
   await page.waitForSelector("[data-tile-id]", { timeout: 20_000 });
   await page.waitForTimeout(SETTLE_MS);
+  // The boot events raise a bubble in the window's corner, which pages
+  // reach into; readme.mjs clears it for the same reason.
+  const dismiss = page.locator(
+    '[aria-label="Notifications"] button[aria-label="Dismiss"]',
+  );
+  for (let left = 10; left && (await dismiss.count()); left--) {
+    await dismiss.first().click();
+    await page.waitForTimeout(400);
+  }
+  await page.mouse.move(0, 0);
 
   // Where the clip is cut from, in CSS pixels.
   let crop;
@@ -304,6 +317,18 @@ async function film(scene) {
     },
     setCrop: (c) => {
       cropNow = c;
+    },
+    // Moves the frame to a new top over `ms`, eased like glide, for a page
+    // taller than the frame.
+    pan: async (y, ms = 900) => {
+      const steps = Math.max(2, Math.round(ms / TICK_MS));
+      const from = cropNow;
+      for (let i = 1; i <= steps; i++) {
+        const k = i / steps;
+        const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+        cropNow = { x: from.x, y: Math.round(from.y + (y - from.y) * e) };
+        await wait(TICK_MS);
+      }
     },
   };
 

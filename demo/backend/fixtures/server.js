@@ -264,10 +264,8 @@ export const STOP_LINES = [
   "ThreadedAnvilChunkStorage: All dimensions are saved",
 ];
 
-/* The console's scrollback. There is no fetch path into the console —
-   GetConsoleHistory is bound in Go but imported nowhere in src/ — so this is
-   replayed as log:line events once at boot, and after that only the Start and
-   Stop buttons add to it. `source: 'manager'` lines are Konnekt's own
+/* The console's scrollback, which GetConsoleHistory answers (index.js seeds
+   it into state.js); after that only the Start and Stop buttons add to it. `source: 'manager'` lines are Konnekt's own
    narration, which the tile draws as a boxed block rather than a plain line. */
 export const CONSOLE_LINES = [
   ["manager", "Starting Survival", "ok"],

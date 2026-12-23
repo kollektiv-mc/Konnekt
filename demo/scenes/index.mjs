@@ -11,15 +11,15 @@
  *     poster: "end",                 // the still: the last frame, or seconds in
  *     hold: 1200,                    // ms to rest on the final frame (optional)
  *     scale: 1.5,                    // pixels per CSS pixel (optional)
- *     async run({ page, tile, emit, api, wait, glide, type, setCrop }) {},
+ *     async run({ page, tile, emit, api, wait, glide, type, setCrop, pan }) {},
  *   }
  *
  * run() drives the real app with Playwright and feeds it events through the
  * shim's bus, exactly as the Go side would. Time is the recorder's: wait,
  * glide and type all count in scene time, one frame per thirtieth of a
  * second, so a scene plays the same on any machine (record.mjs). setCrop
- * moves the frame after a gesture, such as maximizing a tile; lib.mjs's
- * panelCrop knows where the maximized panel is.
+ * moves the frame after a gesture, such as opening a tile's page, and pan
+ * moves it there over time; lib.mjs's pageCrop knows where the page is.
  */
 
 import dashboard from "./dashboard.mjs";
