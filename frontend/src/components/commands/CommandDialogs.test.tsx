@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { act, render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { KickBanDialog, LifecycleConfirmDialog } from './CommandDialogs'
-import { PAGE_MS } from '../../hooks/usePageFade'
+import { pageMs } from '../../hooks/usePageFade'
 import { declaredLayer } from '../../lib/layers'
 
 afterEach(cleanup)
@@ -58,7 +58,7 @@ describe('command dialogs closing', () => {
     expect(nameField().closest('.fixed')?.hasAttribute('inert')).toBe(true)
 
     act(() => {
-      vi.advanceTimersByTime(PAGE_MS + 10)
+      vi.advanceTimersByTime(pageMs() + 10)
     })
     expect(screen.queryByLabelText('Player name')).toBeNull()
   })
@@ -82,7 +82,7 @@ describe('command dialogs closing', () => {
     fireEvent.change(nameField(), { target: { value: 'Steve' } })
     rerender(kick(null))
     act(() => {
-      vi.advanceTimersByTime(PAGE_MS + 10)
+      vi.advanceTimersByTime(pageMs() + 10)
     })
 
     rerender(kick('ban'))

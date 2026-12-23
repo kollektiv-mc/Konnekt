@@ -24,7 +24,9 @@
 // | toast   | the in-app notification bubbles (Toasts): above a modal or  |
 // |         | dialog, because an error that arrives while Settings is open |
 // |         | must still be read, and under a popover, which is the user's |
-// |         | own pointer-attached menu and closes on its own              |
+// |         | own pointer-attached menu and closes on its own. On a phone  |
+// |         | they drop to modal: a dialog there is a sheet on the same    |
+// |         | bottom edge, and its buttons must not sit under a bubble     |
 // | popover | an anchored transient with no modal backdrop: Popover,          |
 // |         | ServerTooltip, QuickAddMenu, the presets dropdown, the config   |
 // |         | select panel, the crate drag preview                            |

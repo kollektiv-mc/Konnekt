@@ -8,6 +8,7 @@ import {
   InspectorActions,
   InspectorTitle,
 } from '../../../components/ui/Inspector'
+import type { PhoneDetail } from '../../../components/ui/Inspector'
 import type { CommandButton } from '../../../stores/useCommandsStore'
 import { draftPatch, type Draft } from './draft'
 
@@ -22,6 +23,8 @@ interface CommandInspectorProps {
   onDuplicate: () => void
   onAcknowledge: () => void
   onUnlink: () => void
+  /** On a phone the inspector is a page a cell opens (`Inspector`'s `detail`). */
+  detail?: PhoneDetail
 }
 
 const CODE = 'bg-canvas p-3 font-mono text-xs leading-[1.6] break-words'
@@ -55,6 +58,7 @@ export function CommandInspector({
   onDuplicate,
   onAcknowledge,
   onUnlink,
+  detail,
 }: CommandInspectorProps) {
   const linked = item.link !== undefined
   const editsValue = item.kind === 'cmd' && !linked
@@ -78,7 +82,7 @@ export function CommandInspector({
   else if (item.kind === 'lifecycle') sub = 'Server'
 
   return (
-    <Inspector>
+    <Inspector detail={detail}>
       <InspectorTitle sub={sub}>{item.label}</InspectorTitle>
 
       {linked ? (

@@ -63,7 +63,9 @@ export function Flyout({
   })
 
   useLayoutEffect(() => {
-    if (focusOnOpen) own.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
+    // Placed already: iOS would otherwise scroll the page to it.
+    if (focusOnOpen)
+      own.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true })
   }, [focusOnOpen])
 
   // Up and down walk the panel's own controls: its rows are in a portal at the

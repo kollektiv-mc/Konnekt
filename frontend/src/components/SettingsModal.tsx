@@ -195,22 +195,22 @@ export function SettingsModal() {
 
   return (
     <PageLayer shown={page.shown} layer="z-modal">
-      <Page className="max-sm:flex-col">
-        {/* On a phone's width the nav is a scrolling row above the pane, so the
+      <Page className="phone:flex-col">
+        {/* On a phone the nav is a scrolling row above the pane, so the
             pane keeps the full width. */}
         <Panel
           as="nav"
           aria-label="Settings"
-          className="w-60 shrink-0 pb-2 max-sm:w-full max-sm:flex-row max-sm:overflow-x-auto max-sm:py-0"
+          className="phone:w-full phone:flex-row phone:overflow-x-auto phone:py-0 w-60 shrink-0 pb-2"
         >
-          <PanelBar title="Settings" className="max-sm:hidden" />
+          <PanelBar title="Settings" className="phone:hidden" />
           {nav.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setSection(item.id)}
               aria-current={section === item.id ? 'true' : undefined}
-              className={`cursor-pointer px-3 py-2 text-left text-base max-sm:shrink-0 max-sm:whitespace-nowrap ${
+              className={`phone:shrink-0 phone:whitespace-nowrap cursor-pointer px-3 py-2 text-left text-base ${
                 section === item.id
                   ? 'bg-hover text-text-primary'
                   : 'text-text-secondary hover:bg-hover hover:text-text-primary bg-transparent'
@@ -221,7 +221,7 @@ export function SettingsModal() {
           ))}
         </Panel>
 
-        <Panel className="flex-1 gap-6 overflow-y-auto p-6">
+        <Panel className="phone:p-3 flex-1 gap-6 overflow-y-auto p-6">
           <h2 className="m-0 text-xl font-semibold">{nav.find((n) => n.id === section)?.label}</h2>
 
           {error && (
@@ -321,7 +321,7 @@ function SkinCard({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`bg-canvas text-text-primary w-[200px] cursor-pointer text-left ${
+      className={`bg-canvas text-text-primary phone:w-[calc(50%-4px)] w-[200px] cursor-pointer text-left ${
         selected ? SELECTED_RING : ''
       }`}
     >

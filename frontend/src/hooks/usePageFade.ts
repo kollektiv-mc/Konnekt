@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react'
 import { DURATION_MS } from '../styles/tokens'
+import { PHONE_QUERY } from './useIsPhone'
 
-/** How long a page takes to fade over the dashboard, and back: `duration-fast`. */
-export const PAGE_MS = DURATION_MS.fast
+/**
+ * How long a page takes to come in over the dashboard, and go: it fades in
+ * `duration-fast`, and on a phone it slides in `duration-panel`, the
+ * way a detail page does (PageLayer, Dialog).
+ */
+export function pageMs(): number {
+  return window.matchMedia?.(PHONE_QUERY).matches ? DURATION_MS.panel : DURATION_MS.fast
+}
 
 /**
  * Keeps a page mounted while it fades out. `mounted` says whether to render
@@ -22,7 +29,7 @@ export function usePageFade(open: boolean) {
     const timer = setTimeout(() => {
       setMounted(false)
       setShown(false)
-    }, PAGE_MS)
+    }, pageMs())
     return () => clearTimeout(timer)
   }, [open])
 

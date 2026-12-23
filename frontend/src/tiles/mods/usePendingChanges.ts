@@ -15,9 +15,12 @@ import type { InstalledMod } from './useMods'
  */
 export function usePendingChanges(installed: readonly InstalledMod[], running: boolean) {
   const [baseline, setBaseline] = useState<Baseline | null>(null)
+  // Not keyed on the reference itself: every snapshot is a new Map, and the
+  // effect would run again for each one it takes.
   useEffect(() => {
-    if (installed.length > 0 && (!running || baseline === null)) setBaseline(snapshot(installed))
-  }, [installed, running, baseline])
+    if (installed.length === 0) return
+    setBaseline((prev) => (running && prev ? prev : snapshot(installed)))
+  }, [installed, running])
 
   return useMemo(
     () => (running && baseline ? pendingChanges(baseline, installed) : { pending: [], removed: 0 }),

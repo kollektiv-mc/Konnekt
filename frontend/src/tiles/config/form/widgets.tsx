@@ -51,13 +51,15 @@ function FieldRow({
 }) {
   return (
     <div
-      className={`grid min-h-12 grid-cols-[minmax(0,200px)_minmax(0,1fr)] gap-4 ${
+      className={`phone:grid-cols-2 grid min-h-12 grid-cols-[minmax(0,200px)_minmax(0,1fr)] gap-4 ${
         top ? 'items-start py-2' : 'items-center'
       }`}
     >
       <Tooltip text={field.description}>
         <span className={`text-text-secondary min-w-0 ${top ? 'py-2' : ''}`}>
-          <FadeText>{field.label}</FadeText>
+          {/* Half a phone's width cuts most labels, so there they wrap. */}
+          <FadeText className="phone:hidden">{field.label}</FadeText>
+          <span className="desk:hidden block py-1 break-words">{field.label}</span>
         </span>
       </Tooltip>
       {children}
@@ -69,13 +71,15 @@ export function ToggleField({ field, onChange, changed }: WidgetProps<boolean>) 
   const on = field.value === true || field.value === 'true'
   return (
     <FieldRow field={field}>
-      <Marked changed={changed} className="w-fit">
+      {/* At the row's end on a phone, where every other switch sits. */}
+      <Marked changed={changed} className="phone:justify-self-end flex w-fit">
         <Toggle checked={on} onChange={onChange} label={field.label} />
       </Marked>
     </FieldRow>
   )
 }
 
+// On a phone a typed value sits at the row's end, with the switches and menus.
 export function NumberField({ field, onChange, changed }: WidgetProps<number>) {
   const [draft, setDraft] = useDraft(String(field.value ?? ''))
 
@@ -107,7 +111,7 @@ export function NumberField({ field, onChange, changed }: WidgetProps<number>) {
           onChange={(e) => setDraft(e.target.value)}
           onBlur={(e) => commit(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && commit(e.currentTarget.value)}
-          className="w-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="phone:text-right w-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
       </Marked>
     </FieldRow>
@@ -125,7 +129,7 @@ export function TextField({ field, onChange, changed }: WidgetProps<string>) {
           onChange={(e) => setDraft(e.target.value)}
           onBlur={(e) => onChange(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && onChange(e.currentTarget.value)}
-          className="w-full"
+          className="phone:text-right w-full"
         />
       </Marked>
     </FieldRow>

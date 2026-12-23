@@ -233,8 +233,11 @@ export function Toasts() {
       ref={column}
       aria-label="Notifications"
       // Cards sit 6px off the window's corner; the column's own padding, which
-      // reaches past the window, is where their shadows are drawn.
-      className="z-toast pointer-events-none fixed -right-[58px] -bottom-[58px] box-content flex max-h-[calc(100vh_-_3rem)] w-96 max-w-[calc(100vw_-_0.75rem)] flex-col gap-1.5 overflow-y-auto p-16"
+      // reaches past the window, is where their shadows are drawn. On a phone
+      // they take the width, 6px off each edge, and the padding above stays
+      // for the glide's settle; and a dialog's sheet, along the same bottom
+      // edge, covers them rather than the reverse (lib/layers.ts).
+      className="z-toast phone:z-modal phone:right-0 phone:bottom-0 phone:box-border phone:w-full phone:max-w-full phone:px-1.5 phone:pb-1.5 pointer-events-none fixed -right-[58px] -bottom-[58px] box-content flex max-h-[calc(100vh_-_3rem)] w-96 max-w-[calc(100vw_-_0.75rem)] flex-col gap-1.5 overflow-y-auto p-16"
     >
       {/* Mounted with the stack and faded in once there are two bubbles, so it
           eases in and out rather than popping, and glides with the cards: it

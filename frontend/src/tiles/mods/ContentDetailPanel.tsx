@@ -176,7 +176,8 @@ export function ContentDetailPanel({
   const shownError = actionError ?? installError
 
   return (
-    <Inspector>
+    // Mounted only while a result is picked, so on a phone it is open whenever it exists.
+    <Inspector detail={{ open: true, label: project.title, onBack: onClose }}>
       <DependencyDialog
         primaryVersionId={pendingVersionId}
         dependencies={deps}
