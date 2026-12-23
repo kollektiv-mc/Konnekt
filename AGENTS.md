@@ -64,8 +64,7 @@ python3 .claude/suite-check.py         # every health check in .claude/suite.jso
 ```
 
 lefthook runs Prettier, ESLint, `tsc -b`, `gofmt` and `go vet` on staged files;
-CI re-runs them. More commands are in `.claude/rules/frontend-style.md`, testing
-in `.claude/rules/testing.md`, releases in `.claude/rules/builds-and-releases.md`.
+CI re-runs them.
 
 **Definition of done:** run `python3 .claude/suite-check.py` (or
 `/suite-kit:health`). A check it reports as skipped did not pass. Then check the
@@ -79,10 +78,8 @@ is in scope for the current milestone per `agent_docs/ROADMAP.md`.
 
 Three labels on every issue: one `type:`, one `area:`, one `p0`-`p3`, plus a
 `milestone:` once staged. An issue opened through the API (by an agent) sets
-the priority in the same call, `p2` when unclear. Titles name the thing: a
-short noun phrase, no `X tile:` prefix. The area label is load-bearing:
-`website/roadmap.js` files each issue into a folder by it. Rest in
-`CONTRIBUTING.md`.
+the priority in the same call, `p2` when unclear. Titles are short noun phrases
+without the area, which the label gives (`CONTRIBUTING.md`).
 
 ## Pull requests
 
@@ -120,6 +117,5 @@ breakdown and the Beta list. Do not scaffold a Beta feature during alpha.
 
 ## graphify
 
-An optional AST graph for "where does this live, what touches it" across the
-tree. Build it with `graphify update .` (gitignored, no key), then read the
-source it points at. Without it installed, the `PreToolUse` hooks no-op.
+`graphify update .` builds an optional AST graph (gitignored) that shows where
+code lives and what touches it. Without it, the `PreToolUse` hooks no-op.

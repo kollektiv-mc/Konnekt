@@ -21,7 +21,12 @@
 
 import { api } from "./api.js";
 import * as events from "./events.js";
-import { startStatusTicker, playerJoined, playerLeft } from "./state.js";
+import {
+  startStatusTicker,
+  playerJoined,
+  playerLeft,
+  seedConsole,
+} from "./state.js";
 import {
   CONSOLE_LINES,
   SERVER_ID,
@@ -101,27 +106,23 @@ window.runtime = {
   LogSetLogLevel: noop,
 };
 
-// ── The one-shot boot replay ────────────────────────────────────────────
-// The console has no fetch path at all — GetConsoleHistory is bound in Go but
-// imported nowhere in src/, so the tile is fed entirely by log:line events
-// buffered in App.tsx. This is the scrollback, delivered the only way in.
-//
-// It runs once, on a timer long enough for App.tsx to have subscribed, and
-// then nothing further is emitted unless a visitor presses Stop or Start
-// (state.js). The demo shows a console with history in it, not a server
+// ── The console's history ───────────────────────────────────────────────
+// What the server printed before the visitor arrived, as its scrollback, which
+// the app reads with GetConsoleHistory at boot and again on every switch back
+// to this server. Nothing further is emitted unless a visitor presses Stop or
+// Start (state.js). The demo shows a console with history in it, not a server
 // pretending to still be running.
-const REPLAY_DELAY_MS = 400;
-
-function replayConsole() {
+{
   const base = minutesAgo(CONSOLE_LINES.length * 0.4);
-  CONSOLE_LINES.forEach(([source, line, outcome], i) => {
-    events.EventsEmit("log:line", {
+  seedConsole(
+    SERVER_ID,
+    CONSOLE_LINES.map(([source, line, outcome], i) => ({
       timestamp: new Date(base + i * 24_000).toISOString(),
       line,
       ...(source ? { source } : {}),
       ...(outcome ? { outcome } : {}),
-    });
-  });
+    })),
+  );
 }
 
 // The notifications tile is the other purely event-fed surface — it has no IPC
@@ -154,11 +155,13 @@ function seedNotifications() {
   events.EventsEmit("stats:snapshot", snapshot(SERVER_STATUS.tps, 31));
 }
 
+// Long enough for App.tsx to have subscribed to the events above.
+const SEED_DELAY_MS = 400;
+
 window.setTimeout(() => {
-  replayConsole();
   seedNotifications();
   startStatusTicker();
-}, REPLAY_DELAY_MS);
+}, SEED_DELAY_MS);
 
 // ── The scene hook ──────────────────────────────────────────────────────
 // What the website's clips need that no control in the app can do, because

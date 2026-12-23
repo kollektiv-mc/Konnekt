@@ -1,8 +1,8 @@
-/* Config editor: server.properties as a form in the compact tile, then the
- * maximized editor with its file list, switching to the Distant Horizons TOML and back.
- * The editor is a lazy chunk, so the wait after maximizing is real. */
+/* Config editor: server.properties read at a glance in the wide face, then
+ * the tile's page with its file list, switching to the Distant Horizons TOML
+ * and back. The editor is a lazy chunk, so the wait after opening is real. */
 
-import { panelCrop } from "./lib.mjs";
+import { pageCrop } from "./lib.mjs";
 
 export default {
   id: "config",
@@ -10,14 +10,9 @@ export default {
   frame: { tile: "server-config" },
   poster: "end",
   async run({ page, tile, wait, glide, setCrop }) {
-    await wait(900);
-    await glide(800, 300, 500);
-    await page.mouse.wheel(0, 140);
-    await wait(700);
-    await page.mouse.wheel(0, 140);
-    await wait(900);
+    await wait(1400);
     await tile.locator("h2 button").click();
-    setCrop(panelCrop(60));
+    setCrop(pageCrop(46));
     await wait(2600);
     const file = (name) => page.locator("button", { hasText: name }).first();
     let b = await file("DistantHorizons.toml").boundingBox();

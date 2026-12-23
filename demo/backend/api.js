@@ -102,7 +102,7 @@ export const api = {
   })),
   GetLastStop: read(() => state.lastStop(state.activeServer())),
   GetStatsHistory: read((id) => (first(id) ? STATS_HISTORY : [])),
-  GetConsoleHistory: read([]), // console is fed by log:line; see events.js
+  GetConsoleHistory: read((id) => state.consoleHistory(id)),
   GetServerLogTail: read([]), // the demo server writes no log file
 
   // ── Servers ───────────────────────────────────────────────────────────

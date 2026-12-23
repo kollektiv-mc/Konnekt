@@ -6,14 +6,15 @@
  *  loudly the first time a scene starts or stops it. */
 export const SERVER = "demo-creative";
 
-/** The maximized panel: Dashboard.tsx lays the tile over the main area with
- *  a 24px inset, which at a 1440x900 viewport is this box in CSS pixels. A
- *  scene that maximizes crops inside it; `y` picks the band worth watching. */
-export const PANEL = { x: 216, y: 60, width: 1200, height: 816 };
+/** An open tile's page: Dashboard.tsx lays it over the whole window under
+ *  the top bar, which at the recorder's 1440x853 viewport is this box in CSS
+ *  pixels. It is taller than the frame, so a scene picks the band worth
+ *  watching with pageCrop, or moves between bands with pan. */
+export const PAGE = { x: 0, y: 46, width: 1440, height: 807 };
 
-/** A crop of the recorder's frame size centred horizontally on the panel,
- *  at the given top. */
-export const panelCrop = (y) => ({ x: PANEL.x - 12, y });
+/** A crop of the recorder's frame size centred horizontally on the page, at
+ *  the given top. */
+export const pageCrop = (y) => ({ x: 6, y });
 
 /** The centre of a locator's box, for the mouse. */
 export async function centre(locator) {
