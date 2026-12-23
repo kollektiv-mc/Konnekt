@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The always-loaded agent memory budget, for suite-check.py's memory section.
+"""The always-loaded agent memory budget, for suite-check.py's memory section,
+and the path-scoped rules the changed files fall under, for its closing list.
 
 Split out of the runner rather than written inside it, because the runner is
 the largest file in this repo and its size ratchet is held at what it measured
@@ -14,6 +15,7 @@ docs/conventions.md § The agent memory budget.
 
 import os
 import re
+import subprocess
 
 # https://code.claude.com/docs/en/memory: "target under 200 lines per CLAUDE.md
 # file. Longer files consume more context and reduce adherence."
@@ -30,6 +32,20 @@ FENCE_RE = re.compile(r"^\s{0,3}(```+|~~~+)")
 CODE_SPAN_RE = re.compile(r"`[^`]*`")
 IMPORT_RE = re.compile(r"(?:^|\s)@([~./\w][^\s]*)")
 FRONTMATTER_PATHS_RE = re.compile(r"^paths\s*:", re.MULTILINE)
+FRONTMATTER_ITEM_RE = re.compile(r"^\s*-\s+(.+?)\s*$", re.MULTILINE)
+
+GLOB_TOKEN_RE = re.compile(r"\*\*/|\*\*|[*?{},]|[^*?{},]+")
+# shortcut: a comma outside braces reads as an alternative too, revisit when a
+# rule names a path with a comma in it.
+GLOB_TOKENS = {
+    "**/": "(?:.*/)?",
+    "**": ".*",
+    "*": "[^/]*",
+    "?": "[^/]",
+    "{": "(?:",
+    "}": ")",
+    ",": "|",
+}
 
 
 def fence_state(line, fenced, fence_char):
@@ -115,6 +131,18 @@ def imports_in(text):
     return refs
 
 
+def frontmatter(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+    except OSError:
+        return ""
+    if not text.startswith("---"):
+        return ""
+    end = text.find("\n---", 3)
+    return "" if end == -1 else text[3:end]
+
+
 def rule_is_path_scoped(path):
     """Whether a .claude/rules file declares `paths:` frontmatter.
 
@@ -123,17 +151,14 @@ def rule_is_path_scoped(path):
     without it loads every session exactly like CLAUDE.md, which is what puts it
     in this budget.
     """
-    try:
-        with open(path, encoding="utf-8") as handle:
-            text = handle.read()
-    except OSError:
-        return False
-    if not text.startswith("---"):
-        return False
-    end = text.find("\n---", 3)
-    if end == -1:
-        return False
-    return bool(FRONTMATTER_PATHS_RE.search(text[3:end]))
+    return bool(FRONTMATTER_PATHS_RE.search(frontmatter(path)))
+
+
+def rule_files(root):
+    for dirpath, _, names in os.walk(os.path.join(root, ".claude", "rules")):
+        for name in sorted(names):
+            if name.endswith(".md"):
+                yield os.path.join(dirpath, name)
 
 
 def resolve(root):
@@ -187,12 +212,9 @@ def resolve(root):
         if os.path.isfile(path):
             visit(path, 0)
 
-    for dirpath, _, names in os.walk(os.path.join(root, ".claude", "rules")):
-        for name in sorted(names):
-            if name.endswith(".md"):
-                path = os.path.join(dirpath, name)
-                if not rule_is_path_scoped(path):
-                    visit(path, 0)
+    for path in rule_files(root):
+        if not rule_is_path_scoped(path):
+            visit(path, 0)
 
     return files, notes
 
@@ -233,3 +255,70 @@ def evaluate(root, config):
     if override:
         reason += ", on the over-budget ratchet — lower it as the file shrinks"
     return PASS, reason, details
+
+
+def matches(pattern, rel):
+    regex = "".join(
+        GLOB_TOKENS.get(token) or re.escape(token)
+        for token in GLOB_TOKEN_RE.findall(pattern)
+    )
+    return re.fullmatch(regex, rel) is not None
+
+
+def git_lines(root, *args):
+    try:
+        proc = subprocess.run(
+            ["git", "-c", "core.quotepath=off", *args],
+            cwd=root,
+            capture_output=True,
+            encoding="utf-8",
+            check=False,
+        )
+    except OSError:
+        return []
+    return proc.stdout.splitlines() if proc.returncode == 0 else []
+
+
+def changed_files(root):
+    """Files that differ from the default branch, committed or not.
+
+    Empty where no default branch was fetched, as in CI's single-commit
+    checkout: the list is for the agent making the change, not for the gate.
+    """
+    for ref in ("origin/HEAD", "origin/main", "origin/master"):
+        if git_lines(root, "rev-parse", "--verify", "--quiet", ref):
+            # A shallow clone can lack the merge base; the branch tip lists too
+            # much then, which is better than nothing.
+            base = (git_lines(root, "merge-base", "HEAD", ref) or [ref])[0]
+            return git_lines(root, "diff", "--name-only", base) + git_lines(
+                root, "ls-files", "--others", "--exclude-standard"
+            )
+    return []
+
+
+def reading_list(root):
+    """What an agent has to have read for the files it changed.
+
+    Claude Code loads a path-scoped rule when a matching file is opened with its
+    file tools, but not through a piped or chained shell command, and compaction
+    summarizes the rule away. Hooks cannot fill the gap: a cloud session in a
+    project does not run the ones a repo declares. This runner is the step every
+    agent reaches, so it names the rules at the end.
+    """
+    changed = changed_files(root)
+    if not changed:
+        return []
+    found = [
+        os.path.relpath(path, root).replace(os.sep, "/")
+        for path in rule_files(root)
+        if rule_is_path_scoped(path)
+        and any(
+            matches(item.strip("'\""), rel)
+            for item in FRONTMATTER_ITEM_RE.findall(frontmatter(path))
+            for rel in changed
+        )
+    ]
+    checklist = "agent_docs/HEALTH_CHECKLIST.md"
+    if os.path.isfile(os.path.join(root, checklist)):
+        found.append(checklist)
+    return found

@@ -466,6 +466,8 @@ def main():
 
     failed = [r for r in results if r.status == FAIL]
     skipped = [r for r in results if r.status == SKIP]
+    memory = load_sibling("suite-memory")
+    to_read = memory.reading_list(root) if memory else []
 
     if args.json:
         print(
@@ -479,6 +481,7 @@ def main():
                         "fail": len(failed),
                         "skip": len(skipped),
                     },
+                    "read": to_read,
                 },
                 indent=2,
             )
@@ -498,6 +501,12 @@ def main():
             # are not passes. CLAUDE.md: most of the value of the health check is
             # the gap between "I ran the checks" and "the checks passed".
             print(f"\n{len(skipped)} check(s) skipped — skipped is not passed.")
+        if to_read:
+            print(
+                "\nNot checked above. Read each against the changed files, and say"
+                " in the pull request that you did:"
+            )
+            print("\n".join(f"  {path}" for path in to_read))
 
     if failed:
         return 1
