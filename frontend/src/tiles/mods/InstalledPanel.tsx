@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
+import { DetailPane } from '../../components/ui/DetailPane'
 import { Dialog, DialogActions } from '../../components/ui/Dialog'
 import { FadeText } from '../../components/ui/FadeText'
 import { Icon } from '../../components/ui/Icon'
@@ -8,7 +9,8 @@ import { Panel, PanelBar } from '../../components/ui/Panel'
 import { Tag } from '../../components/ui/Tag'
 import { TextInput } from '../../components/ui/TextInput'
 import { Toggle } from '../../components/ui/Toggle'
-import { RotateCw } from '../../lib/icons'
+import { ChevronRight, RotateCw } from '../../lib/icons'
+import { useIsPhone } from '../../hooks/useIsPhone'
 import { errMsg } from '../../lib/ipc'
 import { fmtBytes } from '../../lib/format'
 import { LifecycleConfirmDialog } from '../../components/commands/CommandDialogs'
@@ -127,6 +129,8 @@ export function InstalledPanel(props: Props) {
   })
   const [selectedFile, setSelectedFile] = useState<string | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
+  const [attentionOpen, setAttentionOpen] = useState(false)
+  const isPhone = useIsPhone()
   const [togglingFile, setTogglingFile] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   // The mod a dialog is about stays set through the closing fade; `open` says whether it shows.
@@ -216,6 +220,23 @@ export function InstalledPanel(props: Props) {
     }
   }
   const restartCount = pending.length + removed
+
+  const attentionPanel = (
+    <AttentionPanel
+      items={attention}
+      busy={togglingFile !== null || installing}
+      restartCount={serverRunning ? restartCount : 0}
+      restarting={lifecycle.busy === 'restart'}
+      restartError={lifecycle.error}
+      onRestart={() => lifecycle.request('restart')}
+      onSelect={(f) => {
+        setAttentionOpen(false)
+        setView({ search: '', sort: view.sort, status: 'all', source: 'all' })
+        setSelectedFile(f)
+        setDetailOpen(true)
+      }}
+    />
+  )
 
   return (
     <>
@@ -367,19 +388,32 @@ export function InstalledPanel(props: Props) {
       {/* On a phone what needs attention comes above the list. */}
       <div className="phone:order-first phone:w-full flex w-80 shrink-0 flex-col gap-1.5">
         {attention.length > 0 || restartCount > 0 ? (
-          <AttentionPanel
-            items={attention}
-            busy={togglingFile !== null || installing}
-            restartCount={serverRunning ? restartCount : 0}
-            restarting={lifecycle.busy === 'restart'}
-            restartError={lifecycle.error}
-            onRestart={() => lifecycle.request('restart')}
-            onSelect={(f) => {
-              setView({ search: '', sort: view.sort, status: 'all', source: 'all' })
-              setSelectedFile(f)
-              setDetailOpen(true)
-            }}
-          />
+          isPhone ? (
+            // On a phone the list keeps the page; what needs attention is a page of its own.
+            <>
+              <button
+                type="button"
+                onClick={() => setAttentionOpen(true)}
+                className="bg-surface flex min-h-11 cursor-pointer items-center gap-2 px-3 text-left"
+              >
+                <span className="flex-1 font-semibold">Needs attention</span>
+                <span className="text-text-muted">{attention.length}</span>
+                <Icon icon={ChevronRight} size="sm" className="text-text-faint" />
+              </button>
+              <DetailPane
+                detail={{
+                  open: attentionOpen,
+                  label: 'Needs attention',
+                  onBack: () => setAttentionOpen(false),
+                }}
+                className="flex flex-col"
+              >
+                {attentionPanel}
+              </DetailPane>
+            </>
+          ) : (
+            attentionPanel
+          )
         ) : null}
         <ModInspector
           mod={selected}

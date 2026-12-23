@@ -179,10 +179,13 @@ jobs:
         #
         # --branch is explicit because a release checks out a tag, not a branch,
         # and a deploy that names any branch but the project's production
-        # branch lands as a preview rather than at <project>.pages.dev.
+        # branch lands as a preview rather than at <project>.pages.dev. That
+        # is what a run dispatched from any other branch wants: a preview of
+        # the branch at <branch>.<project>.pages.dev, the live demo untouched.
         if: github.event_name != 'pull_request' && vars.DEMO_PAGES_PROJECT != ''
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PROJECT: ${{ vars.DEMO_PAGES_PROJECT }}
-        run: npx --yes wrangler@4 pages deploy demo/dist --project-name="$PROJECT" --branch=main
+          BRANCH: ${{ github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && github.ref_name != 'main' && github.ref_name || 'main' }}
+        run: npx --yes wrangler@4 pages deploy demo/dist --project-name="$PROJECT" --branch="$BRANCH"

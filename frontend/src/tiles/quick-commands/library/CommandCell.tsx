@@ -50,20 +50,21 @@ export function CommandCell({
       onKeyDown={(e) => e.altKey && onKeyDown(e)}
       onClick={onSelect}
       aria-pressed={selected}
-      className={`phone:min-h-14 phone:touch-auto flex min-w-0 cursor-pointer touch-none flex-col justify-center p-3 text-left ${
+      className={`phone:min-h-11 phone:touch-auto phone:flex-row phone:items-center phone:justify-start phone:gap-3 phone:py-2 flex min-w-0 cursor-pointer touch-none flex-col justify-center p-3 text-left ${
         item.kind === 'lifecycle' && item.value === 'force-stop' ? 'text-danger' : ''
       } ${
         lift
           ? 'bg-active-surface relative z-10 transition-none'
           : `duration-fast transition-[transform,background-color] ${
-              selected ? 'bg-active-surface ring-hairline' : 'hover:bg-hover'
+              // On a phone the open detail page is the selection.
+              selected ? 'desk:bg-active-surface desk:ring-hairline' : 'hover:bg-hover'
             }`
       }`}
       // eslint-disable-next-line no-restricted-syntax -- a cell follows the pointer or slides aside for one; a per-frame offset has no class
       style={translate(lift ?? shift)}
     >
       <FadeText>{item.label}</FadeText>
-      {note && <span className="text-warning mt-1">{note}</span>}
+      {note && <span className="text-warning phone:mt-0 phone:ml-auto mt-1 shrink-0">{note}</span>}
     </button>
   )
 }

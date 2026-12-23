@@ -284,7 +284,8 @@ function CommandSection({
   return (
     <div className="flex flex-col gap-2">
       <span className="text-text-muted pl-3">{label}</span>
-      <div className="phone:grid-cols-2 grid grid-cols-4 gap-1.5 max-xl:grid-cols-3">
+      {/* On a phone a section is a list of rows, like every other list there. */}
+      <div className="phone:grid-cols-1 phone:gap-0 grid grid-cols-4 gap-1.5 max-xl:grid-cols-3">
         {members.map((item, i) => (
           <CommandCell
             key={item.id}

@@ -57,15 +57,18 @@ export function Dialog({
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
-      className={`bg-scrim duration-fast phone:duration-panel phone:top-0 phone:items-end phone:overflow-hidden phone:p-0 fixed inset-x-0 top-[46px] bottom-0 flex items-start justify-center overflow-y-auto px-2 pt-[74px] pb-6 transition-opacity ease-out ${layer} ${
-        shown ? 'opacity-100' : 'opacity-0'
+      // On a phone only the scrim fades: the sheet slides, and fading it too
+      // would show the page through it on the way.
+      className={`duration-fast phone:duration-panel phone:top-0 phone:items-end phone:overflow-hidden phone:p-0 phone:transition-colors fixed inset-x-0 top-[46px] bottom-0 flex items-start justify-center overflow-y-auto px-2 pt-[74px] pb-6 transition-opacity ease-out ${layer} ${
+        shown ? 'bg-scrim opacity-100' : 'bg-scrim phone:bg-transparent phone:opacity-100 opacity-0'
       }`}
     >
       <section
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`bg-overlay shadow-overlay phone:duration-panel phone:ease-standard phone:max-h-[90dvh] phone:w-full phone:overflow-y-auto phone:p-3 phone:transition-[translate] flex max-w-full flex-col gap-4 p-6 ${WIDTHS[size]} ${
+        tabIndex={-1}
+        className={`bg-overlay shadow-overlay phone:duration-panel phone:ease-standard phone:max-h-[90dvh] phone:w-full phone:overflow-y-auto phone:p-3 phone:transition-[translate] flex max-w-full flex-col gap-4 p-6 outline-none ${WIDTHS[size]} ${
           shown ? '' : 'phone:translate-y-full'
         }`}
       >

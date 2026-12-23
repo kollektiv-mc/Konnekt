@@ -79,6 +79,7 @@ export function ToggleField({ field, onChange, changed }: WidgetProps<boolean>) 
   )
 }
 
+// On a phone a typed value sits at the row's end, with the switches and menus.
 export function NumberField({ field, onChange, changed }: WidgetProps<number>) {
   const [draft, setDraft] = useDraft(String(field.value ?? ''))
 
@@ -110,7 +111,7 @@ export function NumberField({ field, onChange, changed }: WidgetProps<number>) {
           onChange={(e) => setDraft(e.target.value)}
           onBlur={(e) => commit(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && commit(e.currentTarget.value)}
-          className="w-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="phone:text-right w-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
       </Marked>
     </FieldRow>
@@ -128,7 +129,7 @@ export function TextField({ field, onChange, changed }: WidgetProps<string>) {
           onChange={(e) => setDraft(e.target.value)}
           onBlur={(e) => onChange(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && onChange(e.currentTarget.value)}
-          className="w-full"
+          className="phone:text-right w-full"
         />
       </Marked>
     </FieldRow>
