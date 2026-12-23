@@ -378,6 +378,14 @@ export function OpenDataDir() {
   return window['go']['main']['App']['OpenDataDir']();
 }
 
+export function OpenServerFolder(arg1) {
+  return window['go']['main']['App']['OpenServerFolder'](arg1);
+}
+
+export function OpenServerLogs(arg1) {
+  return window['go']['main']['App']['OpenServerLogs'](arg1);
+}
+
 export function OpenWorldFolder(arg1, arg2) {
   return window['go']['main']['App']['OpenWorldFolder'](arg1, arg2);
 }

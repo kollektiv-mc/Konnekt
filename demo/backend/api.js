@@ -166,6 +166,8 @@ export const api = {
   DeleteWorld: refuse("Deleting a world"),
   BackupWorld: refuse("Backing up a world"),
   OpenWorldFolder: refuse("Opening the world folder"),
+  OpenServerFolder: refuse("Opening the server folder"),
+  OpenServerLogs: refuse("Opening the logs folder"),
 
   // ── Backups ───────────────────────────────────────────────────────────
   ListBackups: read((id) => (first(id) ? BACKUPS : [])),

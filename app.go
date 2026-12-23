@@ -986,6 +986,40 @@ func (a *App) OpenWorldFolder(serverID, name string) error {
 	return a.worldService.OpenWorldFolder(serverID, name)
 }
 
+// openServerPath is OpenPath, swapped by tests so opening a server's folders can
+// be observed without launching a file manager.
+var openServerPath = services.OpenPath
+
+// OpenServerFolder opens the server's working directory in the OS file manager.
+func (a *App) OpenServerFolder(serverID string) error {
+	cfg, err := a.configService.GetServerConfig(serverID)
+	if err != nil {
+		return fmt.Errorf("open server folder: %w", err)
+	}
+	if err := openServerPath(cfg.WorkingDir); err != nil {
+		return fmt.Errorf("open server folder: %w", err)
+	}
+	return nil
+}
+
+// OpenServerLogs opens the server's logs folder. The folder is made first, since
+// a server that never started has none yet. Mkdir rather than MkdirAll: a server
+// folder that was moved or deleted must not come back empty.
+func (a *App) OpenServerLogs(serverID string) error {
+	cfg, err := a.configService.GetServerConfig(serverID)
+	if err != nil {
+		return fmt.Errorf("open server logs: %w", err)
+	}
+	dir := filepath.Join(cfg.WorkingDir, "logs")
+	if err := os.Mkdir(dir, 0755); err != nil && !errors.Is(err, os.ErrExist) {
+		return fmt.Errorf("open server logs: %w", err)
+	}
+	if err := openServerPath(dir); err != nil {
+		return fmt.Errorf("open server logs: %w", err)
+	}
+	return nil
+}
+
 func (a *App) BackupWorld(serverID, name string) (models.Backup, error) {
 	return a.worldService.BackupWorld(serverID, name)
 }

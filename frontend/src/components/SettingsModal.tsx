@@ -872,9 +872,20 @@ function AboutPane({ version }: { version: string | null }) {
         {logPath && (
           <ListRow label="Log file">
             <Tooltip text={`${logPath}. Attach this to a bug report.`}>
-              <span className="text-text-primary max-w-60 min-w-0">
-                <FadeText>{logPath}</FadeText>
-              </span>
+              {isRemoteBrowser() ? (
+                <span className="text-text-primary max-w-60 min-w-0">
+                  <FadeText>{logPath}</FadeText>
+                </span>
+              ) : (
+                // The log sits directly in the data directory, so its folder is that one.
+                <button
+                  type="button"
+                  onClick={openFolder}
+                  className="text-text-primary hover:text-text-secondary max-w-60 min-w-0 cursor-pointer"
+                >
+                  <FadeText>{logPath}</FadeText>
+                </button>
+              )}
             </Tooltip>
           </ListRow>
         )}

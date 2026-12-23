@@ -172,6 +172,8 @@ var neverRemote = map[string]string{
 	"OpenDataDir":       "opens a folder on the desktop",
 	"OpenBackupDir":     "opens a folder on the desktop",
 	"OpenWorldFolder":   "opens a folder on the desktop",
+	"OpenServerFolder":  "opens a folder on the desktop",
+	"OpenServerLogs":    "opens a folder on the desktop",
 	"ListFontFamilies":  "the desktop's installed fonts: a remote browser cannot use them, and which faces a machine has is not the host's to share",
 	"ModInstallLocal":   "a native file dialog on the desktop",
 	"GetLogTail":        "the log's contents name remote callers and their addresses; what goes in a bug report is the desktop's to copy",
