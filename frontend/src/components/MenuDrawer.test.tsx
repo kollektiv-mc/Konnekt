@@ -219,4 +219,12 @@ describe('MenuDrawer', () => {
     expect(ui().settingsOpen).toBe(true)
     expect(ui().drawerOpen).toBe(false)
   })
+
+  it('leaves out layouts when pinned as a phone home screen', () => {
+    useUiStore.setState({ drawerOpen: false })
+    render(<MenuDrawer pinned />)
+    expect(menu().hasAttribute('inert')).toBe(false)
+    expect(within(menu()).queryByRole('heading', { name: 'Layouts' })).toBeNull()
+    expect(row('Settings')).toBeTruthy()
+  })
 })

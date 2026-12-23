@@ -51,7 +51,7 @@ function FieldRow({
 }) {
   return (
     <div
-      className={`grid min-h-12 grid-cols-[minmax(0,200px)_minmax(0,1fr)] gap-4 ${
+      className={`grid min-h-12 grid-cols-[minmax(0,200px)_minmax(0,1fr)] gap-4 max-sm:grid-cols-2 ${
         top ? 'items-start py-2' : 'items-center'
       }`}
     >

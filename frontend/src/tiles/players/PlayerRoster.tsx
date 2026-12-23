@@ -38,7 +38,9 @@ const LISTS: { value: ListKey; label: string; empty: string; has: (p: Player) =>
 
 const LIST_OPTIONS = LISTS.map(({ value, label }) => ({ value, label }))
 
-const COLUMNS = 'grid-cols-[28px_minmax(0,1fr)_120px_80px_170px]'
+// A phone keeps the avatar, the name and the status.
+const COLUMNS =
+  'grid-cols-[28px_minmax(0,1fr)_120px_80px_170px] max-sm:grid-cols-[28px_minmax(0,1fr)_auto]'
 
 function statusOf(p: Player): string {
   if (p.online) return 'Online'
@@ -74,6 +76,7 @@ export function PlayerRoster({ players, reachable, serverId, onMutated }: Props)
   const [search, setSearch] = useState('')
   const [sortBy, setSortBy] = useState<SortKey>('name')
   const [selectedName, setSelectedName] = useState<string | null>(null)
+  const [detailOpen, setDetailOpen] = useState(false)
   const maxPlayers = useServerStore((s) => s.status.maxPlayers)
 
   const current = LISTS.find((l) => l.value === list) ?? LISTS[0]
@@ -100,19 +103,21 @@ export function PlayerRoster({ players, reachable, serverId, onMutated }: Props)
             placeholder="Search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="ml-auto w-66 py-1.5!"
+            className="ml-auto w-66 py-1.5! max-sm:order-first max-sm:ml-0 max-sm:w-full"
           />
         </PanelBar>
 
         <div className={`text-text-muted grid shrink-0 items-center gap-3 px-3 py-1 ${COLUMNS}`}>
           <span />
           <SortHead label="Name" active={sortBy === 'name'} onClick={() => setSortBy('name')} />
-          <span>Group</span>
-          <SortHead
-            label="OP level"
-            active={sortBy === 'opLevel'}
-            onClick={() => setSortBy('opLevel')}
-          />
+          <span className="max-sm:hidden">Group</span>
+          <span className="max-sm:hidden">
+            <SortHead
+              label="OP level"
+              active={sortBy === 'opLevel'}
+              onClick={() => setSortBy('opLevel')}
+            />
+          </span>
           <span>Status</span>
         </div>
 
@@ -124,7 +129,10 @@ export function PlayerRoster({ players, reachable, serverId, onMutated }: Props)
               <button
                 key={p.name}
                 type="button"
-                onClick={() => setSelectedName(p.name)}
+                onClick={() => {
+                  setSelectedName(p.name)
+                  setDetailOpen(true)
+                }}
                 aria-pressed={p === selected}
                 className={`hover:bg-hover grid shrink-0 cursor-pointer items-center gap-3 p-3 text-left ${COLUMNS} ${
                   p === selected ? 'bg-hover' : ''
@@ -134,10 +142,10 @@ export function PlayerRoster({ players, reachable, serverId, onMutated }: Props)
                 <span className="font-medium">
                   <FadeText>{p.name}</FadeText>
                 </span>
-                <span className="text-text-secondary min-w-0">
+                <span className="text-text-secondary min-w-0 max-sm:hidden">
                   <FadeText>{p.primaryGroup}</FadeText>
                 </span>
-                <span className="text-text-secondary">{p.opLevel}</span>
+                <span className="text-text-secondary max-sm:hidden">{p.opLevel}</span>
                 <span className={p.banned ? 'text-danger' : 'text-text-secondary'}>
                   {p.banned ? 'Banned' : statusOf(p)}
                 </span>
@@ -147,7 +155,13 @@ export function PlayerRoster({ players, reachable, serverId, onMutated }: Props)
         </div>
       </Panel>
 
-      <Inspector>
+      <Inspector
+        detail={{
+          open: detailOpen && selected !== null,
+          label: selected?.name ?? 'Player',
+          onBack: () => setDetailOpen(false),
+        }}
+      >
         {selected ? (
           <PlayerDetail player={selected} serverId={serverId} onMutated={onMutated} />
         ) : (

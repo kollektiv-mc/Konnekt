@@ -12,7 +12,7 @@ import { Button } from '../../components/ui/Button'
 import { Page, Panel } from '../../components/ui/Panel'
 import { TextInput } from '../../components/ui/TextInput'
 import { PanelRightClose, PanelRightOpen } from '../../lib/icons'
-import { CommandRail } from './CommandRail'
+import { CommandChips, CommandRail } from './CommandRail'
 import { TileMeta } from '../TileWrapper'
 import { useTileShape } from '../TileWrapper/useTileShape'
 import type { TileProps } from '../../types'
@@ -246,13 +246,13 @@ function ConsolePage({ serverId }: { serverId: string }) {
   return (
     <Page>
       <Panel className="flex-1 p-3">
-        <div className="flex items-center gap-2 pb-3">
+        <div className="flex items-center gap-2 pb-3 max-sm:flex-wrap">
           <TextInput
             label="Filter lines"
             placeholder="Filter"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-[304px] shrink"
+            className="w-[304px] shrink max-sm:w-full"
           />
           <Segmented
             label="Lines"
@@ -282,6 +282,7 @@ function ConsolePage({ serverId }: { serverId: string }) {
               Clear
             </Button>
             <IconButton
+              className="max-sm:hidden"
               onClick={() =>
                 updateSettings({ consoleQuickCommandsCollapsed: !quickCommandsCollapsed }).catch(
                   () => {},
@@ -324,7 +325,8 @@ function ConsolePage({ serverId }: { serverId: string }) {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-3">
+        <CommandChips serverId={serverId} />
+        <form onSubmit={handleSubmit} className="mt-3 max-sm:mt-1.5">
           <CommandField
             value={input}
             onChange={setInput}

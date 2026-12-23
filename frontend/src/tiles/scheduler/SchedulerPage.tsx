@@ -8,6 +8,7 @@ import { FormField } from '../../components/ui/FormField'
 import { Icon } from '../../components/ui/Icon'
 import { IconButton } from '../../components/ui/IconButton'
 import { Page, Panel, PanelBar } from '../../components/ui/Panel'
+import { DetailPane } from '../../components/ui/DetailPane'
 import { TextInput } from '../../components/ui/TextInput'
 import { SwitchState, Toggle } from '../../components/ui/Toggle'
 import { useDialogFocus } from '../../hooks/useDialogFocus'
@@ -80,6 +81,7 @@ export function SchedulerPage({
   onRunFinished,
 }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [detailOpen, setDetailOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [dialog, setDialog] = useState<Dialogs>(null)
   const [draft, setDraft] = useState('')
@@ -268,7 +270,11 @@ export function SchedulerPage({
 
   return (
     <Page>
-      <Panel as="nav" aria-label="Schedules" className="w-60 shrink-0 pb-2">
+      <Panel
+        as="nav"
+        aria-label="Schedules"
+        className="w-60 shrink-0 pb-2 max-sm:w-full max-sm:flex-1"
+      >
         <PanelBar title="Scheduler" />
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-3">
           {graphs.length === 0 && (
@@ -283,8 +289,11 @@ export function SchedulerPage({
                 key={g.id}
                 type="button"
                 aria-pressed={g === selected}
-                onClick={() => setSelectedId(g.id)}
-                className={`hover:bg-hover flex shrink-0 cursor-pointer flex-col gap-0.5 px-3 py-2 text-left ${
+                onClick={() => {
+                  setSelectedId(g.id)
+                  setDetailOpen(true)
+                }}
+                className={`hover:bg-hover flex shrink-0 cursor-pointer flex-col gap-0.5 px-3 py-2 text-left max-sm:py-3 ${
                   g === selected ? 'bg-hover' : ''
                 }`}
               >
@@ -308,8 +317,15 @@ export function SchedulerPage({
       </Panel>
 
       {selected && (
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <Panel className="shrink-0 gap-6 px-6 py-5">
+        <DetailPane
+          detail={{
+            open: detailOpen,
+            label: selected.name || 'Schedule',
+            onBack: () => setDetailOpen(false),
+          }}
+          className="flex min-w-0 flex-1 flex-col gap-1.5"
+        >
+          <Panel className="shrink-0 gap-6 px-6 py-5 max-sm:px-4 max-sm:py-4">
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <h2 className="m-0 text-xl font-semibold tracking-[-0.02em]">
@@ -341,7 +357,10 @@ export function SchedulerPage({
                   />
                   <SwitchState on={selected.enabled} />
                 </label>
-                <Button onClick={() => setEditing(true)}>Open graph</Button>
+                {/* A graph is edited with a pointer and a wide window. */}
+                <Button className="max-sm:hidden" onClick={() => setEditing(true)}>
+                  Open graph
+                </Button>
                 <Button variant="accent" disabled={running} onClick={() => void run(selected)}>
                   {running ? 'Running…' : 'Run now'}
                 </Button>
@@ -364,7 +383,7 @@ export function SchedulerPage({
             stops={graphStopsServer(selected, defs)}
           />
           <RunsTable runs={ownRuns} />
-        </div>
+        </DetailPane>
       )}
 
       {menuAt && selected && (

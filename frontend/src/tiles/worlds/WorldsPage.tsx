@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { FadeText } from '../../components/ui/FadeText'
+import { useIsPhone } from '../../hooks/useIsPhone'
 import { Inspector } from '../../components/ui/Inspector'
 import { Page, Panel, PanelBar } from '../../components/ui/Panel'
 import { fmtBytes, relativeMs } from '../../lib/format'
@@ -12,7 +13,8 @@ const WorldsScene = lazy(() =>
   import('./scene/WorldsScene').then((m) => ({ default: m.WorldsScene })),
 )
 
-const COLUMNS = 'grid-cols-[minmax(0,1fr)_80px_100px_120px]'
+const COLUMNS =
+  'grid-cols-[minmax(0,1fr)_80px_100px_120px] max-sm:grid-cols-[minmax(0,1fr)_auto_auto]'
 
 interface Props {
   worlds: ReturnType<typeof useWorlds>
@@ -23,6 +25,9 @@ interface Props {
 export function WorldsPage({ worlds: state, backups }: Props) {
   const { worlds, loading, error } = state
   const [selectedName, setSelectedName] = useState<string | null>(null)
+  const [detailOpen, setDetailOpen] = useState(false)
+  // A phone has no room for the galaxy, and is spared loading three.js for it.
+  const isPhone = useIsPhone()
   const selected: WorldSystem | null =
     worlds.find((w) => w.name === selectedName) ?? worlds.find((w) => w.active) ?? worlds[0] ?? null
 
@@ -39,15 +44,18 @@ export function WorldsPage({ worlds: state, backups }: Props) {
           <span>Name</span>
           <span />
           <span className="text-right">Size</span>
-          <span>Played</span>
+          <span className="max-sm:hidden">Played</span>
         </div>
 
-        <div className="flex max-h-[45%] shrink-0 flex-col overflow-y-auto">
+        <div className="flex max-h-[45%] shrink-0 flex-col overflow-y-auto max-sm:max-h-none max-sm:flex-1">
           {worlds.map((w) => (
             <button
               key={w.name}
               type="button"
-              onClick={() => setSelectedName(w.name)}
+              onClick={() => {
+                setSelectedName(w.name)
+                setDetailOpen(true)
+              }}
               aria-pressed={w === selected}
               className={`hover:bg-hover grid shrink-0 cursor-pointer items-center gap-3 p-3 text-left ${COLUMNS} ${
                 w === selected ? 'bg-hover' : ''
@@ -58,7 +66,7 @@ export function WorldsPage({ worlds: state, backups }: Props) {
               </span>
               <span className="text-accent">{w.active ? 'Active' : ''}</span>
               <span className="text-text-secondary text-right">{fmtBytes(w.totalSize)}</span>
-              <span className="text-text-secondary">
+              <span className="text-text-secondary max-sm:hidden">
                 {w.meta.found && w.meta.lastPlayed > 0
                   ? relativeMs(w.meta.lastPlayed)
                   : relativeMs(w.modified)}
@@ -72,7 +80,7 @@ export function WorldsPage({ worlds: state, backups }: Props) {
           )}
         </div>
 
-        {worlds.length > 0 && (
+        {worlds.length > 0 && !isPhone && (
           <div className="relative mt-2 min-h-0 flex-1">
             <Suspense fallback={null}>
               <WorldsScene
@@ -85,7 +93,13 @@ export function WorldsPage({ worlds: state, backups }: Props) {
         )}
       </Panel>
 
-      <Inspector>
+      <Inspector
+        detail={{
+          open: detailOpen && selected !== null,
+          label: selected?.name ?? 'World',
+          onBack: () => setDetailOpen(false),
+        }}
+      >
         {selected ? (
           <WorldDetail
             world={selected}

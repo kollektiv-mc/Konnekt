@@ -36,7 +36,7 @@ export function AttentionPanel({
   return (
     // As tall as its rows, up to half the column: past that the rows scroll
     // and the inspector under it keeps the other half.
-    <Panel className="max-h-1/2 shrink-0 gap-3 p-4">
+    <Panel className="max-h-1/2 shrink-0 gap-3 p-4 max-sm:max-h-none">
       <h2 className="m-0 flex shrink-0 justify-between text-sm font-semibold">
         Needs attention
         <span className="text-text-muted font-normal">{items.length}</span>

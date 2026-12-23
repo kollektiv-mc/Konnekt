@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RunnerDialogs, RunnerStatus } from '../../../components/commands/CommandDialogs'
 import { useCommandRunner } from '../../../components/commands/useCommandRunner'
 import { Button } from '../../../components/ui/Button'
+import { useIsPhone } from '../../../hooks/useIsPhone'
 import { Inspector } from '../../../components/ui/Inspector'
 import { Page, Panel, PanelBar } from '../../../components/ui/Panel'
 import { TextInput } from '../../../components/ui/TextInput'
@@ -63,6 +64,9 @@ export function CommandLibrary({ serverId }: { serverId: string }) {
 
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [detailOpen, setDetailOpen] = useState(false)
+  // Cells are drag handles, and on a touch screen a drag is the list's scroll.
+  const isPhone = useIsPhone()
   // Unsaved edits by command id, kept while another command is selected.
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const [adding, setAdding] = useState(false)
@@ -141,7 +145,7 @@ export function CommandLibrary({ serverId }: { serverId: string }) {
 
   // Dragging inside a search result would move a command to an index that
   // means something else in the full list.
-  const canReorder = query === ''
+  const canReorder = query === '' && !isPhone
   const move = useCallback(
     (from: CommandButton, to: CommandButton) =>
       void reorder(items.indexOf(from), items.indexOf(to)).catch(console.error),
@@ -158,7 +162,7 @@ export function CommandLibrary({ serverId }: { serverId: string }) {
             placeholder="Search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-[284px] shrink py-1.5!"
+            className="w-[284px] shrink py-1.5! max-sm:order-first max-sm:w-full"
           />
           <div className="ml-auto flex shrink-0 gap-2">
             <Button onClick={() => setKommandsOpen(true)}>From Kommands</Button>
@@ -189,7 +193,10 @@ export function CommandLibrary({ serverId }: { serverId: string }) {
                 members={members}
                 selectedId={selected?.id ?? null}
                 canReorder={canReorder}
-                onSelect={setSelectedId}
+                onSelect={(id) => {
+                  setSelectedId(id)
+                  setDetailOpen(true)
+                }}
                 onMove={move}
               />
             )
@@ -217,9 +224,14 @@ export function CommandLibrary({ serverId }: { serverId: string }) {
           onDuplicate={() => void duplicate(selected.id).catch(console.error)}
           onAcknowledge={() => void acknowledge(selected.id).catch(console.error)}
           onUnlink={() => void unlink(selected.id).catch(console.error)}
+          detail={{
+            open: detailOpen,
+            label: selected.label,
+            onBack: () => setDetailOpen(false),
+          }}
         />
       ) : (
-        <Inspector>{null}</Inspector>
+        <Inspector detail={{ open: false, label: '', onBack: () => {} }}>{null}</Inspector>
       )}
 
       <AddCommandDialog open={adding} onClose={() => setAdding(false)} onAdd={onAdd} />
@@ -272,7 +284,7 @@ function CommandSection({
   return (
     <div className="flex flex-col gap-2">
       <span className="text-text-muted pl-3">{label}</span>
-      <div className="grid grid-cols-4 gap-1.5 max-xl:grid-cols-3">
+      <div className="grid grid-cols-4 gap-1.5 max-xl:grid-cols-3 max-sm:grid-cols-2">
         {members.map((item, i) => (
           <CommandCell
             key={item.id}

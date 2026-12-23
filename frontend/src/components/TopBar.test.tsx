@@ -18,6 +18,9 @@ vi.mock('../../wailsjs/runtime/runtime', () => ({
   EventsOn: vi.fn(() => () => {}),
 }))
 
+const phone = vi.hoisted(() => ({ on: false }))
+vi.mock('../hooks/useIsPhone', () => ({ useIsPhone: () => phone.on }))
+
 // Vitest runs with `globals: false`, so RTL cannot register its own auto-cleanup.
 afterEach(cleanup)
 
@@ -220,5 +223,53 @@ describe('TopBar', () => {
     render(<TopBar />)
     fireEvent.click(button('Menu'))
     expect(ui().drawerOpen).toBe(true)
+  })
+
+  describe('on a phone', () => {
+    beforeEach(() => {
+      phone.on = true
+    })
+    afterEach(() => {
+      phone.on = false
+    })
+
+    it('shows the server picker and power, no tabs, at home', () => {
+      render(<TopBar />)
+      expect(screen.queryByRole('tablist')).toBeNull()
+      expect(button('alpha').getAttribute('aria-haspopup')).toBe('menu')
+      button('Start')
+    })
+
+    it('switches server from the picker', () => {
+      render(<TopBar />)
+      fireEvent.click(button('alpha'))
+      fireEvent.click(screen.getByRole('menuitemradio', { name: 'beta' }))
+      expect(App.SetActiveServerID).toHaveBeenCalledWith('beta')
+    })
+
+    it('names the open tool and steps back from it', () => {
+      useUiStore.setState({ maximizedTileId: 'players' })
+      render(<TopBar />)
+      expect(screen.getByRole('heading', { name: 'Players' })).toBeTruthy()
+      fireEvent.click(button('Back'))
+      expect(ui().closeRequest).toBe(1)
+    })
+
+    it('names an open detail by its label', () => {
+      useUiStore.setState({
+        maximizedTileId: 'players',
+        innerPage: { label: 'Snadrochka', close: vi.fn() },
+      })
+      render(<TopBar />)
+      expect(screen.getByRole('heading', { name: 'Snadrochka' })).toBeTruthy()
+      useUiStore.setState({ innerPage: null })
+    })
+
+    it('closes Settings from Back', () => {
+      useUiStore.setState({ settingsOpen: true })
+      render(<TopBar />)
+      fireEvent.click(button('Back'))
+      expect(ui().settingsOpen).toBe(false)
+    })
   })
 })

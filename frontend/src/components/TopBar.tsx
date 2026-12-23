@@ -12,10 +12,11 @@ import { useServerStore } from '../stores/useServerStore'
 import { useLayoutStore, isBuiltInLayout } from '../stores/useLayoutStore'
 import { useUiStore } from '../stores/useUiStore'
 import { useHoverDelay } from '../hooks/useHoverDelay'
+import { useIsPhone } from '../hooks/useIsPhone'
 import { switchServer } from '../lib/switchServer'
 import { isRemoteBrowser, readOr } from '../lib/ipc'
 import { showToast } from '../lib/toast'
-import { Copy, Menu, Minus, Plus, Square, X } from '../lib/icons'
+import { ChevronDown, ChevronLeft, Copy, Menu, Minus, Plus, Square, X } from '../lib/icons'
 import { tileLabel } from '../tiles/labels'
 import type { ServerConfig, ServerSummary } from '../types'
 import { useLifecycle } from './commands/useLifecycle'
@@ -25,6 +26,7 @@ import { ServerTooltip } from './ServerTooltip'
 import { ActiveProcesses } from './ActiveProcesses'
 import { Button } from './ui/Button'
 import { ContextMenu } from './ui/ContextMenu'
+import { FadeText } from './ui/FadeText'
 import { Icon } from './ui/Icon'
 
 // Remote mode only. A dynamic import, so the desktop's entry chunk does not
@@ -82,6 +84,9 @@ export function TopBar() {
   const setDrawerOpen = useUiStore((s) => s.setDrawerOpen)
   // The window buttons do nothing in a browser tab, so a tab has none.
   const remote = isRemoteBrowser()
+  const isPhone = useIsPhone()
+
+  if (isPhone) return <PhoneBar />
 
   return (
     <header className="titlebar-drag z-modal relative flex h-[46px] shrink-0 items-stretch">
@@ -132,6 +137,123 @@ export function TopBar() {
         </>
       )}
     </header>
+  )
+}
+
+/**
+ * The bar on a phone, where the menu is the home screen. At home it holds the
+ * server picker and the server's power; on a page, Back and the page's title.
+ */
+function PhoneBar() {
+  const maximizedTileId = useUiStore((s) => s.maximizedTileId)
+  const innerLabel = useUiStore((s) => s.innerPage?.label)
+  const settingsOpen = useUiStore((s) => s.settingsOpen)
+  const managerOpen = useUiStore((s) => s.serverManagerOpen)
+  const managerSelection = useUiStore((s) => s.serverManagerSelection)
+  const activeId = useServerConfigStore((s) => s.activeId)
+  const loader = useServerConfigStore((s) => s.configs.find((c) => c.id === s.activeId)?.loader)
+  const editedName = useServerConfigStore(
+    (s) => s.configs.find((c) => c.id === managerSelection)?.name,
+  )
+
+  const title = managerOpen
+    ? managerSelection === NEW_SERVER
+      ? 'Add server'
+      : (editedName ?? 'Server')
+    : settingsOpen
+      ? 'Settings'
+      : maximizedTileId
+        ? (innerLabel ?? tileLabel(maximizedTileId, loader))
+        : null
+
+  if (title === null) {
+    return (
+      <header className="z-modal relative flex h-[46px] shrink-0 items-center gap-1.5 pr-1.5">
+        <ServerPicker />
+        <div className="min-w-4 flex-1" />
+        {activeId && <PowerActions key={activeId} serverId={activeId} />}
+      </header>
+    )
+  }
+
+  const back = () => {
+    const ui = useUiStore.getState()
+    if (managerOpen) ui.closeServerManager()
+    else if (settingsOpen) ui.closeSettings()
+    else ui.requestCloseMaximize()
+  }
+  return (
+    <header className="z-modal relative flex h-[46px] shrink-0 items-stretch">
+      <button
+        type="button"
+        aria-label="Back"
+        onClick={back}
+        className="text-text-secondary hover:text-text-primary duration-fast flex cursor-pointer items-center bg-transparent pr-2 pl-3 transition-colors"
+      >
+        <Icon icon={ChevronLeft} strokePx={1.5} />
+      </button>
+      <h1 className="m-0 flex min-w-0 flex-1 items-center pr-3 text-sm font-semibold">
+        <FadeText>{title}</FadeText>
+      </h1>
+    </header>
+  )
+}
+
+/** The selected server's name; a tap lists the others, and adding one. */
+function ServerPicker() {
+  const configs = useServerConfigStore((s) => s.configs)
+  const activeId = useServerConfigStore((s) => s.activeId)
+  const loadConfigs = useServerConfigStore((s) => s.loadConfigs)
+  const running = useServerStore((s) => s.status.running)
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
+  const name = configs.find((c) => c.id === activeId)?.name ?? 'No server'
+
+  useEffect(() => {
+    loadConfigs().catch(console.error)
+  }, [loadConfigs])
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={menuAt !== null}
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect()
+          setMenuAt({ x: r.left + 8, y: r.bottom })
+        }}
+        className="flex h-full min-w-0 cursor-pointer items-center gap-2 bg-transparent pr-2 pl-4 text-sm font-semibold"
+      >
+        <span
+          aria-hidden
+          className={`size-1.5 shrink-0 ${running ? 'bg-accent' : 'bg-text-faint'}`}
+        />
+        <span className="min-w-0">
+          <FadeText>{name}</FadeText>
+        </span>
+        <Icon icon={ChevronDown} size="sm" strokePx={1.5} className="text-text-muted shrink-0" />
+      </button>
+      {menuAt && (
+        <ContextMenu
+          at={menuAt}
+          label="Servers"
+          onClose={() => setMenuAt(null)}
+          items={[
+            ...configs.map((cfg) => ({
+              id: cfg.id,
+              label: cfg.name,
+              checked: cfg.id === activeId,
+              onSelect: () => switchServer(cfg.id),
+            })),
+            {
+              id: 'add',
+              label: 'Add server',
+              onSelect: () => useUiStore.getState().openServerManager(NEW_SERVER),
+            },
+          ]}
+        />
+      )}
+    </>
   )
 }
 

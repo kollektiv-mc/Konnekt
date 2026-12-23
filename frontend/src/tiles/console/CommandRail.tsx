@@ -42,3 +42,29 @@ export function CommandRail({ serverId }: { serverId: string }) {
     </Panel>
   )
 }
+
+/**
+ * The same commands on a phone, where the rail is hidden: one row of chips
+ * over the command input, scrolled sideways.
+ */
+export function CommandChips({ serverId }: { serverId: string }) {
+  const runner = useCommandRunner(serverId)
+  const { items, run, locked } = runner
+  if (items.length === 0) return null
+  return (
+    <div className="-mx-3 mt-3 flex shrink-0 [scrollbar-width:none] gap-1.5 overflow-x-auto px-3 sm:hidden">
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => run(item)}
+          disabled={locked(item)}
+          className="bg-hover active:bg-active-surface shrink-0 cursor-pointer px-3 py-2 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {item.label}
+        </button>
+      ))}
+      <RunnerDialogs runner={runner} />
+    </div>
+  )
+}

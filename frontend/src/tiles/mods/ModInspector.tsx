@@ -1,6 +1,7 @@
 import { Button } from '../../components/ui/Button'
 import { FadeText } from '../../components/ui/FadeText'
 import { Field, Fields, Inspector, InspectorActions } from '../../components/ui/Inspector'
+import type { PhoneDetail } from '../../components/ui/Inspector'
 import { fmtBytes } from '../../lib/format'
 import { ClientOnlyBadge } from './ClientOnlyBadge'
 import type { InstalledMod, ModUpdateInfo } from './useMods'
@@ -17,13 +18,21 @@ interface Props {
   onAbout: () => void
   onChangeVersion: () => void
   onRemove: () => void
+  detail?: PhoneDetail
 }
 
 /** The right-hand column of the library: the selected mod's facts and what can be done to it. */
-export function ModInspector({ mod, updateInfo, onAbout, onChangeVersion, onRemove }: Props) {
+export function ModInspector({
+  mod,
+  updateInfo,
+  onAbout,
+  onChangeVersion,
+  onRemove,
+  detail,
+}: Props) {
   if (!mod) {
     return (
-      <Inspector className="flex-1">
+      <Inspector className="flex-1" detail={detail}>
         <p className="text-text-muted m-0">No mod selected</p>
       </Inspector>
     )
@@ -35,7 +44,7 @@ export function ModInspector({ mod, updateInfo, onAbout, onChangeVersion, onRemo
   // switch between.
   const canChange = isRemote && !!mod.versionId
   return (
-    <Inspector className="flex-1">
+    <Inspector className="flex-1" detail={detail}>
       <div className="flex min-w-0 flex-col gap-1">
         <h2 className="m-0 text-sm font-semibold">
           <FadeText>{mod.displayName}</FadeText>
