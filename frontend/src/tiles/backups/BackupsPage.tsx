@@ -36,7 +36,7 @@ const COLUMNS: Record<Kind, string> = {
   world: 'grid-cols-[minmax(0,1fr)_120px_170px_110px_130px]',
 }
 // A phone keeps the name, when and the size.
-const PHONE_COLUMNS = 'max-sm:grid-cols-[minmax(0,1fr)_auto_auto]'
+const PHONE_COLUMNS = 'phone:grid-cols-[minmax(0,1fr)_auto_auto]'
 
 interface Confirm {
   title: string
@@ -195,7 +195,7 @@ export function BackupsPage({ serverId }: { serverId: string }) {
   return (
     <Page className="flex-col">
       <section className="bg-surface flex shrink-0 flex-wrap items-stretch">
-        <div className="flex min-w-50 flex-col justify-between gap-3 pb-4 max-sm:w-full">
+        <div className="phone:w-full flex min-w-50 flex-col justify-between gap-3 pb-4">
           <PanelBar title="Backups" className="gap-3">
             <Segmented
               options={[...KINDS]}
@@ -215,10 +215,10 @@ export function BackupsPage({ serverId }: { serverId: string }) {
             ))}
           </div>
         </div>
-        <div className="contents max-sm:hidden">
+        <div className="phone:hidden contents">
           <GrowthBars backups={ofKind} />
         </div>
-        <div className="flex flex-col justify-center gap-2 px-3 py-4 max-sm:w-full max-sm:flex-row max-sm:pt-0 max-sm:*:flex-1">
+        <div className="phone:w-full phone:flex-row phone:pt-0 phone:*:flex-1 flex flex-col justify-center gap-2 px-3 py-4">
           <Button
             variant="accent"
             size="lg"
@@ -274,10 +274,10 @@ export function BackupsPage({ serverId }: { serverId: string }) {
             className={`text-text-muted grid shrink-0 items-center gap-3 px-3 py-2 ${COLUMNS[kind]} ${PHONE_COLUMNS}`}
           >
             <span>Name</span>
-            {kind === 'world' && <span className="max-sm:hidden">World</span>}
+            {kind === 'world' && <span className="phone:hidden">World</span>}
             <span>Created</span>
             <span className="text-right">Size</span>
-            <span className="max-sm:hidden">Tags</span>
+            <span className="phone:hidden">Tags</span>
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" onKeyDown={onListKey}>
@@ -310,7 +310,7 @@ export function BackupsPage({ serverId }: { serverId: string }) {
                     <FadeText>{label(b)}</FadeText>
                   </span>
                   {kind === 'world' && (
-                    <span className="text-text-secondary min-w-0 max-sm:hidden">
+                    <span className="text-text-secondary phone:hidden min-w-0">
                       <FadeText>{b.world ?? ''}</FadeText>
                     </span>
                   )}
@@ -322,7 +322,7 @@ export function BackupsPage({ serverId }: { serverId: string }) {
                   ) : (
                     <span className="text-text-secondary text-right">{fmtBytes(b.sizeBytes)}</span>
                   )}
-                  <span className="text-text-muted min-w-0 max-sm:hidden">
+                  <span className="text-text-muted phone:hidden min-w-0">
                     <FadeText>{b.tags.join(', ')}</FadeText>
                   </span>
                 </button>

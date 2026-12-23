@@ -95,7 +95,7 @@ function DestinationEditor({ initial, onClose }: EditorProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+      <div className="phone:grid-cols-1 grid grid-cols-2 gap-4">
         <FormField label="Name">
           <TextInput
             label="Name"

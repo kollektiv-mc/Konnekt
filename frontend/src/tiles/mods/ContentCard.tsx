@@ -109,7 +109,7 @@ export function ContentCard({
         : 'Install latest version'
   const COLUMNS = compact
     ? 'grid-cols-[24px_minmax(0,1fr)]'
-    : 'grid-cols-[32px_minmax(0,1fr)_90px_90px]'
+    : 'grid-cols-[32px_minmax(0,1fr)_90px_90px] phone:grid-cols-[32px_minmax(0,1fr)]'
 
   return (
     <>
@@ -149,16 +149,16 @@ export function ContentCard({
           </span>
           {!compact && (
             <>
-              <span className="text-text-muted text-right">
+              <span className="text-text-muted phone:hidden text-right">
                 {project.downloads > 0 ? fmtCount(project.downloads) : ''}
               </span>
-              <span className="text-text-muted text-right">
+              <span className="text-text-muted phone:hidden text-right">
                 {project.dateModified ? relativeTime(project.dateModified) : ''}
               </span>
             </>
           )}
         </button>
-        <div className="relative flex w-24 justify-end">
+        <div className="phone:w-auto relative flex w-24 justify-end">
           <Button
             variant="quiet"
             size="sm"

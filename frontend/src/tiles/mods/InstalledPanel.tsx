@@ -92,7 +92,7 @@ const SOURCES: { value: SourceFilter; label: string }[] = [
 ]
 
 // A phone keeps the icon and the name.
-const COLUMNS = 'grid-cols-[24px_minmax(0,1fr)_140px_90px] max-sm:grid-cols-[24px_minmax(0,1fr)]'
+const COLUMNS = 'grid-cols-[24px_minmax(0,1fr)_140px_90px] phone:grid-cols-[24px_minmax(0,1fr)]'
 
 const NOTES = {
   added: 'Added, starts on restart',
@@ -229,7 +229,7 @@ export function InstalledPanel(props: Props) {
             placeholder="Filter"
             value={view.search}
             onChange={(e) => setView({ ...view, search: e.target.value })}
-            className="max-w-86 min-w-24 flex-1 py-1.5! max-sm:order-first max-sm:max-w-none max-sm:basis-full"
+            className="phone:order-first phone:max-w-none phone:basis-full max-w-86 min-w-24 flex-1 py-1.5!"
           />
           <OptionMenu
             label={`Sort: ${SORTS.find((s) => s.value === view.sort)?.label}`}
@@ -287,8 +287,8 @@ export function InstalledPanel(props: Props) {
           <div className={`grid min-w-0 flex-1 items-center gap-3 ${COLUMNS}`}>
             <span />
             <span>Name</span>
-            <span className="max-sm:hidden">Version</span>
-            <span className="text-right max-sm:hidden">Size</span>
+            <span className="phone:hidden">Version</span>
+            <span className="phone:hidden text-right">Size</span>
           </div>
           <span className="w-10 text-right">On</span>
         </div>
@@ -332,10 +332,10 @@ export function InstalledPanel(props: Props) {
                     {updates[mod.fileName]?.updateAvailable && <Tag>Update</Tag>}
                     {mod.clientOnly && <ClientOnlyBadge />}
                   </span>
-                  <span className="text-text-muted min-w-0 max-sm:hidden">
+                  <span className="text-text-muted phone:hidden min-w-0">
                     <FadeText>{mod.versionNumber}</FadeText>
                   </span>
-                  <span className="text-text-muted text-right max-sm:hidden">
+                  <span className="text-text-muted phone:hidden text-right">
                     {fmtBytes(mod.sizeBytes)}
                   </span>
                 </button>
@@ -363,7 +363,7 @@ export function InstalledPanel(props: Props) {
       </Panel>
 
       {/* On a phone what needs attention comes above the list. */}
-      <div className="flex w-80 shrink-0 flex-col gap-1.5 max-sm:order-first max-sm:w-full">
+      <div className="phone:order-first phone:w-full flex w-80 shrink-0 flex-col gap-1.5">
         {attention.length > 0 || restartCount > 0 ? (
           <AttentionPanel
             items={attention}

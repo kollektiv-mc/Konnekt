@@ -19,7 +19,10 @@ vi.mock('../../wailsjs/runtime/runtime', () => ({
 }))
 
 const phone = vi.hoisted(() => ({ on: false }))
-vi.mock('../hooks/useIsPhone', () => ({ useIsPhone: () => phone.on }))
+vi.mock('../hooks/useIsPhone', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../hooks/useIsPhone')>()),
+  useIsPhone: () => phone.on,
+}))
 
 // Vitest runs with `globals: false`, so RTL cannot register its own auto-cleanup.
 afterEach(cleanup)

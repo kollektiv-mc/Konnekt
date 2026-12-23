@@ -50,7 +50,7 @@ export function CommandCell({
       onKeyDown={(e) => e.altKey && onKeyDown(e)}
       onClick={onSelect}
       aria-pressed={selected}
-      className={`flex min-w-0 cursor-pointer touch-none flex-col justify-center p-3 text-left max-sm:min-h-14 max-sm:touch-auto ${
+      className={`phone:min-h-14 phone:touch-auto flex min-w-0 cursor-pointer touch-none flex-col justify-center p-3 text-left ${
         item.kind === 'lifecycle' && item.value === 'force-stop' ? 'text-danger' : ''
       } ${
         lift

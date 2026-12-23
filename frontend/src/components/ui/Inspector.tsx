@@ -36,7 +36,7 @@ export function Inspector({
   return (
     <Panel
       as="aside"
-      className={`w-80 shrink-0 gap-4 overflow-y-auto p-4 max-md:w-64 max-sm:w-full max-sm:overflow-visible ${className}`}
+      className={`phone:w-full phone:overflow-visible w-80 shrink-0 gap-4 overflow-y-auto p-4 max-md:w-64 ${className}`}
     >
       {children}
     </Panel>

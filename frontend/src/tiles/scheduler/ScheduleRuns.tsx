@@ -4,7 +4,7 @@ import { Panel } from '../../components/ui/Panel'
 import { downtimeOf, fmtSpan, resultWord, triggerWord } from './scheduleInfo'
 
 const COLUMNS =
-  'grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,0.7fr)] max-sm:grid-cols-3'
+  'grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,0.7fr)] phone:grid-cols-3'
 
 const monthOf = (d: Date) => d.toLocaleString([], { month: 'short' })
 
@@ -72,8 +72,8 @@ export function RunsTable({ runs }: { runs: models.RunRecord[] }) {
         <span>Started</span>
         <span>Result</span>
         <span>Duration</span>
-        <span className="max-sm:hidden">Downtime</span>
-        <span className="text-right max-sm:hidden">Trigger</span>
+        <span className="phone:hidden">Downtime</span>
+        <span className="phone:hidden text-right">Trigger</span>
       </div>
       {runs.length === 0 && (
         <p className="border-border-subtle border-t-hairline text-text-muted m-0 px-4 py-3">
@@ -94,10 +94,10 @@ export function RunsTable({ runs }: { runs: models.RunRecord[] }) {
             <span className="text-text-secondary whitespace-nowrap">
               {r.status === 'running' ? '' : spanOf(r)}
             </span>
-            <span className="text-text-secondary whitespace-nowrap max-sm:hidden">
+            <span className="text-text-secondary phone:hidden whitespace-nowrap">
               {down > 0 ? fmtSpan(down) : '—'}
             </span>
-            <span className="text-text-secondary text-right max-sm:hidden">
+            <span className="text-text-secondary phone:hidden text-right">
               {triggerWord(r.trigger)}
             </span>
           </div>

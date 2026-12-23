@@ -14,7 +14,7 @@ export function CommandRail({ serverId }: { serverId: string }) {
   const runner = useCommandRunner(serverId)
   const { items, run, locked } = runner
   return (
-    <Panel as="aside" className="w-80 shrink-0 gap-1 overflow-y-auto p-4 max-md:w-64 max-sm:hidden">
+    <Panel as="aside" className="phone:hidden w-80 shrink-0 gap-1 overflow-y-auto p-4 max-md:w-64">
       <h2 className="m-0 flex justify-between text-sm font-semibold">
         Commands
         <span className="text-text-muted font-normal">{items.length}</span>
@@ -52,7 +52,7 @@ export function CommandChips({ serverId }: { serverId: string }) {
   const { items, run, locked } = runner
   if (items.length === 0) return null
   return (
-    <div className="-mx-3 mt-3 flex shrink-0 [scrollbar-width:none] gap-1.5 overflow-x-auto px-3 sm:hidden">
+    <div className="desk:hidden -mx-3 mt-3 flex shrink-0 [scrollbar-width:none] gap-1.5 overflow-x-auto px-3">
       {items.map((item) => (
         <button
           key={item.id}

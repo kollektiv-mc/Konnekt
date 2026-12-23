@@ -37,11 +37,11 @@ export function PanelBar({
   return (
     // On a phone the top bar carries the title, and the controls wrap.
     <div
-      className={`flex h-[42px] shrink-0 items-center gap-2 px-3 max-sm:h-auto max-sm:min-h-[42px] max-sm:flex-wrap max-sm:py-1.5 ${
-        children === undefined ? 'max-sm:hidden' : ''
+      className={`phone:h-auto phone:min-h-[42px] phone:flex-wrap phone:py-1.5 flex h-[42px] shrink-0 items-center gap-2 px-3 ${
+        children === undefined ? 'phone:hidden' : ''
       } ${className}`}
     >
-      <h1 className="m-0 text-sm font-semibold whitespace-nowrap max-sm:hidden">{title}</h1>
+      <h1 className="phone:hidden m-0 text-sm font-semibold whitespace-nowrap">{title}</h1>
       {children}
     </div>
   )
@@ -51,7 +51,7 @@ export function PanelBar({
 export function Page({ className = '', children }: { className?: string; children: ReactNode }) {
   return (
     <div
-      className={`flex h-full min-h-0 gap-1.5 max-sm:flex-col max-sm:overflow-y-auto ${className}`}
+      className={`phone:flex-col phone:overflow-y-auto flex h-full min-h-0 gap-1.5 ${className}`}
     >
       {children}
     </div>

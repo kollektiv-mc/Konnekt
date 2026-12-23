@@ -99,7 +99,7 @@ export function TopBar() {
       >
         <Icon icon={Menu} strokePx={1.25} />
       </button>
-      <span className="mr-6 flex items-center text-sm font-semibold max-sm:hidden">Konnekt</span>
+      <span className="phone:hidden mr-6 flex items-center text-sm font-semibold">Konnekt</span>
       <ServerTabs />
       {/* The empty stretch drags the window, and a double-click on it
           maximizes: no runtime gives a frameless window that for free. */}
@@ -458,7 +458,7 @@ function LayoutEditActions() {
   }
   return (
     <>
-      <span className="text-text-secondary mr-2 whitespace-nowrap max-sm:hidden">
+      <span className="text-text-secondary phone:hidden mr-2 whitespace-nowrap">
         Editing layout: {name}
       </span>
       {!isBuiltInLayout(name) && <Button onClick={remove}>Delete</Button>}

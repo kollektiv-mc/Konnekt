@@ -127,8 +127,8 @@ export function ConfigForm({ format, content, original, onChange }: Props) {
   }
 
   return (
-    <div className="-mx-6 h-full overflow-y-auto px-6 pb-4 max-sm:-mx-4 max-sm:px-4">
-      <div className="grid grid-cols-2 items-start gap-x-8 max-sm:grid-cols-1">
+    <div className="phone:-mx-4 phone:px-4 -mx-6 h-full overflow-y-auto px-6 pb-4">
+      <div className="phone:grid-cols-1 grid grid-cols-2 items-start gap-x-8">
         {[left, right].map((column, c) => (
           <div key={c} className="min-w-0 pt-3">
             {column.map((f, i) => (

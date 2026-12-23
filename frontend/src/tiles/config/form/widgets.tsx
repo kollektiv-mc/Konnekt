@@ -51,13 +51,15 @@ function FieldRow({
 }) {
   return (
     <div
-      className={`grid min-h-12 grid-cols-[minmax(0,200px)_minmax(0,1fr)] gap-4 max-sm:grid-cols-2 ${
+      className={`phone:grid-cols-2 grid min-h-12 grid-cols-[minmax(0,200px)_minmax(0,1fr)] gap-4 ${
         top ? 'items-start py-2' : 'items-center'
       }`}
     >
       <Tooltip text={field.description}>
         <span className={`text-text-secondary min-w-0 ${top ? 'py-2' : ''}`}>
-          <FadeText>{field.label}</FadeText>
+          {/* Half a phone's width cuts most labels, so there they wrap. */}
+          <FadeText className="phone:hidden">{field.label}</FadeText>
+          <span className="desk:hidden block py-1 break-words">{field.label}</span>
         </span>
       </Tooltip>
       {children}

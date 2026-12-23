@@ -20,7 +20,7 @@ const DRAG_THRESHOLD = 5
 const ALL_IDS: ReadonlySet<string> = new Set(TILE_REGISTRY.map((t) => t.id))
 
 const ROW =
-  'relative flex min-h-9 max-sm:min-h-11 w-full shrink-0 items-center gap-2 px-3 py-2 text-left text-text-primary duration-fast transition-colors'
+  'relative flex min-h-9 phone:min-h-11 w-full shrink-0 items-center gap-2 px-3 py-2 text-left text-text-primary duration-fast transition-colors'
 const HEADING = 'text-text-secondary m-0 px-3 text-base font-semibold'
 
 /**
@@ -34,7 +34,14 @@ const HEADING = 'text-text-secondary m-0 px-3 text-base font-semibold'
  * hidden once the slide ends, so the panel parked off the edge throws no
  * shadow into the window.
  */
-export function MenuDrawer({ pinned = false }: { pinned?: boolean }) {
+export function MenuDrawer({
+  pinned = false,
+  covered = false,
+}: {
+  pinned?: boolean
+  /** Pinned, a page lies over it: it stays drawn under the page, out of reach. */
+  covered?: boolean
+}) {
   const open = useUiStore((s) => s.drawerOpen) || pinned
   const setDrawerOpen = useUiStore((s) => s.setDrawerOpen)
   const activeId = useServerConfigStore((s) => s.activeId)
@@ -65,9 +72,9 @@ export function MenuDrawer({ pinned = false }: { pinned?: boolean }) {
       )}
       <nav
         aria-label="Menu"
-        inert={!open}
-        className={`bg-overlay duration-panel ease-standard z-modal absolute top-0 bottom-0 left-0 flex w-[280px] flex-col gap-0.5 overflow-y-auto px-2 py-3 transition-[translate,visibility] max-sm:w-full ${
-          pinned ? '' : 'shadow-overlay'
+        inert={!open || covered}
+        className={`bg-overlay duration-panel ease-standard phone:w-full absolute top-0 bottom-0 left-0 flex w-[280px] flex-col gap-0.5 overflow-y-auto px-2 py-3 transition-[translate,visibility] ${
+          pinned ? 'z-0' : 'shadow-overlay z-modal'
         } ${open ? 'visible translate-x-0' : 'invisible -translate-x-full'}`}
       >
         {/* Pinned, the menu is a phone's home screen: the server's state comes

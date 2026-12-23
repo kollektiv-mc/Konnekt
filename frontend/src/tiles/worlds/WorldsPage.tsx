@@ -14,7 +14,7 @@ const WorldsScene = lazy(() =>
 )
 
 const COLUMNS =
-  'grid-cols-[minmax(0,1fr)_80px_100px_120px] max-sm:grid-cols-[minmax(0,1fr)_auto_auto]'
+  'grid-cols-[minmax(0,1fr)_80px_100px_120px] phone:grid-cols-[minmax(0,1fr)_auto_auto]'
 
 interface Props {
   worlds: ReturnType<typeof useWorlds>
@@ -44,10 +44,10 @@ export function WorldsPage({ worlds: state, backups }: Props) {
           <span>Name</span>
           <span />
           <span className="text-right">Size</span>
-          <span className="max-sm:hidden">Played</span>
+          <span className="phone:hidden">Played</span>
         </div>
 
-        <div className="flex max-h-[45%] shrink-0 flex-col overflow-y-auto max-sm:max-h-none max-sm:flex-1">
+        <div className="phone:max-h-none phone:flex-1 flex max-h-[45%] shrink-0 flex-col overflow-y-auto">
           {worlds.map((w) => (
             <button
               key={w.name}
@@ -66,7 +66,7 @@ export function WorldsPage({ worlds: state, backups }: Props) {
               </span>
               <span className="text-accent">{w.active ? 'Active' : ''}</span>
               <span className="text-text-secondary text-right">{fmtBytes(w.totalSize)}</span>
-              <span className="text-text-secondary max-sm:hidden">
+              <span className="text-text-secondary phone:hidden">
                 {w.meta.found && w.meta.lastPlayed > 0
                   ? relativeMs(w.meta.lastPlayed)
                   : relativeMs(w.modified)}

@@ -25,6 +25,20 @@
   --z-index-splash: 500;
 }
 
+/* A phone, held either way: narrower than Tailwind's `sm`, or shorter than any
+   desktop window (main.go's minimum is 600px tall), which is a phone on its
+   side. `phone:` replaces `max-sm:` and `desk:` replaces `sm:`, so the two
+   layouts switch on one condition, which src/hooks/useIsPhone.ts mirrors. */
+@custom-variant phone {
+  @media (max-width: 639.98px) {
+    @slot;
+  }
+  @media (max-height: 499.98px) {
+    @slot;
+  }
+}
+@custom-variant desk (@media (min-width: 640px) and (min-height: 500px));
+
 /* Tailwind pairs each of its own text sizes with a line height (1.5 on
    `text-base`), and the token layer replaces only the sizes. The boards in
    docs/design/app are drawn at each font's own line height and every row there

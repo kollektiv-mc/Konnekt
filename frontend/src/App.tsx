@@ -90,8 +90,8 @@ function App() {
     if (!settingsOpen || SettingsModal) return
     void import('./components/SettingsModal').then((m) => setSettingsModal(() => m.SettingsModal))
   }, [settingsOpen, SettingsModal])
-  // Below 640px the menu is the home screen and a maximized tile is a page, so
-  // the two swap on this and the grid is never drawn.
+  // Below 640px the menu is the home screen and a maximized tile is a page
+  // over it, and the grid is never drawn.
   const pageOpen = useUiStore(
     (s) => s.maximizedTileId !== null || s.settingsOpen || s.serverManagerOpen,
   )
@@ -642,9 +642,9 @@ function App() {
         {SettingsModal && <SettingsModal />}
         <ServerManager />
         {/* After the pages, so the menu opens over Settings as it does over a
-            tile. A phone never draws the grid: with no tile open the menu is
-            the page. */}
-        <MenuDrawer pinned={isPhone && !pageOpen} />
+            tile. A phone never draws the grid: the menu is the home screen,
+            drawn under every page, so a page leaving shows it. */}
+        <MenuDrawer pinned={isPhone} covered={isPhone && pageOpen} />
       </div>
 
       <EulaModal serverId={eulaFor} onClose={() => setEulaFor(null)} />

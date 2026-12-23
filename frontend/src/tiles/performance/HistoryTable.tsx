@@ -9,18 +9,20 @@ import { ChevronDown } from '../../lib/icons'
 type SortKey = 'timestamp' | 'tps' | 'ramUsedMB' | 'ramPct' | 'cpuPercent' | 'players'
 type SortDir = 'asc' | 'desc'
 
-const COLUMNS: { key: SortKey; label: string }[] = [
+// On a phone's width the megabytes go and the percentage takes the plain name.
+const COLUMNS: { key: SortKey; label: string; phone?: string }[] = [
   { key: 'timestamp', label: 'Time' },
   { key: 'tps', label: 'TPS' },
-  { key: 'ramUsedMB', label: 'Memory (MB)' },
-  { key: 'ramPct', label: 'Memory %' },
+  { key: 'ramUsedMB', label: 'Memory (MB)', phone: '' },
+  { key: 'ramPct', label: 'Memory %', phone: 'Memory' },
   { key: 'cpuPercent', label: 'CPU %' },
   { key: 'players', label: 'Players' },
 ]
 
 // Header and rows share one grid so the columns agree, and both reserve the
 // same scrollbar gutter so the body's bar does not push its columns out of line.
-const ROW = 'grid grid-cols-6 gap-3 px-3'
+const ROW = 'grid grid-cols-6 gap-3 px-3 phone:grid-cols-[auto_repeat(4,minmax(0,1fr))]'
+const PHONE_HIDDEN = 'phone:hidden'
 const GUTTER = '[scrollbar-gutter:stable]'
 
 const avg = (arr: number[]) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0)
@@ -81,7 +83,7 @@ export function HistoryTable({ samples }: { samples: StatsSnapshot[] }) {
   return (
     <Panel className="flex-1 pt-1">
       <div className={`${ROW} shrink-0 overflow-y-hidden py-2 ${GUTTER}`}>
-        {COLUMNS.map(({ key, label }) => (
+        {COLUMNS.map(({ key, label, phone }) => (
           <button
             key={key}
             type="button"
@@ -89,9 +91,16 @@ export function HistoryTable({ samples }: { samples: StatsSnapshot[] }) {
             aria-label={`Sort by ${label}`}
             className={`duration-fast flex cursor-pointer items-center gap-1 text-left whitespace-nowrap transition-colors ${
               sortKey === key ? 'text-text-primary' : 'text-text-muted hover:text-text-secondary'
-            }`}
+            } ${phone === '' ? PHONE_HIDDEN : ''}`}
           >
-            {label}
+            {phone ? (
+              <>
+                <span className="phone:hidden">{label}</span>
+                <span className="desk:hidden">{phone}</span>
+              </>
+            ) : (
+              label
+            )}
             {sortKey === key && (
               <Icon
                 icon={ChevronDown}
@@ -105,7 +114,8 @@ export function HistoryTable({ samples }: { samples: StatsSnapshot[] }) {
 
       <div className={`min-h-0 flex-1 overflow-y-auto ${GUTTER}`}>
         {samples.length > 0 && (
-          <div className={`${ROW} text-text-secondary bg-hover py-1.5`}>
+          // Three figures to a cell do not fit a phone's columns; the charts carry them there.
+          <div className={`${ROW} text-text-secondary bg-hover phone:hidden py-1.5`}>
             <span>Min · avg · max</span>
             <span className={tpsColor(summary.avgTps)}>{summary.tps}</span>
             <span>{summary.ram}</span>
@@ -123,7 +133,7 @@ export function HistoryTable({ samples }: { samples: StatsSnapshot[] }) {
               <Digits text={fmtTime(row.timestamp)} />
             </span>
             <span className={tpsColor(row.tps)}>{fmtTps(row.tps)}</span>
-            <span className="text-text-secondary">
+            <span className={`text-text-secondary ${PHONE_HIDDEN}`}>
               {Math.round(row.ramUsedMB)} / {Math.round(row.ramTotalMB)}
             </span>
             <span className="text-text-secondary">{row.ramPct.toFixed(0)}%</span>

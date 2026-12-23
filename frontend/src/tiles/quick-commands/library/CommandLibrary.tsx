@@ -162,7 +162,7 @@ export function CommandLibrary({ serverId }: { serverId: string }) {
             placeholder="Search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-[284px] shrink py-1.5! max-sm:order-first max-sm:w-full"
+            className="phone:order-first phone:w-full w-[284px] shrink py-1.5!"
           />
           <div className="ml-auto flex shrink-0 gap-2">
             <Button onClick={() => setKommandsOpen(true)}>From Kommands</Button>
@@ -284,7 +284,7 @@ function CommandSection({
   return (
     <div className="flex flex-col gap-2">
       <span className="text-text-muted pl-3">{label}</span>
-      <div className="grid grid-cols-4 gap-1.5 max-xl:grid-cols-3 max-sm:grid-cols-2">
+      <div className="phone:grid-cols-2 grid grid-cols-4 gap-1.5 max-xl:grid-cols-3">
         {members.map((item, i) => (
           <CommandCell
             key={item.id}

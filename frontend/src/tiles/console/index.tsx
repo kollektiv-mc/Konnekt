@@ -246,13 +246,13 @@ function ConsolePage({ serverId }: { serverId: string }) {
   return (
     <Page>
       <Panel className="flex-1 p-3">
-        <div className="flex items-center gap-2 pb-3 max-sm:flex-wrap">
+        <div className="phone:flex-wrap flex items-center gap-2 pb-3">
           <TextInput
             label="Filter lines"
             placeholder="Filter"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-[304px] shrink max-sm:w-full"
+            className="phone:w-full w-[304px] shrink"
           />
           <Segmented
             label="Lines"
@@ -282,7 +282,7 @@ function ConsolePage({ serverId }: { serverId: string }) {
               Clear
             </Button>
             <IconButton
-              className="max-sm:hidden"
+              className="phone:hidden"
               onClick={() =>
                 updateSettings({ consoleQuickCommandsCollapsed: !quickCommandsCollapsed }).catch(
                   () => {},
@@ -326,7 +326,7 @@ function ConsolePage({ serverId }: { serverId: string }) {
         )}
 
         <CommandChips serverId={serverId} />
-        <form onSubmit={handleSubmit} className="mt-3 max-sm:mt-1.5">
+        <form onSubmit={handleSubmit} className="phone:mt-1.5 mt-3">
           <CommandField
             value={input}
             onChange={setInput}

@@ -40,7 +40,7 @@ const LIST_OPTIONS = LISTS.map(({ value, label }) => ({ value, label }))
 
 // A phone keeps the avatar, the name and the status.
 const COLUMNS =
-  'grid-cols-[28px_minmax(0,1fr)_120px_80px_170px] max-sm:grid-cols-[28px_minmax(0,1fr)_auto]'
+  'grid-cols-[28px_minmax(0,1fr)_120px_80px_170px] phone:grid-cols-[28px_minmax(0,1fr)_auto]'
 
 function statusOf(p: Player): string {
   if (p.online) return 'Online'
@@ -103,15 +103,15 @@ export function PlayerRoster({ players, reachable, serverId, onMutated }: Props)
             placeholder="Search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="ml-auto w-66 py-1.5! max-sm:order-first max-sm:ml-0 max-sm:w-full"
+            className="phone:order-first phone:ml-0 phone:w-full ml-auto w-66 py-1.5!"
           />
         </PanelBar>
 
         <div className={`text-text-muted grid shrink-0 items-center gap-3 px-3 py-1 ${COLUMNS}`}>
           <span />
           <SortHead label="Name" active={sortBy === 'name'} onClick={() => setSortBy('name')} />
-          <span className="max-sm:hidden">Group</span>
-          <span className="max-sm:hidden">
+          <span className="phone:hidden">Group</span>
+          <span className="phone:hidden">
             <SortHead
               label="OP level"
               active={sortBy === 'opLevel'}
@@ -142,10 +142,10 @@ export function PlayerRoster({ players, reachable, serverId, onMutated }: Props)
                 <span className="font-medium">
                   <FadeText>{p.name}</FadeText>
                 </span>
-                <span className="text-text-secondary min-w-0 max-sm:hidden">
+                <span className="text-text-secondary phone:hidden min-w-0">
                   <FadeText>{p.primaryGroup}</FadeText>
                 </span>
-                <span className="text-text-secondary max-sm:hidden">{p.opLevel}</span>
+                <span className="text-text-secondary phone:hidden">{p.opLevel}</span>
                 <span className={p.banned ? 'text-danger' : 'text-text-secondary'}>
                   {p.banned ? 'Banned' : statusOf(p)}
                 </span>

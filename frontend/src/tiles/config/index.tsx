@@ -146,7 +146,7 @@ export function ConfigTile({ serverId, maximized }: TileProps) {
   return (
     <div className="flex h-full min-h-0">
       <div
-        className="flex shrink-0 max-sm:w-full!"
+        className="phone:w-full! flex shrink-0"
         // eslint-disable-next-line no-restricted-syntax -- sidebarWidth is a live drag-computed value
         style={{ width: sidebarWidth }}
       >
@@ -166,7 +166,7 @@ export function ConfigTile({ serverId, maximized }: TileProps) {
       {/* The 6px gap between the two panels is the resize handle. */}
       <div
         onMouseDown={onHandleMouseDown}
-        className="hover:bg-hover w-1.5 shrink-0 cursor-col-resize max-sm:hidden"
+        className="hover:bg-hover phone:hidden w-1.5 shrink-0 cursor-col-resize"
       />
 
       <Suspense fallback={<div className="min-w-0 flex-1" />}>
