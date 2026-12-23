@@ -42,7 +42,7 @@ export function RemoteSession() {
     <>
       {device !== '' && (
         <Tooltip text={`Signed in as ${device}`}>
-          <span className="text-text-muted max-w-40 truncate text-xs max-sm:hidden">{device}</span>
+          <span className="text-text-muted phone:hidden max-w-40 truncate text-xs">{device}</span>
         </Tooltip>
       )}
       <Button

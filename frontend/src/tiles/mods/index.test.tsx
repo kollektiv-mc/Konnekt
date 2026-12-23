@@ -6,6 +6,8 @@ import { ModsTile } from './index'
 import { useServerConfigStore } from '../../stores/useServerConfigStore'
 import { isRemoteBrowser } from '../../lib/ipc'
 import type { ServerConfig } from '../../types'
+import { useServerStore } from '../../stores/useServerStore'
+import { useIsPhone } from '../../hooks/useIsPhone'
 import { TileShapeContext } from '../TileWrapper/useTileShape'
 
 vi.mock('../../../wailsjs/go/main/App')
@@ -14,12 +16,19 @@ vi.mock('../../lib/ipc', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/ipc')>()),
   isRemoteBrowser: vi.fn(() => false),
 }))
+vi.mock('../../hooks/useIsPhone', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../hooks/useIsPhone')>()),
+  useIsPhone: vi.fn(() => false),
+}))
+const modsData = vi.hoisted(() => ({ installed: [] as unknown[] }))
 const installLocal = vi.hoisted(() => vi.fn<() => Promise<void>>(() => Promise.resolve()))
 // Data fields are explicit; every function the tile calls falls through to a no-op.
 vi.mock('./useMods', () => {
   const data: Record<string, unknown> = {
     installLocal,
-    installed: [],
+    get installed() {
+      return modsData.installed
+    },
     updates: {},
     searchResults: [],
     categories: [],
@@ -40,6 +49,9 @@ vi.mock('./useMods', () => {
 afterEach(() => {
   cleanup()
   vi.mocked(isRemoteBrowser).mockReturnValue(false)
+  vi.mocked(useIsPhone).mockReturnValue(false)
+  modsData.installed = []
+  useServerStore.getState().reset()
 })
 
 const stored = {
@@ -134,6 +146,22 @@ describe('ModsTile', () => {
     // A second try clears it.
     fireEvent.click(screen.getByRole('button', { name: 'Add files' }))
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  })
+
+  it('opens what needs attention as its own page on a phone', async () => {
+    vi.mocked(useIsPhone).mockReturnValue(true)
+    useServerStore.setState((s) => ({ status: { ...s.status, running: true } }))
+    modsData.installed = [
+      { fileName: 'a.jar', displayName: 'Alpha', iconUrl: '', enabled: false, sizeBytes: 1 },
+    ]
+    render(<ModsTile serverId="alpha" maximized />)
+
+    const row = await screen.findByText('Needs attention', { selector: 'button *' })
+    const page = () => screen.getByLabelText('Turn on Alpha').closest('[inert]')
+    expect(page()).not.toBeNull()
+
+    fireEvent.click(row)
+    expect(page()).toBeNull()
   })
 
   it('offers Add files on the desktop and not in a remote browser', async () => {

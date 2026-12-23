@@ -35,8 +35,13 @@ export function PanelBar({
   children?: ReactNode
 }) {
   return (
-    <div className={`flex h-[42px] shrink-0 items-center gap-2 px-3 ${className}`}>
-      <h1 className="m-0 text-sm font-semibold whitespace-nowrap">{title}</h1>
+    // On a phone the top bar carries the title, and the controls wrap.
+    <div
+      className={`phone:h-auto phone:min-h-[42px] phone:flex-wrap phone:py-1.5 flex h-[42px] shrink-0 items-center gap-2 px-3 ${
+        children === undefined ? 'phone:hidden' : ''
+      } ${className}`}
+    >
+      <h1 className="phone:hidden m-0 text-sm font-semibold whitespace-nowrap">{title}</h1>
       {children}
     </div>
   )
@@ -44,5 +49,11 @@ export function PanelBar({
 
 /** The frame a maximized tile's panels sit in: a row with the panel gap. */
 export function Page({ className = '', children }: { className?: string; children: ReactNode }) {
-  return <div className={`flex h-full min-h-0 gap-1.5 ${className}`}>{children}</div>
+  return (
+    <div
+      className={`phone:flex-col phone:overflow-y-auto flex h-full min-h-0 gap-1.5 ${className}`}
+    >
+      {children}
+    </div>
+  )
 }

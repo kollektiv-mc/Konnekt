@@ -124,7 +124,9 @@ const EDGE = '[^A-Za-z0-9_-]'
 // Not followed by a colon: `font-display: swap` in an @font-face block is the
 // CSS descriptor, not the font-display class.
 const usePattern = (cls) => new RegExp(`(^|${EDGE})${cls}(?!:)(${EDGE}|$)`)
-const rulePattern = (cls) => new RegExp(`\\.${cls}(${EDGE}|$)`)
+// A class written only behind a variant (`phone:text-md`) compiles to a rule
+// whose selector carries the variant: `.phone\:text-md`.
+const rulePattern = (cls) => new RegExp(`\\.(?:[A-Za-z0-9_-]+\\\\:)*${cls}(${EDGE}|$)`)
 
 async function filesUnder(dir, exts) {
   const out = []

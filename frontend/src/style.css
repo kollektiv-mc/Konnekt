@@ -25,6 +25,20 @@
   --z-index-splash: 500;
 }
 
+/* A phone, held either way: narrower than Tailwind's `sm`, or shorter than any
+   desktop window (main.go's minimum is 600px tall), which is a phone on its
+   side. `phone:` replaces `max-sm:` and `desk:` replaces `sm:`, so the two
+   layouts switch on one condition, which src/hooks/useIsPhone.ts mirrors. */
+@custom-variant phone {
+  @media (max-width: 639.98px) {
+    @slot;
+  }
+  @media (max-height: 499.98px) {
+    @slot;
+  }
+}
+@custom-variant desk (@media (min-width: 640px) and (min-height: 500px));
+
 /* Tailwind pairs each of its own text sizes with a line height (1.5 on
    `text-base`), and the token layer replaces only the sizes. The boards in
    docs/design/app are drawn at each font's own line height and every row there
@@ -254,15 +268,18 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 /* A hairline frame drawn inside the box, so it never adds to the box's size
-   and a panel that gains one (layout editing, a selected skin) does not move. */
+   and a panel that gains one (layout editing, a selected skin) does not move.
+   An outline rather than an inset box-shadow: Safari on iOS draws a half-pixel
+   inset shadow on two sides only. */
 @utility ring-hairline {
-  box-shadow: inset 0 0 0 var(--border-hairline) var(--border-hover);
+  outline: var(--border-hairline) solid var(--border-hover);
+  outline-offset: calc(-1 * var(--border-hairline));
 }
 /* The same frame on a tile being carried across the dashboard, raised off it. */
 @utility ring-hairline-raised {
-  box-shadow:
-    inset 0 0 0 var(--border-hairline) var(--border-hover),
-    var(--overlay-shadow);
+  outline: var(--border-hairline) solid var(--border-hover);
+  outline-offset: calc(-1 * var(--border-hairline));
+  box-shadow: var(--overlay-shadow);
 }
 
 /* Text too long for its box fades out at the end, never wraps or shows dots

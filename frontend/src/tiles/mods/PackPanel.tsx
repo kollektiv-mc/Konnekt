@@ -195,7 +195,7 @@ function PackView({
   return (
     <>
       <PanelBar title={<PackTitle>Pack</PackTitle>}>
-        <span className="text-text-secondary min-w-0 flex-1">
+        <span className="text-text-secondary phone:basis-full min-w-0 flex-1">
           <FadeText copy={source.address}>{source.address}</FadeText>
         </span>
         <Button onClick={onEdit}>Change</Button>

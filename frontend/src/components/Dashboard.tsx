@@ -9,7 +9,7 @@ import { TileFallback, TilePanel } from '../tiles/TileWrapper'
 import { ErrorBoundary } from './ErrorBoundary'
 import { NEW_SERVER } from './ServerManager'
 import { PageLayer } from './ui/PageLayer'
-import { PAGE_MS } from '../hooks/usePageFade'
+import { pageMs } from '../hooks/usePageFade'
 import { DURATION_MS } from '../styles/tokens'
 import {
   GRID_COLS,
@@ -119,11 +119,12 @@ export function Dashboard() {
     setMaximizedId(id)
   }, [])
 
-  // Before paint, so the top bar never reads "Close …" over a page already gone.
+  // Before paint, so the top bar never reads "Close …" over a page already
+  // going: it and a phone's home screen come back as the page starts to leave.
   useLayoutEffect(() => {
-    setMaximizedTileId(maximizedId)
+    setMaximizedTileId(closing ? null : maximizedId)
     return () => setMaximizedTileId(null)
-  }, [maximizedId, setMaximizedTileId])
+  }, [maximizedId, closing, setMaximizedTileId])
 
   // Requests from outside (the menu, a toast, a process in the top bar). The
   // open tile again stays; another tile's page fades in over this one.
@@ -146,7 +147,7 @@ export function Dashboard() {
 
   useEffect(() => {
     if (!leavingId) return
-    const timer = setTimeout(() => setLeavingId(null), PAGE_MS)
+    const timer = setTimeout(() => setLeavingId(null), pageMs())
     return () => clearTimeout(timer)
   }, [leavingId])
 
@@ -162,7 +163,7 @@ export function Dashboard() {
     const timer = setTimeout(() => {
       setMaximizedId(null)
       setClosing(false)
-    }, PAGE_MS)
+    }, pageMs())
     return () => clearTimeout(timer)
   }, [closing])
 
@@ -365,7 +366,7 @@ export function Dashboard() {
       return
     }
     if (!held) return
-    const timer = setTimeout(() => setHeld(false), PAGE_MS)
+    const timer = setTimeout(() => setHeld(false), pageMs())
     return () => clearTimeout(timer)
   }, [adding, held, maximizedId])
   const blank = adding || held
@@ -379,7 +380,7 @@ export function Dashboard() {
         inert={maximized !== undefined}
         // While a tile is carried the pointer belongs to the gesture: a row
         // it passes over must not light up, on that tile or under it.
-        className={`grid h-full grid-cols-12 grid-rows-12 gap-1.5 px-1.5 pb-1.5 max-sm:hidden ${
+        className={`phone:hidden grid h-full grid-cols-12 grid-rows-12 gap-1.5 px-1.5 pb-1.5 ${
           movingId ? 'cursor-grabbing *:pointer-events-none' : ''
         }`}
       >

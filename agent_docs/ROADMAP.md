@@ -350,10 +350,11 @@ under "Adding a tile" below is that cost, per tile.
   collapsed nav section; `GET /api/session` tells the page who the desktop
   says it is and which calls wait for approval, and `RemoteBanner` says so
   while one does; `POST /api/logout` and a Sign out in the title bar, where
-  the window buttons are not drawn; the controls behind native dialogs and
+  the window buttons are not drawn (on a phone, on the home screen); the controls behind native dialogs and
   "open folder" are not drawn either, nor the settings that change how the
-  host behaves; `/favicon.ico` is the app icon. A layout for a phone's width
-  is not built: the grid is the desktop's six columns at any width.
+  host behaves; `/favicon.ico` is the app icon. A phone gets a layout of
+  its own: the menu is the home screen, a tool is a page over it, and a list
+  opens its detail as a page (`.claude/rules/frontend-style.md`, Phone layout).
 
 - [x] **Phase 4 — Tunnel transport** ([#46](../../issues/46)). What is on
   disk: `backend/services/tunnel.go` runs Cloudflare's `cloudflared` as a

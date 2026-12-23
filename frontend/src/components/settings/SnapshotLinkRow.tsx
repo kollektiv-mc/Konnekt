@@ -56,12 +56,15 @@ export function SnapshotLinkRow({ destination }: { destination: Destination }) {
   return (
     <div className="flex flex-col">
       <ListRow label="Snapshot link" sub={isPrivate ? 'Private link' : 'Public'}>
-        <Toggle
-          label={`Private link for ${destination.name}`}
-          checked={isPrivate}
-          disabled={busy}
-          onChange={() => setConfirming('mode')}
-        />
+        {/* Last on a phone, at the row's end with every other switch. */}
+        <span className="phone:order-last flex">
+          <Toggle
+            label={`Private link for ${destination.name}`}
+            checked={isPrivate}
+            disabled={busy}
+            onChange={() => setConfirming('mode')}
+          />
+        </span>
         <CopyButton text={fetchLink} label="Copy link" onResult={onCopied} />
         {isPrivate && (
           <Button

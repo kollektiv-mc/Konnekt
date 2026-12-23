@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect, lazy, Suspense } from 'react'
 import { RestartServer } from '../../../wailsjs/go/main/App'
 import { hasWailsBridge } from '../../lib/ipc'
 import { useServerStore } from '../../stores/useServerStore'
+import { DetailPane } from '../../components/ui/DetailPane'
 import { useUiStore } from '../../stores/useUiStore'
 import { UnsavedChangesDialog } from '../../components/UnsavedChangesDialog'
 import { useDirtyGuard } from '../../hooks/useDirtyGuard'
@@ -25,6 +26,7 @@ export function ConfigTile({ serverId, maximized }: TileProps) {
   // each change re-rendered the open editor.
   const running = useServerStore((s) => s.status.running)
   const [search, setSearch] = useState('')
+  const [detailOpen, setDetailOpen] = useState(false)
   const [sidebarWidth, setSidebarWidth] = useState(SIDEBAR_DEFAULT)
   const dragging = useRef(false)
   const startX = useRef(0)
@@ -136,6 +138,7 @@ export function ConfigTile({ serverId, maximized }: TileProps) {
   }
 
   function handleSelect(relPath: string) {
+    setDetailOpen(true)
     if (relPath === selectedRelPath) return
     confirm.guard(() => void selectFile(relPath))
   }
@@ -143,7 +146,7 @@ export function ConfigTile({ serverId, maximized }: TileProps) {
   return (
     <div className="flex h-full min-h-0">
       <div
-        className="flex shrink-0"
+        className="phone:w-full! flex shrink-0"
         // eslint-disable-next-line no-restricted-syntax -- sidebarWidth is a live drag-computed value
         style={{ width: sidebarWidth }}
       >
@@ -163,24 +166,34 @@ export function ConfigTile({ serverId, maximized }: TileProps) {
       {/* The 6px gap between the two panels is the resize handle. */}
       <div
         onMouseDown={onHandleMouseDown}
-        className="hover:bg-hover w-1.5 shrink-0 cursor-col-resize"
+        className="hover:bg-hover phone:hidden w-1.5 shrink-0 cursor-col-resize"
       />
 
       <Suspense fallback={<div className="min-w-0 flex-1" />}>
-        <EditorPanel
-          file={selectedFile}
-          content={content}
-          original={originalContent}
-          onChange={setContent}
-          isDirty={isDirty}
-          loading={loadingContent}
-          saving={saving}
-          saveError={saveError}
-          isRunning={running}
-          onSave={() => void save()}
-          onRevert={revert}
-          onRestart={handleRestart}
-        />
+        <DetailPane
+          detail={{
+            open: detailOpen && selectedFile !== null,
+            label: selectedFile?.name ?? 'File',
+            // Leaving the file with unsaved edits asks first, as a switch does.
+            onBack: () => confirm.guard(() => setDetailOpen(false)),
+          }}
+          className="flex min-w-0 flex-1"
+        >
+          <EditorPanel
+            file={selectedFile}
+            content={content}
+            original={originalContent}
+            onChange={setContent}
+            isDirty={isDirty}
+            loading={loadingContent}
+            saving={saving}
+            saveError={saveError}
+            isRunning={running}
+            onSave={() => void save()}
+            onRevert={revert}
+            onRestart={handleRestart}
+          />
+        </DetailPane>
       </Suspense>
 
       <UnsavedChangesDialog

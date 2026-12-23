@@ -1,22 +1,42 @@
 import type { ReactNode } from 'react'
+import { detailPageClass, usePhoneDetail } from '../../hooks/usePhoneDetail'
+import type { PhoneDetail } from '../../hooks/usePhoneDetail'
 import { FadeText } from './FadeText'
 import { Panel } from './Panel'
 
+export type { PhoneDetail }
+
 /**
  * The right-hand panel of a maximized tile: 320px wide, 16px padding, on
- * every tile alike. Its buttons are neutral and sit at the bottom.
+ * every tile alike. Its buttons are neutral and sit at the bottom. On a phone
+ * it sits under the page's other panels, or with `detail` it is a page a row
+ * of the list opens.
  */
 export function Inspector({
   className = '',
+  detail,
   children,
 }: {
   className?: string
+  detail?: PhoneDetail
   children: ReactNode
 }) {
+  const { asPage, open } = usePhoneDetail(detail)
+  if (asPage) {
+    return (
+      <Panel
+        as="aside"
+        inert={!open}
+        className={`${detailPageClass(open)} bg-surface-solid! gap-4 p-3 ${className}`}
+      >
+        {children}
+      </Panel>
+    )
+  }
   return (
     <Panel
       as="aside"
-      className={`w-80 shrink-0 gap-4 overflow-y-auto p-4 max-md:w-64 ${className}`}
+      className={`phone:w-full phone:overflow-visible w-80 shrink-0 gap-4 overflow-y-auto p-4 max-md:w-64 ${className}`}
     >
       {children}
     </Panel>

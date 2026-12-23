@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
+import { DetailPane } from '../../components/ui/DetailPane'
 import { Dialog, DialogActions } from '../../components/ui/Dialog'
 import { FadeText } from '../../components/ui/FadeText'
 import { Icon } from '../../components/ui/Icon'
@@ -8,7 +9,8 @@ import { Panel, PanelBar } from '../../components/ui/Panel'
 import { Tag } from '../../components/ui/Tag'
 import { TextInput } from '../../components/ui/TextInput'
 import { Toggle } from '../../components/ui/Toggle'
-import { RotateCw } from '../../lib/icons'
+import { ChevronRight, RotateCw } from '../../lib/icons'
+import { useIsPhone } from '../../hooks/useIsPhone'
 import { errMsg } from '../../lib/ipc'
 import { fmtBytes } from '../../lib/format'
 import { LifecycleConfirmDialog } from '../../components/commands/CommandDialogs'
@@ -91,7 +93,8 @@ const SOURCES: { value: SourceFilter; label: string }[] = [
   { value: 'local', label: 'Local' },
 ]
 
-const COLUMNS = 'grid-cols-[24px_minmax(0,1fr)_140px_90px]'
+// A phone keeps the icon and the name.
+const COLUMNS = 'grid-cols-[24px_minmax(0,1fr)_140px_90px] phone:grid-cols-[24px_minmax(0,1fr)]'
 
 const NOTES = {
   added: 'Added, starts on restart',
@@ -125,6 +128,9 @@ export function InstalledPanel(props: Props) {
     source: 'all',
   })
   const [selectedFile, setSelectedFile] = useState<string | null>(null)
+  const [detailOpen, setDetailOpen] = useState(false)
+  const [attentionOpen, setAttentionOpen] = useState(false)
+  const isPhone = useIsPhone()
   const [togglingFile, setTogglingFile] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   // The mod a dialog is about stays set through the closing fade; `open` says whether it shows.
@@ -215,11 +221,33 @@ export function InstalledPanel(props: Props) {
   }
   const restartCount = pending.length + removed
 
+  // Emptied, the page is gone; the next item must not bring it back unasked.
+  if (attentionOpen && attention.length === 0) setAttentionOpen(false)
+
+  const attentionPanel = (
+    <AttentionPanel
+      items={attention}
+      busy={togglingFile !== null || installing}
+      restartCount={serverRunning ? restartCount : 0}
+      restarting={lifecycle.busy === 'restart'}
+      restartError={lifecycle.error}
+      onRestart={() => lifecycle.request('restart')}
+      onSelect={(f) => {
+        setAttentionOpen(false)
+        setView({ search: '', sort: view.sort, status: 'all', source: 'all' })
+        setSelectedFile(f)
+        setDetailOpen(true)
+      }}
+    />
+  )
+
   return (
     <>
       <Panel className="flex-1 pb-2">
         <PanelBar title={kind === 'plugins' ? 'Plugins' : 'Mods'}>
-          <span className="text-text-muted mr-2 whitespace-nowrap">
+          {/* On a phone: the filter, then the count with the menus at the end,
+              then the actions at the end, so both rows end at one edge. */}
+          <span className="text-text-muted phone:mr-0 phone:flex-1 mr-2 whitespace-nowrap">
             {mods.length} {mods.length === 1 ? noun : kind}
           </span>
           <TextInput
@@ -227,7 +255,7 @@ export function InstalledPanel(props: Props) {
             placeholder="Filter"
             value={view.search}
             onChange={(e) => setView({ ...view, search: e.target.value })}
-            className="max-w-86 min-w-24 flex-1 py-1.5!"
+            className="phone:order-first phone:max-w-none phone:basis-full max-w-86 min-w-24 flex-1 py-1.5!"
           />
           <OptionMenu
             label={`Sort: ${SORTS.find((s) => s.value === view.sort)?.label}`}
@@ -255,7 +283,7 @@ export function InstalledPanel(props: Props) {
               )
             }
           />
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="phone:basis-full phone:justify-end ml-auto flex shrink-0 items-center gap-2">
             <IconButton onClick={props.onRefresh} label="Refresh">
               <span className={props.refreshing ? 'opacity-40' : ''}>
                 <Icon icon={RotateCw} />
@@ -285,8 +313,8 @@ export function InstalledPanel(props: Props) {
           <div className={`grid min-w-0 flex-1 items-center gap-3 ${COLUMNS}`}>
             <span />
             <span>Name</span>
-            <span>Version</span>
-            <span className="text-right">Size</span>
+            <span className="phone:hidden">Version</span>
+            <span className="phone:hidden text-right">Size</span>
           </div>
           <span className="w-10 text-right">On</span>
         </div>
@@ -313,7 +341,10 @@ export function InstalledPanel(props: Props) {
               >
                 <button
                   type="button"
-                  onClick={() => setSelectedFile(mod.fileName)}
+                  onClick={() => {
+                    setSelectedFile(mod.fileName)
+                    setDetailOpen(true)
+                  }}
                   aria-pressed={isSelected}
                   className={`row-button grid min-w-0 flex-1 cursor-pointer items-center gap-3 bg-transparent p-0 text-left ${COLUMNS} ${
                     mod.enabled ? '' : 'text-text-muted'
@@ -327,10 +358,12 @@ export function InstalledPanel(props: Props) {
                     {updates[mod.fileName]?.updateAvailable && <Tag>Update</Tag>}
                     {mod.clientOnly && <ClientOnlyBadge />}
                   </span>
-                  <span className="text-text-muted min-w-0">
+                  <span className="text-text-muted phone:hidden min-w-0">
                     <FadeText>{mod.versionNumber}</FadeText>
                   </span>
-                  <span className="text-text-muted text-right">{fmtBytes(mod.sizeBytes)}</span>
+                  <span className="text-text-muted phone:hidden text-right">
+                    {fmtBytes(mod.sizeBytes)}
+                  </span>
                 </button>
                 <div className="relative flex w-10 justify-end">
                   <Toggle
@@ -355,20 +388,35 @@ export function InstalledPanel(props: Props) {
         </div>
       </Panel>
 
-      <div className="flex w-80 shrink-0 flex-col gap-1.5">
+      {/* On a phone what needs attention comes above the list. */}
+      <div className="phone:order-first phone:w-full flex w-80 shrink-0 flex-col gap-1.5">
         {attention.length > 0 || restartCount > 0 ? (
-          <AttentionPanel
-            items={attention}
-            busy={togglingFile !== null || installing}
-            restartCount={serverRunning ? restartCount : 0}
-            restarting={lifecycle.busy === 'restart'}
-            restartError={lifecycle.error}
-            onRestart={() => lifecycle.request('restart')}
-            onSelect={(f) => {
-              setView({ search: '', sort: view.sort, status: 'all', source: 'all' })
-              setSelectedFile(f)
-            }}
-          />
+          isPhone ? (
+            // On a phone the list keeps the page; what needs attention is a page of its own.
+            <>
+              <button
+                type="button"
+                onClick={() => setAttentionOpen(true)}
+                className="bg-surface flex min-h-11 cursor-pointer items-center gap-2 px-3 text-left"
+              >
+                <span className="flex-1 font-semibold">Needs attention</span>
+                <span className="text-text-muted">{attention.length}</span>
+                <Icon icon={ChevronRight} size="sm" className="text-text-faint" />
+              </button>
+              <DetailPane
+                detail={{
+                  open: attentionOpen,
+                  label: 'Needs attention',
+                  onBack: () => setAttentionOpen(false),
+                }}
+                className="flex flex-col"
+              >
+                {attentionPanel}
+              </DetailPane>
+            </>
+          ) : (
+            attentionPanel
+          )
         ) : null}
         <ModInspector
           mod={selected}
@@ -378,6 +426,11 @@ export function InstalledPanel(props: Props) {
           onRemove={() => {
             setRemoveMod(selected)
             setRemoveOpen(true)
+          }}
+          detail={{
+            open: detailOpen && selected?.fileName === selectedFile,
+            label: selected?.displayName ?? '',
+            onBack: () => setDetailOpen(false),
           }}
         />
       </div>

@@ -62,7 +62,8 @@ const SORT_OPTIONS: { value: string; label: string }[] = [
   { value: 'updated', label: 'Updated' },
 ]
 
-const COLUMNS = 'grid-cols-[32px_minmax(0,1fr)_90px_90px]'
+// ContentCard's own columns; a phone keeps the icon and the name.
+const COLUMNS = 'grid-cols-[32px_minmax(0,1fr)_90px_90px] phone:grid-cols-[32px_minmax(0,1fr)]'
 
 export function BrowsePanel({
   results,
@@ -153,7 +154,7 @@ export function BrowsePanel({
             placeholder="Search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="max-w-80 min-w-24 flex-1 py-1.5!"
+            className="phone:order-first phone:w-full phone:max-w-none phone:flex-none max-w-80 min-w-24 flex-1 py-1.5!"
           />
           <OptionMenu
             label={`Sort: ${SORT_OPTIONS.find((o) => o.value === sortBy)?.label}`}
@@ -194,10 +195,10 @@ export function BrowsePanel({
           <div className={`grid min-w-0 flex-1 items-center gap-3 ${COLUMNS}`}>
             <span />
             <span>Name</span>
-            <span className="text-right">Downloads</span>
-            <span className="text-right">Updated</span>
+            <span className="phone:hidden text-right">Downloads</span>
+            <span className="phone:hidden text-right">Updated</span>
           </div>
-          <span className="w-24" />
+          <span className="phone:hidden w-24" />
         </div>
 
         <div
@@ -258,7 +259,7 @@ export function BrowsePanel({
           installedProjectIds={installedProjectIds}
         />
       ) : (
-        <Inspector>
+        <Inspector className="phone:hidden">
           <p className="text-text-muted m-0">No {kind === 'plugins' ? 'plugin' : 'mod'} selected</p>
         </Inspector>
       )}

@@ -12,6 +12,7 @@ import { dropIndexAt } from '../lib/crateOrder'
 import { isRemoteBrowser } from '../lib/ipc'
 import { Check, Pencil, Plus } from '../lib/icons'
 import { DURATION_MS } from '../styles/tokens'
+import { StatusBand } from '../tiles/overview/StatusBand'
 import { Icon } from './ui/Icon'
 import { IconButton } from './ui/IconButton'
 
@@ -19,7 +20,7 @@ const DRAG_THRESHOLD = 5
 const ALL_IDS: ReadonlySet<string> = new Set(TILE_REGISTRY.map((t) => t.id))
 
 const ROW =
-  'relative flex min-h-9 w-full shrink-0 items-center gap-2 px-3 py-2 text-left text-text-primary duration-fast transition-colors'
+  'relative flex min-h-9 phone:min-h-11 w-full shrink-0 items-center gap-2 px-3 py-2 text-left text-text-primary duration-fast transition-colors'
 const HEADING = 'text-text-secondary m-0 px-3 text-base font-semibold'
 
 /**
@@ -33,9 +34,17 @@ const HEADING = 'text-text-secondary m-0 px-3 text-base font-semibold'
  * hidden once the slide ends, so the panel parked off the edge throws no
  * shadow into the window.
  */
-export function MenuDrawer({ pinned = false }: { pinned?: boolean }) {
+export function MenuDrawer({
+  pinned = false,
+  covered = false,
+}: {
+  pinned?: boolean
+  /** Pinned, a page lies over it: it stays drawn under the page, out of reach. */
+  covered?: boolean
+}) {
   const open = useUiStore((s) => s.drawerOpen) || pinned
   const setDrawerOpen = useUiStore((s) => s.setDrawerOpen)
+  const activeId = useServerConfigStore((s) => s.activeId)
 
   useEffect(() => {
     if (!open || pinned) return
@@ -63,18 +72,26 @@ export function MenuDrawer({ pinned = false }: { pinned?: boolean }) {
       )}
       <nav
         aria-label="Menu"
-        inert={!open}
-        className={`bg-overlay duration-panel ease-standard z-modal absolute top-0 bottom-0 left-0 flex w-[280px] flex-col gap-0.5 overflow-y-auto px-2 py-3 transition-[translate,visibility] max-sm:w-full ${
-          pinned ? '' : 'shadow-overlay'
+        inert={!open || covered}
+        className={`bg-overlay duration-panel ease-standard phone:w-full phone:px-0 absolute top-0 bottom-0 left-0 flex w-[280px] flex-col gap-0.5 overflow-y-auto px-2 py-3 transition-[translate,visibility] ${
+          pinned ? 'z-0' : 'shadow-overlay z-modal'
         } ${open ? 'visible translate-x-0' : 'invisible -translate-x-full'}`}
       >
+        {/* Pinned, the menu is a phone's home screen: the server's state comes
+            first, and there is no dashboard for a layout to arrange. */}
+        {pinned && activeId && (
+          <div className="phone:mx-0 -mx-2 -mt-3 mb-3 shrink-0">
+            <StatusBand serverId={activeId} />
+          </div>
+        )}
         <h2 className={`${HEADING} pb-1.5`}>Tools</h2>
         <ToolList />
-        <LayoutList />
+        {pinned ? <div className="mt-auto" /> : <LayoutList />}
         <div className="h-3.5 shrink-0" />
         <div className="border-t-hairline border-border-subtle flex shrink-0 flex-col gap-0.5 pt-3">
           {!isRemoteBrowser() && <RemoteRow />}
           <MenuButton onClick={() => useUiStore.getState().openSettings()}>Settings</MenuButton>
+          {pinned && isRemoteBrowser() && <SignOutRow />}
         </div>
       </nav>
     </>
@@ -90,6 +107,23 @@ function MenuButton({ onClick, children }: { onClick: () => void; children: Reac
     >
       {children}
     </button>
+  )
+}
+
+/** A phone's way out of a remote session; a wider window has it in the top bar. */
+function SignOutRow() {
+  const [leaving, setLeaving] = useState(false)
+  return (
+    <MenuButton
+      onClick={() => {
+        if (leaving) return
+        setLeaving(true)
+        // Dynamic, so the desktop's entry chunk does not carry the runtime.
+        void import('../lib/remoteRuntime').then((m) => m.signOut())
+      }}
+    >
+      Sign out
+    </MenuButton>
   )
 }
 
