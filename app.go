@@ -1002,15 +1002,16 @@ func (a *App) OpenServerFolder(serverID string) error {
 	return nil
 }
 
-// OpenServerLogs opens the server's logs folder. The folder is made first, as
-// OpenBackupDir does, since a server that never started has none yet.
+// OpenServerLogs opens the server's logs folder. The folder is made first, since
+// a server that never started has none yet. Mkdir rather than MkdirAll: a server
+// folder that was moved or deleted must not come back empty.
 func (a *App) OpenServerLogs(serverID string) error {
 	cfg, err := a.configService.GetServerConfig(serverID)
 	if err != nil {
 		return fmt.Errorf("open server logs: %w", err)
 	}
 	dir := filepath.Join(cfg.WorkingDir, "logs")
-	if err := os.MkdirAll(dir, 0755); err != nil {
+	if err := os.Mkdir(dir, 0755); err != nil && !errors.Is(err, os.ErrExist) {
 		return fmt.Errorf("open server logs: %w", err)
 	}
 	if err := openServerPath(dir); err != nil {
