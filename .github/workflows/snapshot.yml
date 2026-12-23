@@ -133,7 +133,7 @@ jobs:
         working-directory: frontend
 
       - name: Install Wails CLI
-        run: go install -C .github/wails-cli tool
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.4
 
       # The same three steps as release.yml's build-windows; the comments
       # there say why each one exists.
@@ -204,7 +204,7 @@ jobs:
         working-directory: frontend
 
       - name: Install Wails CLI
-        run: go install -C .github/wails-cli tool
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.4
 
       # Info.plist takes CFBundleShortVersionString from wails.json's
       # productVersion, and macOS reads that as numbers only, so the bundle
@@ -296,7 +296,7 @@ jobs:
         working-directory: frontend
 
       - name: Install Wails CLI
-        run: go install -C .github/wails-cli tool
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.4
 
       - name: Build
         run: |

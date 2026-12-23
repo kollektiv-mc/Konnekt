@@ -34,7 +34,9 @@ describe('useBackups.createWorld', () => {
 
     await act(() => result.current.createWorld('x'))
 
-    expect(result.current.actionError).toContain('world folder "x" not found')
+    // Wails rejects a failed call with an Error since v2.17; String(e) would
+    // show it as 'Error: world folder ...'.
+    expect(result.current.actionError).toBe('world folder "x" not found')
     expect(result.current.creating).toBe(false)
   })
 

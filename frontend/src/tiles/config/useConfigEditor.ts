@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { ListConfigFiles, ReadConfigFile, WriteConfigFile } from '../../../wailsjs/go/main/App'
 import type { ConfigFile } from '../../types'
+import { errMsg } from '../../lib/ipc'
 
 const DEFAULT_FILE = 'server.properties'
 
@@ -29,7 +30,7 @@ export function useConfigEditor(serverId: string) {
       const result = await ListConfigFiles(serverId)
       setFiles((result as ConfigFile[]) ?? [])
     } catch (e) {
-      setListError(String(e))
+      setListError(errMsg(e))
     } finally {
       setLoadingFiles(false)
     }
@@ -75,7 +76,7 @@ export function useConfigEditor(serverId: string) {
         if (loadingFor.current !== relPath) return
         setContent('')
         setOriginalContent('')
-        setSaveError(String(e))
+        setSaveError(errMsg(e))
       } finally {
         if (loadingFor.current === relPath) setLoadingContent(false)
       }
@@ -102,7 +103,7 @@ export function useConfigEditor(serverId: string) {
       setOriginalContent(content)
       return true
     } catch (e) {
-      setSaveError(String(e))
+      setSaveError(errMsg(e))
       return false
     } finally {
       setSaving(false)

@@ -16,6 +16,7 @@ import { RotateCw } from '../../lib/icons'
 import type { TileShape } from '../../lib/tileShape'
 import { TileMeta } from '../TileWrapper'
 import { useTileShape } from '../TileWrapper/useTileShape'
+import { errMsg } from '../../lib/ipc'
 
 // The settings a glance is for, most useful first: who can join and how, then
 // the world, then the settings an owner reaches for less. The first four are
@@ -223,7 +224,7 @@ export function ConfigSummary({ serverId }: Props) {
       setRawContent(raw)
       setError(null)
     } catch (e) {
-      setError(String(e))
+      setError(errMsg(e))
     }
   }, [serverId])
 
@@ -248,7 +249,7 @@ export function ConfigSummary({ serverId }: Props) {
     try {
       await WriteConfigFile(serverId, 'server.properties', newContent)
     } catch (e) {
-      setError(String(e))
+      setError(errMsg(e))
       load()
     } finally {
       setSaving(false)

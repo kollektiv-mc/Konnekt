@@ -134,7 +134,7 @@ type InstalledMod struct {
 //
 // FileName identifies which installed mod this is about. It used to be the key
 // of a map[string]ModUpdateInfo, which read naturally in Go and broke the
-// generated bindings: Wails v2.12.0 walks a bound signature's parameter and
+// generated bindings: Wails v2.17.4 walks a bound signature's parameter and
 // return types but does not descend into a *map value*, so it emitted
 // `Record<string, models.ModUpdateInfo>` in App.d.ts while never declaring
 // ModUpdateInfo in models.ts. tsconfig's skipLibCheck kept that dangling

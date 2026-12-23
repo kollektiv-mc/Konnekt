@@ -13,7 +13,7 @@ import {
 } from '../../components/ui/Inspector'
 import { TextInput } from '../../components/ui/TextInput'
 import { useDialogFocus } from '../../hooks/useDialogFocus'
-import { isRemoteBrowser } from '../../lib/ipc'
+import { errMsg, isRemoteBrowser } from '../../lib/ipc'
 import { relativeMs } from '../../lib/format'
 import { useServerConfigStore } from '../../stores/useServerConfigStore'
 import { useServerStore } from '../../stores/useServerStore'
@@ -120,7 +120,7 @@ export function WorldDetail({
       await fn()
       if (closes) setOpen(false)
     } catch (e) {
-      setErr(String(e))
+      setErr(errMsg(e))
     } finally {
       setBusy(false)
     }

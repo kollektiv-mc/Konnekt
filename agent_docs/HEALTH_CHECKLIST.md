@@ -111,7 +111,7 @@ tree.
       auto-generated; regenerate via `wails generate module` instead).
       Verify: run `wails generate module`, then
       `git diff --exit-code frontend/wailsjs` — a non-empty diff is a hand edit.
-      Run this with the **same CLI version `go.mod` pins** (v2.12.0): a
+      Run this with the **same CLI version `go.mod` pins** (v2.17.4): a
       different generator writes a diff that is a version difference, not a
       hand edit. 92/92 bound methods and all 45 emitted structs round-tripped
       byte-identical (re-verified 2026-09-01, in a cloud container, with the
@@ -119,7 +119,7 @@ tree.
       no-change regeneration taking six seconds).
       The CLI is not preinstalled in a cloud container and two sessions assumed
       that made this uncheckable. It does not:
-      `go install -C .github/wails-cli tool` takes one
+      `go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.4` takes one
       command, and regenerating with no source change is the zero-diff baseline
       that makes the check meaningful. Do that before concluding a binding fix
       is out of reach.
@@ -561,10 +561,9 @@ tree.
       `tunnel-rat` under `@react-three/drei`. Unlike the `three` case that is
       not a hazard: it duplicated a *type* two packages had to agree on, while
       these are private runtime stores nothing shares across the boundary.
-      Re-confirm rather than re-investigate. The one worth watching is
-      `wails/v2`: pinned at v2.12.0 while `go list -m -u` reported v2.17.1 on
-      2026-11-18, five minors, and Dependabot is told to ignore it until the
-      upgrade is done on purpose. Note `go.mod`'s pin is what the
+      Re-confirm rather than re-investigate. `wails/v2` is pinned at v2.17.4
+      (upgraded from v2.12.0 on 2026-12-22), and Dependabot is told to ignore
+      it so each upgrade is done on purpose. Note `go.mod`'s pin is what the
       `frontend/wailsjs/` regeneration check must run against.
 - [x] New Go dependencies were checked against `agent_docs/DEPENDENCIES.md`
       before being added. All nine direct requires present, none dropped

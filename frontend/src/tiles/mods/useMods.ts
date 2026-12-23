@@ -17,7 +17,7 @@ import {
 } from '../../../wailsjs/go/main/App'
 import { models } from '../../../wailsjs/go/models'
 import { EVENTS } from '../../lib/constants'
-import { readOr } from '../../lib/ipc'
+import { errMsg, readOr } from '../../lib/ipc'
 import { useModSource, type CurseForgeStatus, type ModSource } from './useModSource'
 
 export type ModProject = models.ModProject
@@ -174,7 +174,7 @@ export function useMods(serverId: string): ModsState {
         })
         setInstalled(result)
       } catch (e) {
-        setInstalledError(String(e))
+        setInstalledError(errMsg(e))
       } finally {
         if (!silent) setInstalledLoading(false)
       }
@@ -268,7 +268,7 @@ export function useMods(serverId: string): ModsState {
         setSearchResults(result?.hits ?? [])
         setSearchTotal(result?.total ?? 0)
       } catch (e) {
-        setSearchError(String(e))
+        setSearchError(errMsg(e))
         setSearchResults([])
       } finally {
         setSearchLoading(false)
@@ -329,7 +329,7 @@ export function useMods(serverId: string): ModsState {
         const v = (await ModGetVersions(serverId, projectId)) as ModVersion[]
         setVersions(v ?? [])
       } catch (e) {
-        setVersionsError(String(e))
+        setVersionsError(errMsg(e))
         setVersions([])
       } finally {
         setVersionsLoading(false)
@@ -345,7 +345,7 @@ export function useMods(serverId: string): ModsState {
       const v = (await ModGetAllVersions(projectId)) as ModVersion[]
       setVersions(v ?? [])
     } catch (e) {
-      setVersionsError(String(e))
+      setVersionsError(errMsg(e))
       setVersions([])
     } finally {
       setVersionsLoading(false)
@@ -365,7 +365,7 @@ export function useMods(serverId: string): ModsState {
         const deps = (await ModResolveDependencies(serverId, versionId)) as ResolvedDependency[]
         return deps ?? []
       } catch (e) {
-        setInstallError(String(e))
+        setInstallError(errMsg(e))
         throw e
       }
     },
@@ -380,7 +380,7 @@ export function useMods(serverId: string): ModsState {
       try {
         await ModInstall(serverId, versionIds)
       } catch (e) {
-        setInstallError(String(e))
+        setInstallError(errMsg(e))
         throw e
       } finally {
         setInstalling(false)
@@ -410,7 +410,7 @@ export function useMods(serverId: string): ModsState {
         await ModInstall(serverId, [latest.id])
       } catch (e: unknown) {
         if (isConfirmInstallError(e) || isManualDownloadError(e)) throw e // dialog or link
-        setInstallError(String(e))
+        setInstallError(errMsg(e))
         throw e
       } finally {
         setInstalling(false)
@@ -454,7 +454,7 @@ export function useMods(serverId: string): ModsState {
       try {
         await ModInstall(serverId, [newVersionId])
       } catch (e) {
-        setInstallError(String(e))
+        setInstallError(errMsg(e))
         throw e
       } finally {
         setInstalling(false)

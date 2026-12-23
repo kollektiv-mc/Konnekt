@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { models } from '../../../../wailsjs/go/models'
 import { FadeText } from '../../../components/ui/FadeText'
 import { GroupHeading } from '../../../components/ui/Inspector'
+import { errMsg } from '../../../lib/ipc'
 
 interface Props {
   graph: models.Graph
@@ -25,7 +26,7 @@ export function NodeDataPanel({ graph, nodeId, warnings = [], onPreview }: Props
         if (!cancelled) setPreview(p)
       })
       .catch((e) => {
-        if (!cancelled) setError(String(e))
+        if (!cancelled) setError(errMsg(e))
       })
     return () => {
       cancelled = true

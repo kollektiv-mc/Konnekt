@@ -13,6 +13,7 @@ import { useServerConfigStore } from '../../stores/useServerConfigStore'
 import { EVENTS } from '../../lib/constants'
 
 import type { WorldSystem } from '../../types'
+import { errMsg } from '../../lib/ipc'
 
 export type { WorldSystem }
 
@@ -33,7 +34,7 @@ export function useWorlds() {
       const result = await ListWorlds(activeId)
       setWorlds(result ?? [])
     } catch (e) {
-      setError(String(e))
+      setError(errMsg(e))
     } finally {
       setLoading(false)
     }

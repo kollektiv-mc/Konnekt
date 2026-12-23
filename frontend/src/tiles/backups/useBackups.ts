@@ -12,6 +12,7 @@ import {
 import type { models } from '../../../wailsjs/go/models'
 import { EVENTS } from '../../lib/constants'
 import { useProcessesStore } from '../../stores/useProcessesStore'
+import { errMsg } from '../../lib/ipc'
 
 export type Backup = models.Backup
 
@@ -54,7 +55,7 @@ export function useBackups(serverId: string): BackupsState {
         const result = ((await ListBackups(serverId)) as Backup[]) ?? []
         setBackups(result)
       } catch (e) {
-        setListError(String(e))
+        setListError(errMsg(e))
       } finally {
         if (!silent) setLoading(false)
       }
@@ -72,7 +73,7 @@ export function useBackups(serverId: string): BackupsState {
         await call()
         await refresh()
       } catch (e) {
-        setActionError(String(e))
+        setActionError(errMsg(e))
       } finally {
         setCreating(false)
       }
@@ -93,7 +94,7 @@ export function useBackups(serverId: string): BackupsState {
       try {
         await RestoreBackup(serverId, filename)
       } catch (e) {
-        setActionError(String(e))
+        setActionError(errMsg(e))
       }
     },
     [serverId],
@@ -106,7 +107,7 @@ export function useBackups(serverId: string): BackupsState {
         await DeleteBackup(serverId, filename)
         await refresh()
       } catch (e) {
-        setActionError(String(e))
+        setActionError(errMsg(e))
       }
     },
     [serverId, refresh],
@@ -119,7 +120,7 @@ export function useBackups(serverId: string): BackupsState {
         const updated = (await UpdateBackupMeta(serverId, filename, displayName, tags)) as Backup
         setBackups((prev) => prev.map((b) => (b.filename === filename ? updated : b)))
       } catch (e) {
-        setActionError(String(e))
+        setActionError(errMsg(e))
       }
     },
     [serverId],
@@ -129,7 +130,7 @@ export function useBackups(serverId: string): BackupsState {
     try {
       await OpenBackupDir(serverId)
     } catch (e) {
-      setActionError(String(e))
+      setActionError(errMsg(e))
     }
   }, [serverId])
 

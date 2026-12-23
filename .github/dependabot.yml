@@ -59,8 +59,7 @@ updates:
     ignore:
       # Wails is the app shell, not a library: a minor bump changes the
       # generated bindings and the webview it links against, and the version is
-      # also pinned by hand in .github/wails-cli/go.mod, which both release
-      # workflows build the CLI from.
+      # also pinned by hand in both release workflows' "Install Wails CLI" step.
       # Upgrading it is a deliberate piece of work, not something to review as a
       # routine bump that CI happens to pass.
       - dependency-name: github.com/wailsapp/wails/v2
