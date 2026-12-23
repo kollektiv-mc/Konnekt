@@ -986,6 +986,33 @@ func (a *App) OpenWorldFolder(serverID, name string) error {
 	return a.worldService.OpenWorldFolder(serverID, name)
 }
 
+// openServerPath is OpenPath, swapped by tests so the server folder buttons can
+// be observed without launching a file manager.
+var openServerPath = services.OpenPath
+
+// OpenServerFolder opens the server's working directory in the OS file manager.
+func (a *App) OpenServerFolder(serverID string) error {
+	cfg, err := a.configService.GetServerConfig(serverID)
+	if err != nil {
+		return err
+	}
+	return openServerPath(cfg.WorkingDir)
+}
+
+// OpenServerLogs opens the server's logs folder. The folder is made first, as
+// OpenBackupDir does, since a server that never started has none yet.
+func (a *App) OpenServerLogs(serverID string) error {
+	cfg, err := a.configService.GetServerConfig(serverID)
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(cfg.WorkingDir, "logs")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
+	return openServerPath(dir)
+}
+
 func (a *App) BackupWorld(serverID, name string) (models.Backup, error) {
 	return a.worldService.BackupWorld(serverID, name)
 }

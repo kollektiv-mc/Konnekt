@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { GetServerSummary } from '../../../wailsjs/go/main/App'
+import { GetServerSummary, OpenServerFolder, OpenServerLogs } from '../../../wailsjs/go/main/App'
 import { LOADER_LABELS } from '../../lib/loaders'
 import type { ServerConfig, ServerSummary } from '../../types'
-import { readOr } from '../../lib/ipc'
+import { hasWailsBridge, isRemoteBrowser, readOr } from '../../lib/ipc'
+import { Button } from '../ui/Button'
 import { Field, Fields } from '../ui/Inspector'
 
 /**
@@ -62,35 +63,49 @@ export function ServerDetail({ config, refreshKey = 0 }: Props) {
   const path = summary?.workingDir || config.workingDir || '—'
   const launch = summary?.launchFile || '—'
 
+  const open = (fn: (serverID: string) => Promise<void>) => {
+    if (!hasWailsBridge()) return
+    fn(config.id).catch(console.error)
+  }
+
   return (
-    <Fields>
-      <Field label="Status">
-        {loading ? (
-          'Reading install…'
-        ) : summary?.running ? (
-          <span className="text-accent">Running</span>
-        ) : (
-          'Stopped'
-        )}
-      </Field>
-      <Field label="Minecraft">{mcVersion || '—'}</Field>
-      <Field label="Loader">{LOADER_LABELS[loader] ?? (loader || 'Unknown')}</Field>
-      <Field label="Build">
-        {loaderVersion ? (
-          <>
-            {loaderVersion}
-            {sourceNote && <span className="text-text-muted"> · {sourceNote}</span>}
-          </>
-        ) : (
-          '—'
-        )}
-      </Field>
-      <Field label="Launch" copy={launch}>
-        {launch}
-      </Field>
-      <Field label="Path" copy={path}>
-        {path}
-      </Field>
-    </Fields>
+    <>
+      <Fields>
+        <Field label="Status">
+          {loading ? (
+            'Reading install…'
+          ) : summary?.running ? (
+            <span className="text-accent">Running</span>
+          ) : (
+            'Stopped'
+          )}
+        </Field>
+        <Field label="Minecraft">{mcVersion || '—'}</Field>
+        <Field label="Loader">{LOADER_LABELS[loader] ?? (loader || 'Unknown')}</Field>
+        <Field label="Build">
+          {loaderVersion ? (
+            <>
+              {loaderVersion}
+              {sourceNote && <span className="text-text-muted"> · {sourceNote}</span>}
+            </>
+          ) : (
+            '—'
+          )}
+        </Field>
+        <Field label="Launch" copy={launch}>
+          {launch}
+        </Field>
+        <Field label="Path" copy={path}>
+          {path}
+        </Field>
+      </Fields>
+      {/* Both open a folder on the desktop: not callable from a remote browser. */}
+      {!isRemoteBrowser() && (
+        <div className="flex gap-1.5">
+          <Button onClick={() => open(OpenServerFolder)}>Open folder</Button>
+          <Button onClick={() => open(OpenServerLogs)}>Open logs</Button>
+        </div>
+      )}
+    </>
   )
 }

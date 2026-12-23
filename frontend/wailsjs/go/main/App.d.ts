@@ -191,6 +191,10 @@ export function OpenBackupDir(arg1:string):Promise<void>;
 
 export function OpenDataDir():Promise<void>;
 
+export function OpenServerFolder(arg1:string):Promise<void>;
+
+export function OpenServerLogs(arg1:string):Promise<void>;
+
 export function OpenWorldFolder(arg1:string,arg2:string):Promise<void>;
 
 export function PardonPlayer(arg1:string,arg2:string):Promise<void>;
