@@ -25,7 +25,7 @@ const cfg: ServerConfig = {
   loaderVersion: '21.1.72',
 }
 
-describe('ServerDetail folder buttons', () => {
+describe('ServerDetail paths', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(App.GetServerSummary).mockResolvedValue(null as never)
@@ -36,16 +36,16 @@ describe('ServerDetail folder buttons', () => {
 
   it('opens the server folder and its logs for this server', () => {
     render(<ServerDetail config={cfg} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Open folder' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Open logs' }))
+    fireEvent.click(screen.getByRole('button', { name: '/srv/smp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'logs/latest.log' }))
     expect(App.OpenServerFolder).toHaveBeenCalledWith('srv1')
     expect(App.OpenServerLogs).toHaveBeenCalledWith('srv1')
   })
 
-  it('draws neither button in a remote browser', () => {
+  it('copies the path in a remote browser and has no log row', () => {
     vi.mocked(ipc.isRemoteBrowser).mockReturnValue(true)
     render(<ServerDetail config={cfg} />)
-    expect(screen.queryByRole('button', { name: 'Open folder' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Open logs' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Copy Path' })).toBeTruthy()
+    expect(screen.queryByText('Log file')).toBeNull()
   })
 })

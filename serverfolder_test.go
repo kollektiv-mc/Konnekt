@@ -8,10 +8,10 @@ import (
 	"konnekt/backend/models"
 )
 
-// The server folder buttons open the working directory and its logs folder,
+// The paths in Edit server open the working directory and its logs folder,
 // making logs/ for a server that never started, and refuse an unknown id
 // before anything is opened.
-func TestServerFolderButtonsOpenTheRightPaths(t *testing.T) {
+func TestServerPathsOpenTheRightFolders(t *testing.T) {
 	a := NewApp()
 	a.configService.SetDataDir(filepath.Join(t.TempDir(), "konnekt"))
 	dir := t.TempDir()

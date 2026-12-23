@@ -986,7 +986,7 @@ func (a *App) OpenWorldFolder(serverID, name string) error {
 	return a.worldService.OpenWorldFolder(serverID, name)
 }
 
-// openServerPath is OpenPath, swapped by tests so the server folder buttons can
+// openServerPath is OpenPath, swapped by tests so opening a server's folders can
 // be observed without launching a file manager.
 var openServerPath = services.OpenPath
 

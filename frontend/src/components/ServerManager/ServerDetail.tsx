@@ -3,7 +3,6 @@ import { GetServerSummary, OpenServerFolder, OpenServerLogs } from '../../../wai
 import { LOADER_LABELS } from '../../lib/loaders'
 import type { ServerConfig, ServerSummary } from '../../types'
 import { hasWailsBridge, isRemoteBrowser, readOr } from '../../lib/ipc'
-import { Button } from '../ui/Button'
 import { Field, Fields } from '../ui/Inspector'
 
 /**
@@ -22,6 +21,22 @@ interface Props {
   config: ServerConfig
   /** Bumped by the manager after a save, to re-read the summary from disk. */
   refreshKey?: number
+}
+
+/** A path that opens in the file manager, a file's as its folder, as in Settings, About. */
+function FolderLink({ open, children }: { open: () => Promise<void>; children: string }) {
+  const onClick = () => {
+    if (hasWailsBridge()) open().catch(console.error)
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="hover:text-text-secondary cursor-pointer bg-transparent p-0 text-inherit"
+    >
+      {children}
+    </button>
+  )
 }
 
 /**
@@ -60,52 +75,50 @@ export function ServerDetail({ config, refreshKey = 0 }: Props) {
   const loaderVersion = summary?.loaderVersion || config.loaderVersion
   const sourceNote = summary?.loaderSource ? SOURCE_NOTES[summary.loaderSource] : undefined
 
-  const path = summary?.workingDir || config.workingDir || '—'
+  const path = summary?.workingDir || config.workingDir
   const launch = summary?.launchFile || '—'
 
-  const open = (fn: (serverID: string) => Promise<void>) => {
-    if (!hasWailsBridge()) return
-    fn(config.id).catch(console.error)
-  }
-
   return (
-    <>
-      <Fields>
-        <Field label="Status">
-          {loading ? (
-            'Reading install…'
-          ) : summary?.running ? (
-            <span className="text-accent">Running</span>
-          ) : (
-            'Stopped'
-          )}
-        </Field>
-        <Field label="Minecraft">{mcVersion || '—'}</Field>
-        <Field label="Loader">{LOADER_LABELS[loader] ?? (loader || 'Unknown')}</Field>
-        <Field label="Build">
-          {loaderVersion ? (
-            <>
-              {loaderVersion}
-              {sourceNote && <span className="text-text-muted"> · {sourceNote}</span>}
-            </>
-          ) : (
-            '—'
-          )}
-        </Field>
-        <Field label="Launch" copy={launch}>
-          {launch}
-        </Field>
+    <Fields>
+      <Field label="Status">
+        {loading ? (
+          'Reading install…'
+        ) : summary?.running ? (
+          <span className="text-accent">Running</span>
+        ) : (
+          'Stopped'
+        )}
+      </Field>
+      <Field label="Minecraft">{mcVersion || '—'}</Field>
+      <Field label="Loader">{LOADER_LABELS[loader] ?? (loader || 'Unknown')}</Field>
+      <Field label="Build">
+        {loaderVersion ? (
+          <>
+            {loaderVersion}
+            {sourceNote && <span className="text-text-muted"> · {sourceNote}</span>}
+          </>
+        ) : (
+          '—'
+        )}
+      </Field>
+      <Field label="Launch" copy={launch}>
+        {launch}
+      </Field>
+      {/* Opening a folder happens on the desktop, so a remote browser copies the path instead. */}
+      {isRemoteBrowser() || !path ? (
         <Field label="Path" copy={path}>
-          {path}
+          {path || '—'}
         </Field>
-      </Fields>
-      {/* Both open a folder on the desktop: not callable from a remote browser. */}
-      {!isRemoteBrowser() && (
-        <div className="flex gap-1.5">
-          <Button onClick={() => open(OpenServerFolder)}>Open folder</Button>
-          <Button onClick={() => open(OpenServerLogs)}>Open logs</Button>
-        </div>
+      ) : (
+        <>
+          <Field label="Path">
+            <FolderLink open={() => OpenServerFolder(config.id)}>{path}</FolderLink>
+          </Field>
+          <Field label="Log file">
+            <FolderLink open={() => OpenServerLogs(config.id)}>logs/latest.log</FolderLink>
+          </Field>
+        </>
       )}
-    </>
+    </Fields>
   )
 }
