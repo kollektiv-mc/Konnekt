@@ -138,7 +138,7 @@ export function FileList({
 
   return (
     <Panel as="nav" aria-label="Config files" className="w-full pb-2">
-      <PanelBar title="Config" className="justify-between">
+      <PanelBar title="Config" className="phone:justify-end justify-between">
         <IconButton onClick={onRefresh} label="Reload file list">
           <Icon icon={RotateCw} size="sm" />
         </IconButton>

@@ -71,7 +71,8 @@ export function ToggleField({ field, onChange, changed }: WidgetProps<boolean>) 
   const on = field.value === true || field.value === 'true'
   return (
     <FieldRow field={field}>
-      <Marked changed={changed} className="w-fit">
+      {/* At the row's end on a phone, where every other switch sits. */}
+      <Marked changed={changed} className="phone:justify-self-end flex w-fit">
         <Toggle checked={on} onChange={onChange} label={field.label} />
       </Marked>
     </FieldRow>

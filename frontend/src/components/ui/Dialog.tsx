@@ -65,7 +65,7 @@ export function Dialog({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`bg-overlay shadow-overlay phone:duration-panel phone:ease-standard phone:max-h-[90dvh] phone:w-full phone:overflow-y-auto phone:p-4 phone:transition-[translate] flex max-w-full flex-col gap-4 p-6 ${WIDTHS[size]} ${
+        className={`bg-overlay shadow-overlay phone:duration-panel phone:ease-standard phone:max-h-[90dvh] phone:w-full phone:overflow-y-auto phone:p-3 phone:transition-[translate] flex max-w-full flex-col gap-4 p-6 ${WIDTHS[size]} ${
           shown ? '' : 'phone:translate-y-full'
         }`}
       >

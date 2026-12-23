@@ -36,13 +36,13 @@ export function AttentionPanel({
   return (
     // As tall as its rows, up to half the column: past that the rows scroll
     // and the inspector under it keeps the other half.
-    <Panel className="phone:max-h-none max-h-1/2 shrink-0 gap-3 p-4">
+    <Panel className="phone:max-h-none phone:p-3 max-h-1/2 shrink-0 gap-3 p-4">
       <h2 className="m-0 flex shrink-0 justify-between text-sm font-semibold">
         Needs attention
         <span className="text-text-muted font-normal">{items.length}</span>
       </h2>
       {/* Out to the panel's edge, so the scrollbar takes nothing from the rows. */}
-      <div className="-mr-4 flex min-h-0 flex-col gap-3 overflow-y-auto pr-4">
+      <div className="phone:-mr-3 phone:pr-3 -mr-4 flex min-h-0 flex-col gap-3 overflow-y-auto pr-4">
         {items.map((it) => (
           <div
             key={it.fileName}

@@ -30,7 +30,7 @@ export function StatusBand({ serverId }: { serverId: string }) {
   })
 
   return (
-    <Panel className="shrink-0 p-4">
+    <Panel className="phone:p-3 shrink-0 p-4">
       <div className="phone:grid-cols-2 phone:gap-y-5 grid grid-cols-5 gap-6">
         <Figure
           label={phase.online ? `Up ${fmtUptime(status.uptime)}` : 'Status'}

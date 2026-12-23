@@ -73,14 +73,14 @@ export function MenuDrawer({
       <nav
         aria-label="Menu"
         inert={!open || covered}
-        className={`bg-overlay duration-panel ease-standard phone:w-full absolute top-0 bottom-0 left-0 flex w-[280px] flex-col gap-0.5 overflow-y-auto px-2 py-3 transition-[translate,visibility] ${
+        className={`bg-overlay duration-panel ease-standard phone:w-full phone:px-0 absolute top-0 bottom-0 left-0 flex w-[280px] flex-col gap-0.5 overflow-y-auto px-2 py-3 transition-[translate,visibility] ${
           pinned ? 'z-0' : 'shadow-overlay z-modal'
         } ${open ? 'visible translate-x-0' : 'invisible -translate-x-full'}`}
       >
         {/* Pinned, the menu is a phone's home screen: the server's state comes
             first, and there is no dashboard for a layout to arrange. */}
         {pinned && activeId && (
-          <div className="-mx-2 -mt-3 mb-3 shrink-0">
+          <div className="phone:mx-0 -mx-2 -mt-3 mb-3 shrink-0">
             <StatusBand serverId={activeId} />
           </div>
         )}

@@ -27,7 +27,7 @@ export function Inspector({
       <Panel
         as="aside"
         inert={!open}
-        className={`${detailPageClass(open)} bg-surface-solid! gap-4 p-4 ${className}`}
+        className={`${detailPageClass(open)} bg-surface-solid! gap-4 p-3 ${className}`}
       >
         {children}
       </Panel>

@@ -160,7 +160,7 @@ export function EditorPanel({
   }
 
   return (
-    <Panel className="lazy-panel-in phone:px-4 flex-1 px-6 pb-2">
+    <Panel className="lazy-panel-in phone:px-3 flex-1 px-6 pb-2">
       {/* As tall as puts the file name 24px from the top, the pane's inset from
           the left. On a phone the top bar names the file and the row wraps. */}
       <div className="phone:h-auto phone:flex-wrap phone:gap-3 phone:py-3 flex h-[66px] shrink-0 items-center gap-4.5">

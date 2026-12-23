@@ -221,7 +221,9 @@ export function InstalledPanel(props: Props) {
     <>
       <Panel className="flex-1 pb-2">
         <PanelBar title={kind === 'plugins' ? 'Plugins' : 'Mods'}>
-          <span className="text-text-muted mr-2 whitespace-nowrap">
+          {/* On a phone: the filter, then the count with the menus at the end,
+              then the actions at the end, so both rows end at one edge. */}
+          <span className="text-text-muted phone:mr-0 phone:flex-1 mr-2 whitespace-nowrap">
             {mods.length} {mods.length === 1 ? noun : kind}
           </span>
           <TextInput
@@ -257,7 +259,7 @@ export function InstalledPanel(props: Props) {
               )
             }
           />
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="phone:basis-full phone:justify-end ml-auto flex shrink-0 items-center gap-2">
             <IconButton onClick={props.onRefresh} label="Refresh">
               <span className={props.refreshing ? 'opacity-40' : ''}>
                 <Icon icon={RotateCw} />

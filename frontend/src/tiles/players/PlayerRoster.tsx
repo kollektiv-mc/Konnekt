@@ -94,7 +94,7 @@ export function PlayerRoster({ players, reachable, serverId, onMutated }: Props)
     <Page>
       <Panel className="flex-1 pb-2">
         <PanelBar title="Players">
-          <span className="text-text-muted mr-2">
+          <span className="text-text-muted phone:mr-0 phone:flex-1 mr-2">
             {players.filter((p) => p.online).length} of {maxPlayers} online
           </span>
           <Segmented options={LIST_OPTIONS} value={list} onChange={setList} label="Players" />

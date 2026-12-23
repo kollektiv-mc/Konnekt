@@ -221,7 +221,7 @@ export function SettingsModal() {
           ))}
         </Panel>
 
-        <Panel className="flex-1 gap-6 overflow-y-auto p-6">
+        <Panel className="phone:p-3 flex-1 gap-6 overflow-y-auto p-6">
           <h2 className="m-0 text-xl font-semibold">{nav.find((n) => n.id === section)?.label}</h2>
 
           {error && (

@@ -326,7 +326,7 @@ export function SchedulerPage({
           }}
           className="flex min-w-0 flex-1 flex-col gap-1.5"
         >
-          <Panel className="phone:px-4 phone:py-4 shrink-0 gap-6 px-6 py-5">
+          <Panel className="phone:px-3 phone:py-4 shrink-0 gap-6 px-6 py-5">
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <h2 className="m-0 text-xl font-semibold tracking-[-0.02em]">
