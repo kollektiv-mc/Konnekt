@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { detailPageClass, usePhoneDetail } from './DetailPane'
-import type { PhoneDetail } from './DetailPane'
+import { detailPageClass, usePhoneDetail } from '../../hooks/usePhoneDetail'
+import type { PhoneDetail } from '../../hooks/usePhoneDetail'
 import { FadeText } from './FadeText'
 import { Panel } from './Panel'
 
