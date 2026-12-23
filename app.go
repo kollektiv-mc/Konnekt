@@ -994,9 +994,12 @@ var openServerPath = services.OpenPath
 func (a *App) OpenServerFolder(serverID string) error {
 	cfg, err := a.configService.GetServerConfig(serverID)
 	if err != nil {
-		return err
+		return fmt.Errorf("open server folder: %w", err)
 	}
-	return openServerPath(cfg.WorkingDir)
+	if err := openServerPath(cfg.WorkingDir); err != nil {
+		return fmt.Errorf("open server folder: %w", err)
+	}
+	return nil
 }
 
 // OpenServerLogs opens the server's logs folder. The folder is made first, as
@@ -1004,13 +1007,16 @@ func (a *App) OpenServerFolder(serverID string) error {
 func (a *App) OpenServerLogs(serverID string) error {
 	cfg, err := a.configService.GetServerConfig(serverID)
 	if err != nil {
-		return err
+		return fmt.Errorf("open server logs: %w", err)
 	}
 	dir := filepath.Join(cfg.WorkingDir, "logs")
 	if err := os.MkdirAll(dir, 0755); err != nil {
-		return err
+		return fmt.Errorf("open server logs: %w", err)
 	}
-	return openServerPath(dir)
+	if err := openServerPath(dir); err != nil {
+		return fmt.Errorf("open server logs: %w", err)
+	}
+	return nil
 }
 
 func (a *App) BackupWorld(serverID, name string) (models.Backup, error) {
