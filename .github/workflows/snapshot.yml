@@ -181,7 +181,10 @@ jobs:
   build-macos:
     needs: check
     if: needs.check.outputs.build == 'true'
-    runs-on: macos-latest
+    # Intel, although the build is universal: GitHub runs out of arm64 Macs and
+    # cancels the job, which skips publishing for every platform.
+    # shortcut: back to macos-latest once actions/runner-images#15291 closes.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
