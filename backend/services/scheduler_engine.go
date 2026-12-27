@@ -3,7 +3,9 @@ package services
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"regexp"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -342,8 +344,19 @@ done:
 	return rec, firstNarrated
 }
 
+// blockPanic turns what recover returned into an error. The stack goes to the
+// log here, because it is gone once the deferred call returns.
+func blockPanic(node models.Node, r interface{}) error {
+	slog.Error("scheduler: block panicked", "nodeId", node.ID, "type", node.Type,
+		"panic", r, "stack", string(debug.Stack()))
+	return fmt.Errorf("block panicked: %v", r)
+}
+
 // executeNode resolves the node's config + data inputs, runs its executor
 // under a per-node timeout, and returns the result with data outputs stored.
+// A run is its own goroutine, so a panic in the block, or in a data block
+// feeding it, is recovered here as the node's failure: unrecovered it ends the
+// app and every server with it (#889).
 func (s *SchedulerService) executeNode(
 	runCtx context.Context,
 	node models.Node,
@@ -351,7 +364,13 @@ func (s *SchedulerService) executeNode(
 	nodeByID map[string]models.Node,
 	outputs map[string]map[string]interface{},
 	scope *AttrScope,
-) ExecResult {
+) (result ExecResult) {
+	defer func() {
+		if r := recover(); r != nil {
+			result = ExecResult{Port: "onFailed", Err: blockPanic(node, r)}
+		}
+	}()
+
 	entry, ok := s.registry.Get(node.Type)
 	if !ok {
 		return ExecResult{Port: "onFailed", Err: fmt.Errorf("unknown block type %q", node.Type)}
@@ -392,7 +411,7 @@ func (s *SchedulerService) executeNode(
 		dataOut:   dataOut,
 	}
 
-	result := entry.exec(ec)
+	result = entry.exec(ec)
 	result.Err = timeoutError(runCtx, nodeCtx, limit, result.Err)
 
 	// Store data outputs so downstream nodes can reference them.
