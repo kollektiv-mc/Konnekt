@@ -2,11 +2,12 @@
 
 The completed remediation history for `agent_docs/HEALTH_CHECKLIST.md`: the
 per-session narrative of health gaps that have been **closed**, split out of the
-checklist so that file stays a lean, scannable yardstick. When a checklist
-`Open backlog` item is closed, its write-up moves here, newest last. `✅` marks
-a closed item.
+checklist so that file stays a lean, scannable yardstick. When an item in
+`agent_docs/HEALTH_BACKLOG.md` is closed, its write-up moves here, newest last.
+`✅` marks a closed item.
 
-- Evergreen quality yardstick + still-open items: `agent_docs/HEALTH_CHECKLIST.md`
+- The quality yardstick: `agent_docs/HEALTH_CHECKLIST.md`
+- Open gaps: `agent_docs/HEALTH_BACKLOG.md`
 - Architecture conventions + build/test commands: `agent_docs/CLAUDE.md`
 - Feature scope (Alpha/Beta): `agent_docs/ROADMAP.md`
 
@@ -57,6 +58,7 @@ Newest last. Each archived file carries its own index.
 - [2026-09-21 — Linux gets the GPU back](#2026-09-21-linux-gets-the-gpu-back)
 - [2026-10-09 — Vite 8, and the test runner it could not leave behind](#2026-10-09-vite-8-and-the-test-runner-it-could-not-leave-behind)
 - [2026-10-09 — The updater tests that survive mutation](#2026-10-09-the-updater-tests-that-survive-mutation)
+- [2026-12-27 The health checklist, split in three](#2026-12-27-the-health-checklist-split-in-three)
 
 **Archived**
 
@@ -2012,3 +2014,60 @@ misbehaves on cue.
 
 Coverage of `backend/services` went to 79.1%, and the floor in
 `scripts/coverage-floor` from 74 to 77.
+
+### 2026-12-27 The health checklist, split in three
+
+`HEALTH_CHECKLIST.md` had reached 1,180 lines, and `AGENTS.md` sends an agent to
+it after every change. Most of it was not checklist: verify commands, dated
+counts, and the history of closed items. It is now the rules alone. The commands
+and their warnings are in `HEALTH_VERIFY.md`, the open gaps in
+`HEALTH_BACKLOG.md`.
+
+**Closed, because the code had moved on.** Each was checked against the tree on
+this date.
+
+- *The entry chunk at its budget.* It measures 154.4 KB against 175. The split
+  the entry asked for exists: `ModsLibrary` is lazy, and the backups carousel is
+  gone. #426 is still open.
+- *Two motion curves without a token.* Neither `cubic-bezier(0.34,1.15,0.64,1)`
+  nor `cubic-bezier(0.4,0,1,0.6)` is left in `frontend/src` since the redesign,
+  and `tokens.ts` exports `DURATION_MS`. #286 is still open.
+- *Editable fields that disagree about their background.* `FIELD_CLASS` in
+  `components/ui/TextInput.tsx` is the one field style, on `bg-canvas`. #385 is
+  still open.
+- *Inline hover colours.* 14 `onMouseEnter` and `onMouseLeave` handlers are left
+  of 70, and the only direct style writes are measured geometry and the worlds
+  scene. #279 is still open.
+- *The chart that waited for its data.* Closed with #285.
+- *Gosec's integer narrowings.* Closed with #395. The five HIGH findings left
+  are all G404 on ids and jitter.
+- *A release-gated full `wails build`.* `release.yml` and `snapshot.yml` both run
+  one on every platform.
+- *The Wings items of waves 1 and 2, the 2026-09-08 audit items and the mutation
+  items* whose issues are closed.
+
+**Kept here, because nothing else says it.**
+
+- **The first-scroll measurements** (2026-08-29). A tile's cold open is mostly
+  first-mount work: warming the scheduler chunk took its blocking from 235 ms to
+  147, warm is 61, and the rest is V8 compiling on first call, `@xyflow`
+  measuring its container and React's first pass. Only rendering pays that, so
+  treat it as a floor. Raising the warm-up's quiet window from 500 ms to 1000
+  changed nothing.
+- **The console's re-pin near the end is not a defect.** A reflow that shortens
+  the content can clamp `scrollTop` to the new bottom and re-arm the tail. That
+  happens only within 40 px of the end, the same rule a manual scroll obeys. A
+  flag for it would swallow a real re-arm when a reflow fires no scroll event.
+- **CodeQL's "scanned 65 out of 103 Go files" is not a gap.** The denominator is
+  every `.go` file, tests and other platforms' files included, so no job reaches
+  it. `//go:embed` resolves after type checking, so a missing `dist` costs the
+  extractor nothing, and the log names `app.go` and `main.go`. The one real gap
+  is `server_windows.go` (#321).
+- **A token check that reads `dist` can be wrong in both directions.** On
+  2026-08-21 `check-tokens` reported a fixed bug as live from a stale build; the
+  quiet case, a stale build hiding a real regression, is worse.
+  `scripts/lib/dist-freshness.mjs` rebuilds first, and `gen-tokens.mjs` writes
+  only changed bytes so that a health run does not trigger it.
+- **Renaming the border tokens `--border-width-*`** in kollektiv would let
+  Tailwind resolve them itself and remove the `@utility border-hairline` rules.
+  It would move Kommands too.

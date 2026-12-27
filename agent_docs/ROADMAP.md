@@ -513,7 +513,7 @@ where the decision was actually made — this section records, it does not decid
   Remote access section above.
 
 Releases and snapshots carry a macOS DMG (a universal, ad-hoc signed `.app`).
-Its self-update support is tracked in `agent_docs/HEALTH_CHECKLIST.md`'s
+Its self-update support is tracked in `agent_docs/HEALTH_BACKLOG.md`'s
 "Release follow-ups". Code-signing and notarisation used to sit there; they are
 Beta work now, above.
 

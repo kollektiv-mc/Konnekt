@@ -20,11 +20,8 @@ export default tseslint.config(
     rules: {
       // Classic hooks rules only. The plugin's `recommended`/`recommended-latest`
       // configs also enable React Compiler-readiness diagnostics (purity,
-      // refs-during-render, set-state-in-effect, etc.) that flag ~60 findings,
-      // mostly in the react-three-fiber scene code (frontend/src/tiles/worlds/scene/)
-      // where imperative ref sync each frame is the standard r3f pattern, not a bug.
-      // Tracked as a follow-up in agent_docs/HEALTH_CHECKLIST.md rather than
-      // enabled as errors here.
+      // refs-during-render, set-state-in-effect, etc.). Turning them on is tracked
+      // in agent_docs/HEALTH_BACKLOG.md.
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],

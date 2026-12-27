@@ -201,7 +201,7 @@ Dependabot either. A bump is a pull request that replaces the file.
   scene renders without a post-processing pass. Re-add when one is written.
 - `uplot` — was listed as a direct dependency but never imported under
   `frontend/src/`; the performance tile's charts use `recharts` exclusively.
-  Removed (see `HEALTH_CHECKLIST.md`'s "P2 — Repo hygiene").
+  Removed (`health-log/undated.md`, "P2 — Repo hygiene").
 - `skinview3d` — was reserved for the not-yet-built Beta "player skin
   preview" tile and never imported under `frontend/src/`. Removed because it
   pinned its own `@types/three@0.156.0` + `three@0.156.1`, a second copy
@@ -209,5 +209,5 @@ Dependabot either. A bump is a pull request that replaces the file.
   Fiber's `Camera` type could resolve against either copy depending on the
   installer's `node_modules` layout, causing an install-dependent
   `unproject()` type error in `tiles/worlds/scene/Galaxy.tsx` (see
-  `HEALTH_CHECKLIST.md`'s "P1 — CI blind spot" entry). Re-add, pinned to the
+  `health-log/undated.md`, "P1 — CI blind spot"). Re-add, pinned to the
   `0.184.x` line, when the skin-preview tile is actually built.
