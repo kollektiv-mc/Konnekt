@@ -2026,18 +2026,18 @@ and their warnings are in `HEALTH_VERIFY.md`, the open gaps in
 **Closed, because the code had moved on.** Each was checked against the tree on
 this date.
 
-- *The entry chunk at its budget.* It measures 154.4 KB against 175. The split
-  the entry asked for exists: `ModsLibrary` is lazy, and the backups carousel is
-  gone. #426 is still open.
+- *The entry chunk at its budget.* It went from 167.9 KB when #426 was filed to
+  156.8, against 175. The split the entry asked for exists: `ModsLibrary` is
+  lazy, and the backups carousel is gone. Closed with #426.
 - *Two motion curves without a token.* Neither `cubic-bezier(0.34,1.15,0.64,1)`
   nor `cubic-bezier(0.4,0,1,0.6)` is left in `frontend/src` since the redesign,
-  and `tokens.ts` exports `DURATION_MS`. #286 is still open.
+  and `tokens.ts` exports `DURATION_MS`. What is left of #286 is in the backlog.
 - *Editable fields that disagree about their background.* `FIELD_CLASS` in
-  `components/ui/TextInput.tsx` is the one field style, on `bg-canvas`. #385 is
-  still open.
+  `components/ui/TextInput.tsx` is the one field style, on `bg-canvas`, and the
+  console's command input alone overrides it. That is in the backlog, with #385.
 - *Inline hover colours.* 14 `onMouseEnter` and `onMouseLeave` handlers are left
-  of 70, and the only direct style writes are measured geometry and the worlds
-  scene. #279 is still open.
+  of 70, none of which sets a colour, and the direct style writes are computed
+  values. The lint rule #279 also asks for is in the backlog.
 - *The chart that waited for its data.* Closed with #285.
 - *Gosec's integer narrowings.* Closed with #395. The five HIGH findings left
   are all G404 on ids and jitter.

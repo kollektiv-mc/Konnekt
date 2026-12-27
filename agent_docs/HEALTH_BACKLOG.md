@@ -18,8 +18,7 @@ Every number was re-measured on 2026-12-27 unless an entry says otherwise.
   secret into `curseForgeBuiltInKey`, so approval needs only the secret. Never
   commit the value.
 - **The warmed chunks are near their budget,** at 777 of 800 KB gzip. The entry
-  is not: 154 of 175 KB since the mods library left it, which is room to lower
-  that budget and settles #426.
+  is not: 157 of 175 KB since the mods library left it.
 - **Notification code is split by the chunk graph, not by meaning:**
   `lib/notify.ts`, `lib/appNotify.ts`, `lib/scheduleNotify.ts` and
   `lib/toast.ts`, whose category gate is copied into `GraphEditor.tsx`. Importing
@@ -59,7 +58,14 @@ Every number was re-measured on 2026-12-27 unless an entry says otherwise.
   (`dhsnapshot_index.go`) and `mcpBridgeCommand` (`mcp_bridge.go`) are called by
   tests only.
 - **Two progress bars use `duration-300`** (`SettingsModal.tsx`,
-  `ModsLibrary.tsx`), a near miss of `--duration-panel` that nobody has ruled on.
+  `ModsLibrary.tsx`), a near miss of `--duration-panel` that nobody has ruled on,
+  and no invariant holds motion literals. The rest of #286 is done.
+- **The console's command input overrides the shared field background** with
+  `bg-surface!`, where every other field is `FIELD_CLASS`'s `bg-canvas`. Nothing
+  says whether that is meant. The rest of #385 is done.
+- **No lint rule stops a colour set through `el.style` in an event handler.** None
+  is left, so a selector on that assignment inside a JSX handler would hold it.
+  The rest of #279 is done.
 - **The console loses your place in history across a reflow** when you have
   scrolled up. Restoring it means recording the top visible row on every scroll
   event, on the tile's hottest path. #386.
