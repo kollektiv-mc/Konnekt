@@ -46,7 +46,7 @@ Shows the server's state, then **Players**, **TPS**, **Uptime** and **Memory**.
 Shows how many players are online and lists them with their operator level.
 
 - Maximized, it lists every player the server knows, with when they were last seen.
-  **Online**, **Whitelist** and **Banned** narrow the list.
+  **Online**, **Banned** and **Whitelist** narrow the list.
 - Click a player to turn operator and whitelist on or off, and to **kick**, **ban** or **pardon**.
 - **Sessions** shows when a player joined and how long they stayed.
   It starts with the first join Konnekt sees.

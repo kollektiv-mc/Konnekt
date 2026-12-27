@@ -37,13 +37,13 @@ type ListKey = 'all' | 'online' | 'whitelist' | 'banned'
 const LISTS: { value: ListKey; label: string; empty: string; has: (p: Player) => boolean }[] = [
   { value: 'all', label: 'All', empty: 'No players yet', has: () => true },
   { value: 'online', label: 'Online', empty: 'No players online', has: (p) => p.online },
+  { value: 'banned', label: 'Banned', empty: 'No bans', has: (p) => p.banned },
   {
     value: 'whitelist',
     label: 'Whitelist',
     empty: 'No whitelisted players',
     has: (p) => p.whitelisted,
   },
-  { value: 'banned', label: 'Banned', empty: 'No bans', has: (p) => p.banned },
 ]
 
 const LIST_OPTIONS = LISTS.map(({ value, label }) => ({ value, label }))
@@ -138,64 +138,68 @@ export function PlayerRoster({ players, reachable, serverId, onMutated }: Props)
 
   return (
     <Page>
-      <Panel className="flex-1 pb-2">
+      <Panel className="@container flex-1 pb-2">
         <PanelBar title="Players">
-          <span className="text-text-muted phone:mr-0 phone:flex-1 mr-2">
+          <span
+            className={`text-text-muted phone:order-last phone:mr-0 phone:ml-auto mr-2 hidden whitespace-nowrap @4xl:block ${
+              list === 'whitelist' ? '' : 'phone:block'
+            }`}
+          >
             {running
               ? `${players.filter((p) => p.online).length} of ${maxPlayers} online`
               : 'Server offline'}
           </span>
           <Segmented options={LIST_OPTIONS} value={list} onChange={setList} label="Players" />
-          <TextInput
-            label="Search players"
-            placeholder="Search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="phone:order-first phone:ml-0 phone:w-full ml-auto w-66 py-1.5!"
-          />
-        </PanelBar>
-
-        {list === 'whitelist' && (
-          <div className="phone:flex-wrap flex min-h-11 shrink-0 items-center gap-2 px-3 pb-1.5">
-            <Toggle
-              label="Whitelist"
-              checked={access.whitelistOn}
-              disabled={!running || switching}
-              onChange={async (on) => {
-                setSwitching(true)
-                await run('Whitelist change failed', () => SetWhitelistEnabled(serverId, on))
-                setSwitching(false)
-              }}
-            />
-            <span className="text-text-secondary">
+          {list === 'whitelist' && (
+            <span className="text-text-secondary flex shrink-0 items-center gap-2">
+              <Toggle
+                label="Whitelist"
+                checked={access.whitelistOn}
+                disabled={!running || switching}
+                onChange={async (on) => {
+                  setSwitching(true)
+                  await run('Whitelist change failed', () => SetWhitelistEnabled(serverId, on))
+                  setSwitching(false)
+                }}
+              />
               <SwitchState on={access.whitelistOn} />
             </span>
-            <AddRow
-              key="whitelist"
-              label="Player name"
-              action="Add"
-              disabled={!running}
-              onAdd={(name) =>
-                run('Whitelist change failed', () => SetPlayerWhitelisted(serverId, name, true))
-              }
+          )}
+          {/* On a phone, a row of its own above the tabs. */}
+          <div className="phone:order-first phone:h-11 phone:w-full phone:flex-none flex min-w-0 flex-1 justify-end gap-2">
+            {list === 'whitelist' && (
+              <AddRow
+                key="whitelist"
+                label="Player name"
+                action="Add"
+                disabled={!running}
+                onAdd={(name) =>
+                  run('Whitelist change failed', () => SetPlayerWhitelisted(serverId, name, true))
+                }
+              />
+            )}
+            {list === 'banned' && (
+              <AddRow
+                key="banned"
+                label="Player name or IP"
+                action="Ban"
+                disabled={!running}
+                onAdd={(who) =>
+                  run('Ban failed', () =>
+                    isAddress(who) ? BanIP(serverId, who, '') : BanPlayer(serverId, who, ''),
+                  )
+                }
+              />
+            )}
+            <TextInput
+              label="Search players"
+              placeholder="Search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="phone:order-first phone:flex-1 w-28 py-1.5! @5xl:w-66"
             />
           </div>
-        )}
-        {list === 'banned' && (
-          <div className="flex min-h-11 shrink-0 items-center px-3 pb-1.5">
-            <AddRow
-              key="banned"
-              label="Player name or IP"
-              action="Ban"
-              disabled={!running}
-              onAdd={(who) =>
-                run('Ban failed', () =>
-                  isAddress(who) ? BanIP(serverId, who, '') : BanPlayer(serverId, who, ''),
-                )
-              }
-            />
-          </div>
-        )}
+        </PanelBar>
 
         <div className={`text-text-muted grid shrink-0 items-center gap-3 px-3 py-1 ${columns}`}>
           <span />

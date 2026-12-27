@@ -19,7 +19,7 @@ export function AddRow({ label, action, disabled, onAdd }: Props) {
 
   return (
     <form
-      className="phone:ml-0 phone:w-full ml-auto flex w-66 items-stretch gap-1.5"
+      className="phone:flex-2 flex max-w-66 min-w-0 flex-1 items-stretch gap-1.5"
       onSubmit={async (e) => {
         e.preventDefault()
         if (!text || busy) return
@@ -36,7 +36,7 @@ export function AddRow({ label, action, disabled, onAdd }: Props) {
         onChange={(e) => setValue(e.target.value)}
         className="flex-1 py-1.5!"
       />
-      <Button type="submit" disabled={disabled || busy || !text} className="phone:min-h-11">
+      <Button type="submit" disabled={disabled || busy || !text}>
         {action}
       </Button>
     </form>
