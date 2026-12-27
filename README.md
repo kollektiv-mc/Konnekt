@@ -194,5 +194,5 @@ Report a vulnerability privately through [`SECURITY.md`](SECURITY.md).
 - [Website docs](https://konnekt.pages.dev/docs): guides, every scheduler block, every setting
 - [`docs/distant-horizons.md`](docs/distant-horizons.md): publishing Distant Horizons data
 - [`agent_docs/ROADMAP.md`](agent_docs/ROADMAP.md): the roadmap in full
-- [`agent_docs/HEALTH_CHECKLIST.md`](agent_docs/HEALTH_CHECKLIST.md): the codebase health yardstick and open backlog
+- [`agent_docs/HEALTH_CHECKLIST.md`](agent_docs/HEALTH_CHECKLIST.md): the codebase health yardstick, with links to its verify steps and open backlog
 - [`agent_docs/DEPENDENCIES.md`](agent_docs/DEPENDENCIES.md): every dependency and why

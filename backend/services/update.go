@@ -174,8 +174,7 @@ func EffectiveChannel(setting, currentVersion string) string {
 // user, but nothing matches it with errors.Is: the only consumer is the
 // frontend, across the Wails IPC boundary, where a Go sentinel arrives as a
 // plain message string. Giving it a real caller means giving the frontend
-// something structured to branch on — see agent_docs/HEALTH_CHECKLIST.md's
-// "P2 — Cleanups".
+// something structured to branch on (#284).
 var ErrUpdatePermission = errors.New("update install: insufficient permissions to replace the running executable")
 
 // UpdateService checks GitHub Releases for a newer Konnekt version, and can

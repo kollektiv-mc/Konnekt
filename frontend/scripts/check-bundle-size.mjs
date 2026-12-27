@@ -44,7 +44,7 @@ import { ensureFreshDist } from './lib/dist-freshness.mjs'
 // layouts slice of useTileStore) are feature code on the eager path, and the
 // entry had crept to 164.7 KB underneath them. The classic faces and the menu
 // itself are lazy. ~5% headroom rather than 12%, deliberately: the next split
-// is the thing to find, not more room (HEALTH_CHECKLIST.md's Open backlog).
+// is the thing to find, not more room (HEALTH_BACKLOG.md).
 const ENTRY_BUDGET_KB = 175
 
 // Measured warmed total on 2026-09-07, six lazy chunks plus three shared
