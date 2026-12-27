@@ -21,8 +21,9 @@ function player(name: string, online = true): models.Player {
     whitelisted: false,
     banned: false,
     banReason: '',
-    primaryGroup: '',
-    groups: [],
+    role: '',
+    roleName: '',
+    sessions: [],
   } as unknown as models.Player
 }
 

@@ -17,7 +17,10 @@ export type WorldSystem = models.WorldSystem
  */
 export type LayoutPreset = models.LayoutPreset
 export type ServerConfig = models.ServerConfig
-export type Player = models.Player
+export type Player = Omit<models.Player, 'convertValues'>
+export type PlayerRole = models.PlayerRole
+export type PlayerSession = models.PlayerSession
+export type PlayerAccess = Omit<models.PlayerAccess, 'convertValues'>
 export type ServerStatus = models.ServerStatus
 
 /**

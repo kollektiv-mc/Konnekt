@@ -11,7 +11,7 @@
  * than something clever: a binding added upstream should break the demo build
  * loudly, not surface as a tile that mysteriously does nothing.
  *
- * Three groups of writes deliberately succeed rather than refusing, because
+ * Four groups of writes deliberately succeed rather than refusing, because
  * refusing them would break the interaction the demo exists to show — see
  * `mutate` below, and state.js for the two lifecycle calls.
  */
@@ -24,7 +24,6 @@ import {
   SERVER_ID,
   SERVER_CONFIGS,
   STATS_HISTORY,
-  PLAYERS,
   daysAgo,
   minutesAgo,
   configFor,
@@ -150,12 +149,39 @@ export const api = {
 
   // ── Players ───────────────────────────────────────────────────────────
   GetPlayerRoster: read((id) => state.players(id)),
-  GetPlayerDetail: read(
-    async (_id, name) => PLAYERS.find((p) => p.name === name) ?? PLAYERS[0],
+  GetPlayerDetail: read((id, name) =>
+    state.players(id).find((p) => p.name === name),
   ),
-  KickPlayer: refuse("Kicking a player"),
-  BanPlayer: refuse("Banning a player"),
-  PardonPlayer: refuse("Pardoning a player"),
+  GetPlayerAccess: read((id) => state.playerAccess(id)),
+  KickPlayer: mutate((_id, name) => state.playerLeft(name)),
+  BanPlayer: mutate((_id, name, banReason) =>
+    state.setPlayer(name, { banned: true, banReason }),
+  ),
+  PardonPlayer: mutate((_id, name) =>
+    state.setPlayer(name, { banned: false, banReason: "" }),
+  ),
+  SetPlayerOp: mutate((_id, name, op) =>
+    state.setPlayer(name, { opLevel: op ? 4 : 0 }),
+  ),
+  SetPlayerWhitelisted: mutate((_id, name, whitelisted) =>
+    state.setPlayer(name, { whitelisted }),
+  ),
+  SetPlayerRole: mutate((_id, name, role) =>
+    state.setPlayer(name, { role, roleName: state.roleName(role) }),
+  ),
+  SetWhitelistEnabled: mutate((_id, whitelistOn) =>
+    state.setAccess({ whitelistOn }),
+  ),
+  BanIP: mutate((id, ip, reason) =>
+    state.setAccess({
+      ipBans: [...state.playerAccess(id).ipBans, { ip, reason }],
+    }),
+  ),
+  PardonIP: mutate((id, ip) =>
+    state.setAccess({
+      ipBans: state.playerAccess(id).ipBans.filter((b) => b.ip !== ip),
+    }),
+  ),
 
   // ── Worlds ────────────────────────────────────────────────────────────
   ListWorlds: read((id) => (first(id) ? WORLDS : SURVIVAL_WORLDS)),
