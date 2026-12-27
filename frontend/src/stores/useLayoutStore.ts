@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { LayoutPreset } from '../types'
 import { ALL_TILE_IDS, DEFAULT_LAYOUT_PRESETS } from '../lib/constants'
 import { parseLayout, serializeLayout, type GridItem } from '../lib/grid'
+import { isOwnLegacyLayout } from '../lib/legacyLayouts'
 import { errMsg, hasWailsBridge } from '../lib/ipc'
 import {
   GetLayoutPresets,
@@ -22,9 +23,10 @@ const defaultItems = () => parseLayout(DEFAULT_LAYOUT_PRESETS[0].layout) ?? []
 
 /**
  * A stored preset, readable by this grid. A layout saved by the six-column
- * grid is replaced by the built-in of the same name, and converted when it has
- * no built-in. One that cannot be read shows as Default and is not `readable`:
- * the file then still holds the only copy of what the user arranged.
+ * grid is replaced by the built-in of the same name (`loadPresets` copies it
+ * first if the user had changed it), and converted when it has no built-in. One
+ * that cannot be read shows as Default and is not `readable`: the file then
+ * still holds the only copy of what the user arranged.
  */
 function readPreset(p: LayoutPreset): { preset: LayoutPreset; readable: boolean } {
   const current = !p.layout.trimStart().startsWith('[')
@@ -36,6 +38,13 @@ function readPreset(p: LayoutPreset): { preset: LayoutPreset; readable: boolean 
     preset: { name: p.name, layout: serializeLayout(items ?? defaultItems()) },
     readable: items !== null,
   }
+}
+
+/** The name a layout of the user's own moves to when the new built-in takes its place. */
+function oldName(name: string, taken: readonly LayoutPreset[]): string {
+  let next = `${name} (old)`
+  for (let n = 2; taken.some((p) => p.name === next); n++) next = `${name} (old ${n})`
+  return next
 }
 
 interface LayoutStore {
@@ -101,11 +110,25 @@ export const useLayoutStore = create<LayoutStore>((set, get) => {
       } catch {
         /* no bridge, or nothing saved: the built-ins below */
       }
+      // Copied before the loop below puts the new built-in in its place. A copy
+      // that did not reach the disk keeps the original there for the next launch.
+      const uncopied = new Set<string>()
+      for (const p of stored) {
+        if (!BUILT_IN.has(p.name) || !isOwnLegacyLayout(p.layout)) continue
+        const copy = { name: oldName(p.name, stored), layout: p.layout }
+        try {
+          await SaveLayoutPreset(copy.name, copy.layout)
+          stored = [...stored, copy]
+        } catch {
+          uncopied.add(p.name)
+        }
+      }
       const seed = stored.length === 0 ? DEFAULT_LAYOUT_PRESETS : stored
       const read = seed.map(readPreset)
       const presets = read.map((r) => r.preset)
       for (const [n, { preset: p, readable }] of read.entries()) {
-        if (!readable || (p.layout === seed[n].layout && stored.length > 0)) continue
+        if (!readable || uncopied.has(p.name)) continue
+        if (p.layout === seed[n].layout && stored.length > 0) continue
         try {
           await SaveLayoutPreset(p.name, p.layout)
         } catch {
