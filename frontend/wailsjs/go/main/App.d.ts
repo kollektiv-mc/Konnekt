@@ -13,6 +13,8 @@ export function ApproveRemoteDevice(arg1:string,arg2:string):Promise<void>;
 
 export function BackupWorld(arg1:string,arg2:string):Promise<models.Backup>;
 
+export function BanIP(arg1:string,arg2:string,arg3:string):Promise<void>;
+
 export function BanPlayer(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function BeginAuthenticatorSetup():Promise<models.AuthenticatorSetup>;
@@ -86,6 +88,8 @@ export function GetLogPath():Promise<string>;
 export function GetLogTail():Promise<string>;
 
 export function GetPhysicalMemoryMB():Promise<number>;
+
+export function GetPlayerAccess(arg1:string):Promise<models.PlayerAccess>;
 
 export function GetPlayerDetail(arg1:string,arg2:string):Promise<models.Player>;
 
@@ -197,6 +201,8 @@ export function OpenServerLogs(arg1:string):Promise<void>;
 
 export function OpenWorldFolder(arg1:string,arg2:string):Promise<void>;
 
+export function PardonIP(arg1:string,arg2:string):Promise<void>;
+
 export function PardonPlayer(arg1:string,arg2:string):Promise<void>;
 
 export function PreviewScheduleNode(arg1:models.Graph,arg2:string):Promise<models.NodePreview>;
@@ -253,6 +259,12 @@ export function SetActiveWorld(arg1:string,arg2:string):Promise<void>;
 
 export function SetLocalMCPEnabled(arg1:boolean):Promise<void>;
 
+export function SetPlayerOp(arg1:string,arg2:string,arg3:boolean):Promise<void>;
+
+export function SetPlayerRole(arg1:string,arg2:string,arg3:string):Promise<void>;
+
+export function SetPlayerWhitelisted(arg1:string,arg2:string,arg3:boolean):Promise<void>;
+
 export function SetRemoteConnectorsEnabled(arg1:boolean):Promise<void>;
 
 export function SetRemotePassword(arg1:string):Promise<void>;
@@ -262,6 +274,8 @@ export function SetRemoteStepUp(arg1:boolean):Promise<void>;
 export function SetScheduleGraphEnabled(arg1:string,arg2:string,arg3:boolean):Promise<void>;
 
 export function SetSnapshotLinkPrivate(arg1:string,arg2:boolean):Promise<models.SnapshotLinkResult>;
+
+export function SetWhitelistEnabled(arg1:string,arg2:boolean):Promise<void>;
 
 export function StartRemoteAccess():Promise<void>;
 

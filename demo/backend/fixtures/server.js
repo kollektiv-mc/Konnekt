@@ -127,6 +127,26 @@ export const STATS_HISTORY = Array.from({ length: 120 }, (_, i) => {
 
 /* The names from the website's hero console, with their own Mojang UUIDs, so
    the avatars mc-heads.net draws from the UUID are their real skins. */
+/** The visit under way and the evenings before it, newest first. */
+const sessions = (skip) => [
+  { joined: minutesAgo(42 + skip * 9), left: 0 },
+  ...[1, 2, 4, 5, 8].map((day) => ({
+    joined: daysAgo(day + skip) - 40 * 60_000,
+    left: daysAgo(day + skip) + skip * 17 * 60_000,
+  })),
+];
+
+export const PLAYER_ACCESS = {
+  whitelistOn: true,
+  ipBans: [{ ip: "203.0.113.7", reason: "Join spam" }],
+  roles: [
+    { id: "owner", name: "Owner" },
+    { id: "staff", name: "Staff" },
+    { id: "builder", name: "Builder" },
+    { id: "member", name: "Member" },
+  ],
+};
+
 export const PLAYERS = [
   {
     name: "Snadrochka",
@@ -138,8 +158,9 @@ export const PLAYERS = [
     whitelisted: true,
     banned: false,
     banReason: "",
-    primaryGroup: "owner",
-    groups: ["owner", "staff"],
+    role: "owner",
+    roleName: "Owner",
+    sessions: sessions(0),
   },
   {
     name: "crocodealer420",
@@ -151,8 +172,9 @@ export const PLAYERS = [
     whitelisted: true,
     banned: false,
     banReason: "",
-    primaryGroup: "builder",
-    groups: ["builder"],
+    role: "builder",
+    roleName: "Builder",
+    sessions: sessions(2),
   },
   {
     name: "frogipogi",
@@ -164,8 +186,9 @@ export const PLAYERS = [
     whitelisted: true,
     banned: false,
     banReason: "",
-    primaryGroup: "member",
-    groups: ["member"],
+    role: "member",
+    roleName: "Member",
+    sessions: sessions(1),
   },
   {
     name: "ceramichello",
@@ -177,8 +200,9 @@ export const PLAYERS = [
     whitelisted: true,
     banned: false,
     banReason: "",
-    primaryGroup: "member",
-    groups: ["member"],
+    role: "member",
+    roleName: "Member",
+    sessions: sessions(1),
   },
   {
     name: "Matzzz__",
@@ -190,8 +214,9 @@ export const PLAYERS = [
     whitelisted: true,
     banned: false,
     banReason: "",
-    primaryGroup: "staff",
-    groups: ["staff"],
+    role: "staff",
+    roleName: "Staff",
+    sessions: sessions(3),
   },
 ];
 

@@ -1,10 +1,11 @@
 /* The little that the demo lets you change.
  *
- * Three groups, and only three: the servers' lifecycle, scheduler graphs and
- * app settings. Layout and tile writes are accepted but not stored, because
- * the app keeps its own copy in the Zustand store and only reads ours once at
- * boot — persisting them would change nothing a visitor can see within a
- * session, and across sessions the demo deliberately resets.
+ * Four groups, and only four: the servers' lifecycle, players and their
+ * access, scheduler graphs and app settings. Layout and tile writes are
+ * accepted but not stored, because the app keeps its own copy in the Zustand
+ * store and only reads ours once at boot — persisting them would change nothing
+ * a visitor can see within a session, and across sessions the demo deliberately
+ * resets.
  *
  * Nothing here touches localStorage. A demo that remembers is a demo where the
  * second visitor sees the first visitor's mess; resetting on reload is the
@@ -20,6 +21,7 @@ import {
   SURVIVAL_ID,
   SURVIVAL_STATUS,
   PLAYERS,
+  PLAYER_ACCESS,
   configFor,
   bootLines,
   STOP_LINES,
@@ -202,26 +204,36 @@ export function stopServer(id) {
 }
 
 // ── Players ─────────────────────────────────────────────────────────────
-/* The roster is the fixture's until somebody leaves or arrives. Nothing in the
-   app can make that happen — players come and go on the server's side — so it
-   is reachable only through the scene hook index.js exposes for the website's
-   clips, and it does what server.go does when it sees a login line: fixes the
-   roster, then emits the event the tiles refresh on. A stopped server has
-   nobody online whatever the roster says. */
+/* The roster is the fixture's until somebody leaves, arrives or is changed.
+   Arriving is the server's side of it, so that is reachable only through the
+   scene hook index.js exposes for the website's clips, and both do what
+   server.go does when it sees a login line: fix the roster, then emit the event
+   the tiles refresh on. A stopped server has nobody online whatever the roster
+   says. */
 let roster = structuredClone(PLAYERS);
+let access = structuredClone(PLAYER_ACCESS);
 
 export const players = (id) =>
   id !== SERVER_ID
     ? []
     : running(id)
       ? roster
-      : roster.map((p) => ({ ...p, online: false }));
+      : roster.map((p) => ({
+          ...p,
+          online: false,
+          sessions: p.sessions.map((s) => ({
+            ...s,
+            left: s.left || p.lastOnline,
+          })),
+        }));
 
 function setOnline(name, online) {
   const p = roster.find((x) => x.name === name);
   if (!p || p.online === online) return;
   p.online = online;
   p.lastOnline = Date.now();
+  if (online) p.sessions.unshift({ joined: p.lastOnline, left: 0 });
+  else p.sessions[0].left = p.lastOnline;
   const r = rec(SERVER_ID);
   r.status = {
     ...r.status,
@@ -233,6 +245,30 @@ function setOnline(name, online) {
 
 export const playerJoined = (name) => setOnline(name, true);
 export const playerLeft = (name) => setOnline(name, false);
+
+/** One player's flags, as the server's lists would read after the command. */
+export function setPlayer(name, patch) {
+  let p = roster.find((x) => x.name.toLowerCase() === name.toLowerCase());
+  if (!p) {
+    // Somebody who never joined: every flag of a known player, off.
+    p = { ...roster[0], name, uuid: "", online: false, ip: "", lastOnline: 0 };
+    p.opLevel = 0;
+    p.whitelisted = p.banned = false;
+    p.role = "member";
+    p.roleName = roleName(p.role);
+    p.sessions = [];
+    roster.push(p);
+  }
+  Object.assign(p, patch);
+  if (p.banned) playerLeft(p.name);
+}
+
+export const roleName = (id) => access.roles.find((r) => r.id === id)?.name;
+export const playerAccess = (id) =>
+  id === SERVER_ID ? access : { whitelistOn: false, ipBans: [], roles: [] };
+export function setAccess(patch) {
+  access = { ...access, ...patch };
+}
 
 /* stats.go pushes server:status every ten seconds whether or not the server
    is up. This is that tick, and it is what keeps the uptime counting after a

@@ -1,9 +1,7 @@
 /* Players: who is online, and one of them kicked with a reason. The wide
  * face shows Kick and Ban on the row under the pointer, and the reason is
  * asked in a dialog, which is portaled to the window and centres in it, so
- * it lands inside the frame. The kick is refused by the demo like every other
- * command, so the leaving is the server's side of it, played through the
- * scene hook exactly as server.go would report a player going. */
+ * it lands inside the frame. */
 
 import { centre } from "./lib.mjs";
 
@@ -32,8 +30,6 @@ export default {
     p = await centre(confirm);
     await glide(p.x, p.y, 500);
     await confirm.click();
-    await wait(500);
-    await page.evaluate(() => window.konnektDemo.playerLeft("ceramichello"));
-    await wait(3000);
+    await wait(3500);
   },
 };

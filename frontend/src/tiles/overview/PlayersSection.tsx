@@ -17,7 +17,8 @@ const ROW_HEIGHT = 28
  * in the tile the header opens.
  */
 export function PlayersSection({ serverId }: { serverId: string }) {
-  const { players, reachable } = usePlayers(serverId)
+  const { players: known, reachable } = usePlayers(serverId)
+  const players = known.filter((p) => p.online)
 
   return (
     <Section tileId="players" label="Players" meta={players.length || undefined}>
@@ -27,9 +28,7 @@ export function PlayersSection({ serverId }: { serverId: string }) {
         <FillList items={players} rowHeight={ROW_HEIGHT} keyOf={(p) => p.name}>
           {(p) => (
             <div className="flex w-full min-w-0 items-center gap-2">
-              <span
-                className={`fade-end min-w-0 flex-1 overflow-hidden whitespace-nowrap ${p.online ? 'text-text-primary' : 'text-text-muted'}`}
-              >
+              <span className="fade-end text-text-primary min-w-0 flex-1 overflow-hidden whitespace-nowrap">
                 {p.name}
               </span>
               {p.opLevel > 0 && <Tag>OP{p.opLevel}</Tag>}

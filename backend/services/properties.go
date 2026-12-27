@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -69,6 +70,19 @@ func readProperties(path string) (map[string]string, error) {
 	}
 	defer f.Close()
 	return parseProperties(f)
+}
+
+// activeWorldPath is the folder of the world the server in workingDir loads.
+func activeWorldPath(workingDir string) (string, error) {
+	props, err := readProperties(filepath.Join(workingDir, "server.properties"))
+	if err != nil {
+		return "", err
+	}
+	levelName := props["level-name"]
+	if levelName == "" {
+		levelName = "world"
+	}
+	return filepath.Join(workingDir, levelName), nil
 }
 
 // parseProperties is readProperties' parser, split out so a caller that already

@@ -4,6 +4,7 @@ import {
   fmtBytes,
   fmtDate,
   fmtDowntime,
+  fmtPlayed,
   relativeMs,
   relativeTime,
   truncateStart,
@@ -221,5 +222,13 @@ describe('fmtDowntime', () => {
     expect(fmtDowntime(1_499)).toBe('1 s')
     expect(fmtDowntime(1_500)).toBe('2 s')
     expect(fmtDowntime(-5_000)).toBe('0 s')
+  })
+})
+
+describe('fmtPlayed', () => {
+  it('counts whole minutes, one at least', () => {
+    expect(fmtPlayed(5_000)).toBe('1 min')
+    expect(fmtPlayed(57 * 60_000)).toBe('57 min')
+    expect(fmtPlayed(72 * 60_000)).toBe('1 h 12 min')
   })
 })

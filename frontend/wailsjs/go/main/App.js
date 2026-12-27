@@ -22,6 +22,10 @@ export function BackupWorld(arg1, arg2) {
   return window['go']['main']['App']['BackupWorld'](arg1, arg2);
 }
 
+export function BanIP(arg1, arg2, arg3) {
+  return window['go']['main']['App']['BanIP'](arg1, arg2, arg3);
+}
+
 export function BanPlayer(arg1, arg2, arg3) {
   return window['go']['main']['App']['BanPlayer'](arg1, arg2, arg3);
 }
@@ -168,6 +172,10 @@ export function GetLogTail() {
 
 export function GetPhysicalMemoryMB() {
   return window['go']['main']['App']['GetPhysicalMemoryMB']();
+}
+
+export function GetPlayerAccess(arg1) {
+  return window['go']['main']['App']['GetPlayerAccess'](arg1);
 }
 
 export function GetPlayerDetail(arg1, arg2) {
@@ -390,6 +398,10 @@ export function OpenWorldFolder(arg1, arg2) {
   return window['go']['main']['App']['OpenWorldFolder'](arg1, arg2);
 }
 
+export function PardonIP(arg1, arg2) {
+  return window['go']['main']['App']['PardonIP'](arg1, arg2);
+}
+
 export function PardonPlayer(arg1, arg2) {
   return window['go']['main']['App']['PardonPlayer'](arg1, arg2);
 }
@@ -502,6 +514,18 @@ export function SetLocalMCPEnabled(arg1) {
   return window['go']['main']['App']['SetLocalMCPEnabled'](arg1);
 }
 
+export function SetPlayerOp(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SetPlayerOp'](arg1, arg2, arg3);
+}
+
+export function SetPlayerRole(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SetPlayerRole'](arg1, arg2, arg3);
+}
+
+export function SetPlayerWhitelisted(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SetPlayerWhitelisted'](arg1, arg2, arg3);
+}
+
 export function SetRemoteConnectorsEnabled(arg1) {
   return window['go']['main']['App']['SetRemoteConnectorsEnabled'](arg1);
 }
@@ -520,6 +544,10 @@ export function SetScheduleGraphEnabled(arg1, arg2, arg3) {
 
 export function SetSnapshotLinkPrivate(arg1, arg2) {
   return window['go']['main']['App']['SetSnapshotLinkPrivate'](arg1, arg2);
+}
+
+export function SetWhitelistEnabled(arg1, arg2) {
+  return window['go']['main']['App']['SetWhitelistEnabled'](arg1, arg2);
 }
 
 export function StartRemoteAccess() {

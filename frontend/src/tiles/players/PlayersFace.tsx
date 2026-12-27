@@ -22,13 +22,17 @@ interface Props {
   onMutated: () => void
 }
 
-const WIDE_COLUMNS = 'grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_120px]'
+const WIDE_COLUMNS = 'grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.4fr)_120px]'
+const WIDE_ROLE_COLUMNS =
+  'grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_120px]'
 
 /** The Players tile on the dashboard: who is on, in the detail the tile's shape has room for. */
 export function PlayersFace({ players, reachable, serverId, onMutated }: Props) {
   const shape = useTileShape()
   const maxPlayers = useServerStore((s) => s.status.maxPlayers)
   const online = players.filter((p) => p.online)
+  const roles = online.some((p) => p.roleName)
+  const columns = roles ? WIDE_ROLE_COLUMNS : WIDE_COLUMNS
   const [asking, setAsking] = useState<{ action: ModerationAction; name: string } | null>(null)
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
@@ -71,10 +75,10 @@ export function PlayersFace({ players, reachable, serverId, onMutated }: Props) 
     body = (
       <div className="flex min-h-0 flex-1 flex-col">
         <div
-          className={`text-text-muted -mx-2 grid h-8 shrink-0 items-center gap-x-4 px-2 ${WIDE_COLUMNS}`}
+          className={`text-text-muted -mx-2 grid h-8 shrink-0 items-center gap-x-4 px-2 ${columns}`}
         >
           <span>Player</span>
-          <span>Group</span>
+          {roles && <span>Role</span>}
           <span>OP level</span>
           <span>IP</span>
           <span />
@@ -82,15 +86,17 @@ export function PlayersFace({ players, reachable, serverId, onMutated }: Props) 
         <FillList items={online} rowHeight={32} keyOf={(p) => p.name}>
           {(p) => (
             <div
-              className={`group hover:bg-hover -mx-2 grid h-full flex-1 items-center gap-x-4 px-2 ${WIDE_COLUMNS}`}
+              className={`group hover:bg-hover -mx-2 grid h-full flex-1 items-center gap-x-4 px-2 ${columns}`}
             >
               <span className="flex min-w-0 items-center gap-2">
                 <PlayerAvatar player={p} size={18} />
                 <FadeText>{p.name}</FadeText>
               </span>
-              <span className="text-text-muted min-w-0">
-                <FadeText>{p.primaryGroup}</FadeText>
-              </span>
+              {roles && (
+                <span className="text-text-muted min-w-0">
+                  <FadeText>{p.roleName}</FadeText>
+                </span>
+              )}
               <span className="text-text-muted">{p.opLevel}</span>
               <span className="text-text-muted min-w-0">
                 {p.ip && <FadeText copy={p.ip}>{p.ip}</FadeText>}

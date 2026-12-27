@@ -123,15 +123,7 @@ func (s *BackupService) worldPath(serverID string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	props, err := readProperties(filepath.Join(cfg.WorkingDir, "server.properties"))
-	if err != nil {
-		return "", err
-	}
-	levelName := props["level-name"]
-	if levelName == "" {
-		levelName = "world"
-	}
-	return filepath.Join(cfg.WorkingDir, levelName), nil
+	return activeWorldPath(cfg.WorkingDir)
 }
 
 // activeWorldName is the folder name of the world the server is set to load,

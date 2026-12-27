@@ -92,9 +92,9 @@ were shipped early during Alpha. Their status below reflects reality.
 
 - [x] Players tile
   
-  - Online player list, polls GetPlayers() every 3 seconds
-  - Kick and ban buttons per player; colour-coded modal with optional reason
-  - List clears automatically when server stops
+  - Every player the server knows, with last seen and the sessions Konnekt recorded
+  - Kick, ban, op, whitelist and IP bans, each confirmed by the server's own lists (#951)
+  - Roles from Frangfurd Roles; LuckPerms is open (#952)
 
 - [x] Performance tile
   
