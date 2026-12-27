@@ -170,12 +170,44 @@ describe('stored layouts', () => {
     expect(parseLayout(JSON.stringify(legacy))).toEqual(BOARD)
   })
 
-  it('gives up on a legacy layout that would crush a tile', () => {
+  it('gives a legacy tile that scaling would crush the minimum height', () => {
     const tall: GridItem[] = [
       { i: 'a', x: 0, y: 0, w: 6, h: 60 },
       { i: 'b', x: 0, y: 60, w: 6, h: 2 },
     ]
-    expect(fromLegacy(tall)).toBeNull()
+    expect(fromLegacy(tall)).toEqual([
+      { i: 'a', x: 0, y: 0, w: 12, h: 10 },
+      { i: 'b', x: 0, y: 10, w: 12, h: 2 },
+    ])
+  })
+
+  // Nine tiles in two columns, 40 rows tall: 4 rows scale to 1.2 (#922).
+  it('converts a tall legacy layout with short tiles', () => {
+    const column = (x: number, ids: string, heights: number[]) =>
+      heights.map((h, n) => ({
+        i: ids[n],
+        x,
+        y: heights.slice(0, n).reduce((sum, v) => sum + v, 0),
+        w: 3,
+        h,
+      }))
+    const next = fromLegacy([
+      ...column(0, 'abcd', [16, 4, 7, 13]),
+      ...column(3, 'efghi', [4, 4, 4, 4, 24]),
+    ])
+    expect(next).not.toBeNull()
+    expect(isValidLayout(next!)).toBe(true)
+    // Both columns still reach the last row, in their old order.
+    expect(at(next, 'd')).toMatchObject({ x: 0, y: 9, h: 3 })
+    expect(at(next, 'i')).toMatchObject({ x: 6, y: 8, h: 4 })
+    expect(next!.map((l) => l.i).join('')).toBe('abcdefghi')
+  })
+
+  it('fits six legacy tiles above one another, and gives up on seven', () => {
+    const stack = (n: number): GridItem[] =>
+      Array.from({ length: n }, (_, i) => ({ i: `t${i}`, x: 0, y: i * 4, w: 6, h: 4 }))
+    expect(fromLegacy(stack(6))?.map((l) => l.h)).toEqual([2, 2, 2, 2, 2, 2])
+    expect(fromLegacy(stack(7))).toBeNull()
   })
 
   it('rejects junk, another grid size and an invalid layout', () => {

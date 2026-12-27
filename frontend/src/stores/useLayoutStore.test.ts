@@ -91,12 +91,22 @@ describe('useLayoutStore', () => {
       expect(App.SaveLayoutPreset).toHaveBeenCalledWith('Mine', converted)
     })
 
-    it('gives an unreadable layout the default arrangement', async () => {
-      vi.mocked(App.GetLayoutPresets).mockResolvedValue([{ name: 'Mine', layout: 'not json' }])
+    // Seven tiles above one another do not fit twelve rows; `not json` never reads.
+    it.each([
+      [
+        'a legacy layout too tall to convert',
+        JSON.stringify(
+          Array.from({ length: 7 }, (_, n) => ({ i: `t${n}`, x: 0, y: n * 4, w: 3, h: 4 })),
+        ),
+      ],
+      ['a corrupt layout', 'not json'],
+    ])('shows Default for %s and leaves the file alone', async (_, layout) => {
+      vi.mocked(App.GetLayoutPresets).mockResolvedValue([{ name: 'Mine', layout }])
       await state().loadPresets()
       expect(parseLayout(state().presets[0].layout)).toEqual(
         parseLayout(DEFAULT_LAYOUT_PRESETS[0].layout),
       )
+      expect(App.SaveLayoutPreset).not.toHaveBeenCalled()
     })
 
     it('degrades to the built-ins when every binding rejects', async () => {

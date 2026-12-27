@@ -22,15 +22,20 @@ const defaultItems = () => parseLayout(DEFAULT_LAYOUT_PRESETS[0].layout) ?? []
 
 /**
  * A stored preset, readable by this grid. A layout saved by the six-column
- * grid is replaced by the built-in of the same name, converted when it has no
- * built-in, and set to Default when it cannot be converted.
+ * grid is replaced by the built-in of the same name, and converted when it has
+ * no built-in. One that cannot be read shows as Default and is not `readable`:
+ * the file then still holds the only copy of what the user arranged.
  */
-function readPreset(p: LayoutPreset): LayoutPreset {
+function readPreset(p: LayoutPreset): { preset: LayoutPreset; readable: boolean } {
   const current = !p.layout.trimStart().startsWith('[')
-  if (current && parseLayout(p.layout)) return p
+  const items = parseLayout(p.layout)
+  if (current && items) return { preset: p, readable: true }
   const builtIn = BUILT_IN.get(p.name)
-  if (builtIn) return { name: p.name, layout: builtIn }
-  return { name: p.name, layout: serializeLayout(parseLayout(p.layout) ?? defaultItems()) }
+  if (builtIn) return { preset: { name: p.name, layout: builtIn }, readable: true }
+  return {
+    preset: { name: p.name, layout: serializeLayout(items ?? defaultItems()) },
+    readable: items !== null,
+  }
 }
 
 interface LayoutStore {
@@ -97,9 +102,10 @@ export const useLayoutStore = create<LayoutStore>((set, get) => {
         /* no bridge, or nothing saved: the built-ins below */
       }
       const seed = stored.length === 0 ? DEFAULT_LAYOUT_PRESETS : stored
-      const presets = seed.map(readPreset)
-      for (const [n, p] of presets.entries()) {
-        if (p.layout === seed[n].layout && stored.length > 0) continue
+      const read = seed.map(readPreset)
+      const presets = read.map((r) => r.preset)
+      for (const [n, { preset: p, readable }] of read.entries()) {
+        if (!readable || (p.layout === seed[n].layout && stored.length > 0)) continue
         try {
           await SaveLayoutPreset(p.name, p.layout)
         } catch {
