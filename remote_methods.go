@@ -83,6 +83,15 @@ var remoteMethods = map[string]services.RemoteMethod{
 	"KickPlayer":      {Tier: services.RemoteTierOperate, Reason: "moderation; a game action"},
 	"BanPlayer":       {Tier: services.RemoteTierOperate, Reason: "moderation; a game action"},
 	"PardonPlayer":    {Tier: services.RemoteTierOperate, Reason: "moderation; a game action"},
+	"GetPlayerAccess": {Tier: services.RemoteTierRead, Reason: "the players tile"},
+	"SetPlayerOp": {Tier: services.RemoteTierOperate,
+		Reason: "op on the game server, which SendCommand gives as well"},
+	"SetPlayerRole": {Tier: services.RemoteTierOperate,
+		Reason: "a role on the game server, which SendCommand gives as well"},
+	"SetPlayerWhitelisted": {Tier: services.RemoteTierOperate, Reason: "moderation; a game action"},
+	"SetWhitelistEnabled":  {Tier: services.RemoteTierOperate, Reason: "moderation; a game action"},
+	"BanIP":                {Tier: services.RemoteTierOperate, Reason: "moderation; a game action"},
+	"PardonIP":             {Tier: services.RemoteTierOperate, Reason: "moderation; a game action"},
 
 	// Layout. One arrangement, shared with the desktop: a remote write
 	// rearranges the desktop's canvas, which is annoying and nothing worse.

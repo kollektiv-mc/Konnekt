@@ -42,8 +42,8 @@ Filter by kind of line, or search for a word.
 
 ### Players
 
-Who is online, with kick, ban and pardon.
-Op, whitelist and bans for each player in one panel.
+Every player the server knows, and when each was last on.
+Op, whitelist, roles and bans in one panel.
 
 ![Players](docs/images/readme/players.webp)
 

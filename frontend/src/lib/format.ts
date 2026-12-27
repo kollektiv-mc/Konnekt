@@ -36,6 +36,12 @@ export function fmtDowntime(ms: number): string {
   return `${secs} s`
 }
 
+/** "1 h 12 min" for how long a player was on, in whole minutes and at least one. */
+export function fmtPlayed(ms: number): string {
+  const mins = Math.max(1, Math.round(ms / 60_000))
+  return mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`
+}
+
 // Truncate from the front, keeping the tail. For a filesystem path the tail is
 // the identifying part, so "…/servers/neoforge-1.21" beats "/home/alex/Doc…".
 // Done in JS rather than with CSS `direction: rtl`, which reorders punctuation.

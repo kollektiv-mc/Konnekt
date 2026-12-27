@@ -45,11 +45,15 @@ Shows the server's state, then **Players**, **TPS**, **Uptime** and **Memory**.
 
 Shows how many players are online and lists them with their operator level.
 
-- Click a player for their status, OP level, whitelist entry and ban reason.
-- There, **kick** and **ban** work on online players and take an optional reason.
-- **pardon** appears for a banned player.
-- The list refreshes when anyone joins or leaves, and when the server starts or stops.
-- Maximized, it adds a search box and sorting by **Name** or **OP level**.
+- Maximized, it lists every player the server knows, with when they were last seen.
+  **Online**, **Whitelist** and **Banned** narrow the list.
+- Click a player to turn operator and whitelist on or off, and to **kick**, **ban** or **pardon**.
+- **Sessions** shows when a player joined and how long they stayed.
+  It starts with the first join Konnekt sees.
+- **Whitelist** has the server's whitelist switch and a field to add a player by name.
+- **Banned** also bans and pardons IP addresses.
+- On a server with Frangfurd Roles, a player's **Role** can be changed as well.
+- Changes need a running server.
 
 ## Commands {#quick-commands}
 

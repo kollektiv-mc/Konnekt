@@ -18,7 +18,6 @@ const frogipogi = {
   online: true,
   ip: '198.51.100.7',
   opLevel: 0,
-  primaryGroup: 'member',
 } as Player
 
 function renderFace(shape: TileShape, players: Player[] = [frogipogi], reachable = true) {

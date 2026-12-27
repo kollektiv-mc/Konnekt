@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, cleanup, fireEvent, screen, waitFor, act } from '@testing-library/react'
 import { TILE_REGISTRY } from './registry'
 import { ServerDetail } from '../components/ServerManager/ServerDetail'
@@ -7,6 +7,7 @@ import { QuickCommandsPanel } from '../components/QuickCommandsPanel'
 import { PlayerDetail } from './players/PlayerDetail'
 import { TileShapeContext } from './TileWrapper/useTileShape'
 import { useCommandsStore } from '../stores/useCommandsStore'
+import { useServerStore } from '../stores/useServerStore'
 import { useServerConfigStore } from '../stores/useServerConfigStore'
 import { GetStatsHistory } from '../../wailsjs/go/main/App'
 import { WindowMinimise } from '../../wailsjs/runtime/runtime'
@@ -147,13 +148,20 @@ const PLAYER = {
   whitelisted: true,
   banned: false,
   banReason: '',
-  primaryGroup: 'member',
-  groups: [],
-} as unknown as Player
+  role: 'member',
+  roleName: 'Member',
+  sessions: [],
+} as Player
 
 // The `vi.fn()` spies below stand in for a parent component's callbacks, not
 // for a binding: the bindings stay real and bridgeless, as above.
 describe('no Wails bridge, from a click', () => {
+  // A stopped server's player changes are off.
+  beforeEach(() => {
+    const { status, setStatus } = useServerStore.getState()
+    setStatus({ ...status, running: true })
+  })
+
   it('sends a quick command without an error escaping the handler', () => {
     // The face lists what fits, and jsdom has no layout to say what does.
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
@@ -177,6 +185,7 @@ describe('no Wails bridge, from a click', () => {
     render(
       <PlayerDetail
         player={{ ...PLAYER, online: false, banned: true }}
+        roles={[]}
         serverId="srv1"
         onMutated={onMutated}
       />,
@@ -187,7 +196,7 @@ describe('no Wails bridge, from a click', () => {
 
   it('confirms a kick and reports the mutation', async () => {
     const onMutated = vi.fn()
-    render(<PlayerDetail player={PLAYER} serverId="srv1" onMutated={onMutated} />)
+    render(<PlayerDetail player={PLAYER} roles={[]} serverId="srv1" onMutated={onMutated} />)
     fireEvent.click(screen.getByRole('button', { name: 'Kick' }))
     fireEvent.click(screen.getByRole('button', { name: 'Confirm kick' }))
     await waitFor(() => expect(onMutated).toHaveBeenCalled())

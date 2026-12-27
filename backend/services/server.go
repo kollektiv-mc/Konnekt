@@ -707,7 +707,7 @@ func (s *serverInstance) streamOutput(r io.Reader) {
 				s.recordPlayerField(name, func(sess *playerSession) { sess.ip = ip })
 			}
 			if sess, joined := s.promotePlayer(name); joined {
-				s.bus.Emit(EventPlayerJoined, map[string]string{"serverID": s.id, "name": name, "ip": sess.ip})
+				s.bus.Emit(EventPlayerJoined, map[string]string{"serverID": s.id, "name": name, "uuid": sess.uuid, "ip": sess.ip})
 			}
 		} else if m := rePlayerJoin.FindStringSubmatch(msg); m != nil {
 			// On Paper this broadcast precedes the login line, so the IP is
@@ -717,7 +717,7 @@ func (s *serverInstance) streamOutput(r io.Reader) {
 			// should read GetActivePlayers rather than this payload.
 			name := m[1]
 			if sess, joined := s.promotePlayer(name); joined {
-				s.bus.Emit(EventPlayerJoined, map[string]string{"serverID": s.id, "name": name, "ip": sess.ip})
+				s.bus.Emit(EventPlayerJoined, map[string]string{"serverID": s.id, "name": name, "uuid": sess.uuid, "ip": sess.ip})
 			}
 		} else if m := rePlayerLeave.FindStringSubmatch(msg); m != nil {
 			if name := m[1]; s.removePlayer(name) {

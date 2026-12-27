@@ -73,13 +73,15 @@ func NewApp() *App {
 	commands.SetBus(bus)
 	kommands := services.NewKommandsService(commands)
 	kommands.SetBus(bus)
+	players := services.NewPlayerService(cfg, srv)
+	players.SetBus(bus)
 	app := &App{
 		serverService:       srv,
 		configService:       cfg,
 		configEditorService: services.NewConfigEditorService(cfg),
 		rconService:         rcon,
 		statsService:        stats,
-		playerService:       services.NewPlayerService(cfg, srv, rcon),
+		playerService:       players,
 		backupService:       backup,
 		schedulerService:    sched,
 		worldService:        services.NewWorldService(cfg, srv, backup),
@@ -189,6 +191,7 @@ func (a *App) beforeClose(ctx context.Context) bool {
 	// Linux Pdeathsig tie the java tree to Konnekt's lifetime. A process that
 	// ignores the stdin stop is handled inside stop by killTree, not here.
 	_ = a.serverService.StopRunning(quitStopGrace) //nolint:errcheck // see above
+	a.playerService.Flush()
 	return false
 }
 
@@ -224,6 +227,7 @@ func (a *App) startup(ctx context.Context) {
 	a.installerService.SetContext(ctx)
 	a.loaderService.SetContext(ctx)
 	a.loaderService.SetDataDir(a.dataDir)
+	a.playerService.SetDataDir(a.dataDir)
 	a.commandsService.SetDataDir(a.dataDir)
 	a.updateService.SetDataDir(a.dataDir)
 	a.initRemote(a.dataDir)
@@ -688,19 +692,45 @@ func (a *App) KickPlayer(serverID string, name string, reason string) error {
 	return a.serverService.SendCommand(serverID, cmd)
 }
 
+// The other changes return once the server shows them, and fail with its answer
+// when it refuses.
+
 func (a *App) BanPlayer(serverID string, name string, reason string) error {
-	if err := services.ValidPlayerName(name); err != nil {
-		return err
-	}
-	cmd := fmt.Sprintf("ban %s %s", name, reason)
-	return a.serverService.SendCommand(serverID, cmd)
+	return a.playerService.Ban(serverID, name, reason)
 }
 
 func (a *App) PardonPlayer(serverID string, name string) error {
-	if err := services.ValidPlayerName(name); err != nil {
-		return err
-	}
-	return a.serverService.SendCommand(serverID, fmt.Sprintf("pardon %s", name))
+	return a.playerService.Pardon(serverID, name)
+}
+
+func (a *App) SetPlayerOp(serverID string, name string, op bool) error {
+	return a.playerService.SetOp(serverID, name, op)
+}
+
+func (a *App) SetPlayerWhitelisted(serverID string, name string, whitelisted bool) error {
+	return a.playerService.SetWhitelisted(serverID, name, whitelisted)
+}
+
+func (a *App) SetPlayerRole(serverID string, name string, roleID string) error {
+	return a.playerService.SetRole(serverID, name, roleID)
+}
+
+// GetPlayerAccess returns the whitelist switch, the banned addresses and the
+// roles there are to give.
+func (a *App) GetPlayerAccess(serverID string) (models.PlayerAccess, error) {
+	return a.playerService.GetAccess(serverID)
+}
+
+func (a *App) SetWhitelistEnabled(serverID string, on bool) error {
+	return a.playerService.SetWhitelistOn(serverID, on)
+}
+
+func (a *App) BanIP(serverID string, ip string, reason string) error {
+	return a.playerService.BanIP(serverID, ip, reason)
+}
+
+func (a *App) PardonIP(serverID string, ip string) error {
+	return a.playerService.PardonIP(serverID, ip)
 }
 
 // --- Layout presets ---
