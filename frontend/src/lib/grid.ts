@@ -231,22 +231,42 @@ function isItem(v: unknown): v is GridItem {
 
 /**
  * A layout saved by the scrolling six-column grid, fitted to this one: columns
- * double, and the rows are scaled so the lowest tile ends on the last row.
- * Scaling edges rather than heights keeps tiles that touched touching. Returns
- * null when the result would overlap or leave a tile under the minimum.
+ * double, and rows are scaled so the lowest tile ends on the last row. A tile
+ * that scaling would crush gets the minimum height and pushes the ones beneath
+ * it down, as far as those can still give way. Returns null when more tiles sit
+ * above one another than the rows can hold, or when the items overlap.
  */
 export function fromLegacy(items: readonly GridItem[]): GridItem[] | null {
   const bottom = Math.max(0, ...items.map((l) => l.y + l.h))
   if (bottom === 0) return []
   const row = (y: number) => Math.round((y * GRID_ROWS) / bottom)
-  const scaled = items.map((l) => ({
-    i: l.i,
-    x: l.x * (GRID_COLS / LEGACY_COLS),
-    w: l.w * (GRID_COLS / LEGACY_COLS),
-    y: row(l.y),
-    h: row(l.y + l.h) - row(l.y),
-  }))
-  return isValidLayout(scaled) ? scaled : null
+  const isAbove = (a: GridItem, b: GridItem) =>
+    a.y < b.y && a.y + a.h <= b.y && a.x < b.x + b.w && a.x + a.w > b.x
+  const topDown = [...items].sort((a, b) => a.y - b.y)
+
+  // The last row each tile may end on and leave the tiles beneath it their minimum.
+  const limit = new Map<GridItem, number>()
+  for (const l of [...topDown].reverse()) {
+    const beneath = topDown.filter((m) => isAbove(l, m))
+    limit.set(l, Math.min(GRID_ROWS, ...beneath.map((m) => limit.get(m)! - TILE_MIN.h)))
+  }
+
+  const fitted = new Map<GridItem, GridItem>()
+  for (const l of topDown) {
+    const end = limit.get(l)!
+    const above = topDown.filter((m) => isAbove(m, l)).map((m) => fitted.get(m)!)
+    const y = Math.max(Math.min(row(l.y), end - TILE_MIN.h), ...above.map((m) => m.y + m.h))
+    const to = Math.max(Math.min(row(l.y + l.h), end), y + TILE_MIN.h)
+    fitted.set(l, {
+      i: l.i,
+      x: l.x * (GRID_COLS / LEGACY_COLS),
+      y,
+      w: l.w * (GRID_COLS / LEGACY_COLS),
+      h: to - y,
+    })
+  }
+  const converted = items.map((l) => fitted.get(l)!)
+  return isValidLayout(converted) ? converted : null
 }
 
 /**

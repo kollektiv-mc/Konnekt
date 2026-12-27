@@ -68,12 +68,61 @@ describe('useLayoutStore', () => {
       expect(state().currentLayout.map((l) => l.i)).toEqual(['console'])
     })
 
-    it('replaces a legacy built-in with the shipped one and writes it back', async () => {
-      const legacy = JSON.stringify([{ i: 'console', x: 0, y: 0, w: 2, h: 4 }])
-      vi.mocked(App.GetLayoutPresets).mockResolvedValue([{ name: 'Default', layout: legacy }])
-      await state().loadPresets()
-      expect(state().presets[0].layout).toBe(DEFAULT_LAYOUT_PRESETS[0].layout)
-      expect(App.SaveLayoutPreset).toHaveBeenCalledWith('Default', DEFAULT_LAYOUT_PRESETS[0].layout)
+    describe('a legacy layout under a built-in name', () => {
+      // Essentials as v0.2.0-alpha.3 shipped it, and the same with one tile moved.
+      const shipped = [
+        { i: 'stats', x: 0, y: 0, w: 2, h: 6 },
+        { i: 'performance', x: 2, y: 0, w: 2, h: 6 },
+        { i: 'players', x: 4, y: 0, w: 2, h: 6 },
+        { i: 'console', x: 0, y: 6, w: 4, h: 12 },
+        { i: 'quick-commands', x: 4, y: 6, w: 2, h: 6 },
+        { i: 'notifications', x: 4, y: 12, w: 2, h: 6 },
+      ]
+      const own = JSON.stringify([
+        { ...shipped[0], x: 2 },
+        { ...shipped[1], x: 0 },
+        ...shipped.slice(2),
+      ])
+      const builtIn = DEFAULT_LAYOUT_PRESETS.find((p) => p.name === 'Essentials')!.layout
+
+      it('is replaced by the new built-in when it is the shipped one', async () => {
+        vi.mocked(App.GetLayoutPresets).mockResolvedValue([
+          { name: 'Essentials', layout: JSON.stringify(shipped) },
+        ])
+        await state().loadPresets()
+        expect(state().presets).toEqual([{ name: 'Essentials', layout: builtIn }])
+        expect(vi.mocked(App.SaveLayoutPreset).mock.calls).toEqual([['Essentials', builtIn]])
+      })
+
+      it('is copied before it is replaced when the user had changed it', async () => {
+        const taken = { name: 'Essentials (old)', layout: stored(item('console')) }
+        vi.mocked(App.GetLayoutPresets).mockResolvedValue([
+          { name: 'Essentials', layout: own },
+          taken,
+        ])
+        await state().loadPresets()
+        expect(state().presets.map((p) => p.name)).toEqual([
+          'Essentials',
+          'Essentials (old)',
+          'Essentials (old 2)',
+        ])
+        expect(state().presets[0].layout).toBe(builtIn)
+        expect(state().presets[1]).toEqual(taken)
+        expect(parseLayout(state().presets[2].layout)).toEqual(parseLayout(own))
+        expect(vi.mocked(App.SaveLayoutPreset).mock.calls).toEqual([
+          ['Essentials (old 2)', own],
+          ['Essentials', builtIn],
+          ['Essentials (old 2)', state().presets[2].layout],
+        ])
+      })
+
+      it('stays in the file when the copy cannot be written', async () => {
+        vi.mocked(App.GetLayoutPresets).mockResolvedValue([{ name: 'Essentials', layout: own }])
+        vi.mocked(App.SaveLayoutPreset).mockRejectedValueOnce(new Error('disk full'))
+        await state().loadPresets()
+        expect(state().presets).toEqual([{ name: 'Essentials', layout: builtIn }])
+        expect(App.SaveLayoutPreset).toHaveBeenCalledTimes(1)
+      })
     })
 
     it('converts a legacy layout of the user to the twelve column form', async () => {
@@ -91,12 +140,22 @@ describe('useLayoutStore', () => {
       expect(App.SaveLayoutPreset).toHaveBeenCalledWith('Mine', converted)
     })
 
-    it('gives an unreadable layout the default arrangement', async () => {
-      vi.mocked(App.GetLayoutPresets).mockResolvedValue([{ name: 'Mine', layout: 'not json' }])
+    // Seven tiles above one another do not fit twelve rows; `not json` never reads.
+    it.each([
+      [
+        'a legacy layout too tall to convert',
+        JSON.stringify(
+          Array.from({ length: 7 }, (_, n) => ({ i: `t${n}`, x: 0, y: n * 4, w: 3, h: 4 })),
+        ),
+      ],
+      ['a corrupt layout', 'not json'],
+    ])('shows Default for %s and leaves the file alone', async (_, layout) => {
+      vi.mocked(App.GetLayoutPresets).mockResolvedValue([{ name: 'Mine', layout }])
       await state().loadPresets()
       expect(parseLayout(state().presets[0].layout)).toEqual(
         parseLayout(DEFAULT_LAYOUT_PRESETS[0].layout),
       )
+      expect(App.SaveLayoutPreset).not.toHaveBeenCalled()
     })
 
     it('degrades to the built-ins when every binding rejects', async () => {

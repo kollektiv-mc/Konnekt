@@ -62,6 +62,9 @@ func TestCronMatches(t *testing.T) {
 		{name: "step on a range skips", expr: "0 1-11/2 * * *", at: at(time.December, 4, 10, 0), want: false},
 		{name: "step from a start", expr: "5/15 * * * *", at: at(time.December, 4, 9, 50), want: true},
 		{name: "step from a start skips", expr: "5/15 * * * *", at: at(time.December, 4, 9, 0), want: false},
+		// The largest int: adding it to the start used to wrap below zero (#899).
+		{name: "huge step keeps the start", expr: "30/9223372036854775807 * * * *", want: true},
+		{name: "huge step skips the rest", expr: "1/9223372036854775807 * * * *", want: false},
 		{name: "dom star step counts from the 1st", expr: "0 0 */10 * *", at: at(time.December, 11, 0, 0), want: true},
 		{name: "@hourly", expr: "@hourly", at: at(time.December, 4, 9, 0), want: true},
 		{name: "@daily", expr: "@daily", at: at(time.December, 4, 0, 0), want: true},
@@ -504,6 +507,23 @@ func TestTriggerConfigWithoutDataInput(t *testing.T) {
 			t.Errorf("cooldownSeconds = %v, want the field's 30", got)
 		}
 	})
+}
+
+// The time ticker reads triggerConfig on its own goroutine, where a panic in a
+// wired data block ended the app. The trigger's own field stands instead.
+func TestTriggerConfigSurvivesAPanickingBlock(t *testing.T) {
+	s := newTestScheduler(t)
+	registerTestPanic(s.registry)
+	g := models.Graph{
+		Nodes: []models.Node{
+			{ID: "n1", Type: "trigger.interval", Config: map[string]interface{}{"intervalMinutes": 30.0}},
+			{ID: "p1", Type: "test.panicData"},
+		},
+		Edges: []models.Edge{{ID: "e1", Kind: "data", Source: "p1", SourcePort: "value", Target: "n1", TargetPort: "intervalMinutes"}},
+	}
+	if got := s.triggerConfig(g, g.Nodes[0])["intervalMinutes"]; got != 30.0 {
+		t.Errorf("intervalMinutes = %v, want the field's 30", got)
+	}
 }
 
 // A fraction of a minute used to truncate to 0 and fire on every tick.

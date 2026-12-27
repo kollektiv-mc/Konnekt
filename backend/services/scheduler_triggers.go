@@ -293,7 +293,10 @@ const triggerConfigTimeout = 5 * time.Second
 // the TPS triggers are checked on every stats snapshot and the time triggers
 // every minute. Callers hold neither s.mu nor s.cooldownMu, since a data block
 // can reach the server.
-func (s *SchedulerService) triggerConfig(g models.Graph, node models.Node) map[string]interface{} {
+//
+// The time ticker calls this on its own goroutine, outside executeNode's
+// recover, so a panic in a wired data block is caught here and the fields stand.
+func (s *SchedulerService) triggerConfig(g models.Graph, node models.Node) (cfg map[string]interface{}) {
 	wired := false
 	for _, e := range g.Edges {
 		if e.Kind == "data" && e.Target == node.ID {
@@ -304,6 +307,12 @@ func (s *SchedulerService) triggerConfig(g models.Graph, node models.Node) map[s
 	if !wired {
 		return node.Config
 	}
+	defer func() {
+		if r := recover(); r != nil {
+			cfg = node.Config
+			_ = blockPanic(node, r) //nolint:errcheck // logged there; a trigger check has no run to fail
+		}
+	}()
 
 	nodeByID := make(map[string]models.Node, len(g.Nodes))
 	for _, n := range g.Nodes {
@@ -315,7 +324,7 @@ func (s *SchedulerService) triggerConfig(g models.Graph, node models.Node) map[s
 	scope := newAttrScope(s.deps, s.runServerID(g), nil)
 	s.pullDataDependencies(ctx, node.ID, g.Edges, nodeByID, outputs, scope, make(map[string]bool))
 
-	cfg := make(map[string]interface{}, len(node.Config))
+	cfg = make(map[string]interface{}, len(node.Config))
 	for k, v := range node.Config {
 		cfg[k] = v
 	}
@@ -541,7 +550,9 @@ func parseCronField(s string, f cronField) (uint64, error) {
 			if err != nil || n < 1 {
 				return 0, fmt.Errorf("%s step %q is not a whole number of at least 1", f.name, stepText)
 			}
-			step = n
+			// Any step past the field's end selects the start alone. Capped there
+			// so v += step cannot overflow into a negative shift (#899).
+			step = min(n, f.max+1)
 		}
 		lo, hi := f.min, f.max
 		if rng != "*" {

@@ -64,6 +64,22 @@ func registerTestCapture(reg *BlockRegistry, captured *float64) {
 	}))
 }
 
+// registerTestPanic registers an action and a data block whose executors panic.
+func registerTestPanic(reg *BlockRegistry) {
+	explode := func(*ExecContext) ExecResult { panic("block exploded") }
+	must(reg.RegisterBlock(models.BlockDef{
+		ID:             "test.panic",
+		Category:       "action",
+		ControlInputs:  []string{"trigger"},
+		ControlOutputs: []string{"onComplete", "onFailed"},
+	}, explode))
+	must(reg.RegisterBlock(models.BlockDef{
+		ID:          "test.panicData",
+		Category:    "data",
+		DataOutputs: []models.DataPort{{ID: "value", Type: "number"}},
+	}, explode))
+}
+
 func seed(entryNodeID string) map[string]map[string]interface{} {
 	return map[string]map[string]interface{}{entryNodeID: {}, "trigger": {}}
 }
@@ -181,6 +197,48 @@ func TestRunGraph_OnFailedBranching(t *testing.T) {
 	}
 	if !found {
 		t.Error("cmd1 not recorded in run")
+	}
+}
+
+// A panic in a block ends its run as failed, not the app (#889). The second run
+// is not skipped, so the graph's running mark was cleared.
+func TestRunGraph_PanicFailsTheRun(t *testing.T) {
+	trigger := models.Node{ID: "t1", Type: "trigger.player", Config: map[string]interface{}{"type": "Joined"}}
+	control := func(target string) models.Edge {
+		return models.Edge{ID: "c1", Kind: "control", Source: "t1", SourcePort: "onComplete", Target: target, TargetPort: "trigger"}
+	}
+	cases := []struct {
+		name  string
+		graph models.Graph
+	}{
+		{"in the block that runs", models.Graph{
+			ID:    "g-panic",
+			Nodes: []models.Node{trigger, {ID: "b1", Type: "test.panic"}},
+			Edges: []models.Edge{control("b1")},
+		}},
+		{"in a data block wired into it", models.Graph{
+			ID:    "g-panic-data",
+			Nodes: []models.Node{trigger, {ID: "b1", Type: "test.capture"}, {ID: "p1", Type: "test.panicData"}},
+			Edges: []models.Edge{control("b1"), {ID: "d1", Kind: "data", Source: "p1", SourcePort: "value", Target: "b1", TargetPort: "value"}},
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s := newTestScheduler(t)
+			registerTestPanic(s.registry)
+			var captured float64
+			registerTestCapture(s.registry, &captured)
+			for run := 1; run <= 2; run++ {
+				rec := s.runGraph(c.graph, "t1", "manual", seed("t1"))
+				if rec.Status != "failed" || !strings.Contains(rec.Error, "block exploded") {
+					t.Fatalf("run %d: status = %q, error = %q, want failed with the panic text", run, rec.Status, rec.Error)
+				}
+				last := rec.Nodes[len(rec.Nodes)-1]
+				if last.NodeID != "b1" || last.Status != "failed" || last.FiredPort != "onFailed" {
+					t.Errorf("run %d: last node = %+v, want b1 failed on onFailed", run, last)
+				}
+			}
+		})
 	}
 }
 
