@@ -94,3 +94,4 @@ it passes.
 A stored layout is `{"grid":12,"items":[{i,x,y,w,h}]}` and is the only record
 of which tiles are placed. A layout saved by the earlier six-column grid is
 converted on read (`fromLegacy`) or replaced by the built-in of the same name.
+One that cannot be converted shows as Default and is never written over.
