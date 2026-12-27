@@ -222,6 +222,11 @@ check(
     ([("docs", "Explain it")], []),
 )
 check(
+    "the end of the folded part ends the section",
+    parse("<details>\n\n## Changelog\n\n- docs: Explain it\n\n</details>\n\nA footer"),
+    ([("docs", "Explain it")], []),
+)
+check(
     "a deeper heading does not end it, and is an error",
     parse("## Changelog\n### Fixes\n- fix: A fix"),
     ([("fix", "A fix")], ["line 1 is not '- type: text'"]),

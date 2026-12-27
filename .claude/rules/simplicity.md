@@ -1,4 +1,4 @@
-# Simplicity and wording
+# Simplicity
 
 Code is the smallest thing that does today's job.
 
@@ -18,13 +18,5 @@ Code is the smallest thing that does today's job.
 - A known limit gets a comment: `shortcut: <the limit>, <when to revisit>`.
 - Never cut for size: input validation, data-loss handling, security,
   accessibility.
-
-A name is a noun phrase, a message is a sentence or two, and the reason goes in
-the comment, the tooltip or the docs.
-
-- A test function name is at most 60 characters: the thing under test and the
-  one condition. The full sentence goes in a comment or a subtest name.
-- A label that is scanned (palette block, tab, menu entry, chip) is at most 20
-  characters and never wraps. The full name goes in its description.
-- A message that shares a line with controls stays on one line: at most 140
-  characters, truncated with the full text in a tooltip.
+- A name is a noun phrase, a message a sentence or two. A test name is at most
+  60 characters: the thing under test and the one condition.

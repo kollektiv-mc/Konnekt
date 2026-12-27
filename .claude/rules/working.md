@@ -16,12 +16,14 @@
   when no rule does, or it spans modules, an interface, data or a dependency.
 - A defect on the way becomes an issue, an idea a "Follow-ups" line in the PR.
 - Open files with the Read tool before changing them: shell pipes skip their
-  `.claude/rules/`. Read `copy.md` there for user text, `widgets.md` for UI.
+  `.claude/rules/`. Read `copy.md` there for user text, `interface.md` for UI.
 - Never weaken a test or check, or skip a hook, to get green. Report a
   wrong test instead. A symptom back a third time: stop, find its cause.
-- Before calling a change done, run it and look: replay what was asked,
-  attach a screenshot (a frame strip for motion), name browser and size.
-- Report each check that ran and its result, what was not checked and
-  every assumption made. A check not run, or a result not seen, did not pass.
-- Open pull requests as drafts, ready once checks pass, written so a new
-  session can continue from them alone: done, left, open questions.
+- Before calling a change done, use it as its users will, look for what is
+  wrong and fix it. Attach a screenshot (frames for motion), name browser, size.
+- Report in about ten lines: what changed, what is left or needs a decision,
+  what failed, was suppressed or not checked. A check not seen did not pass.
+- Open pull requests as drafts, ready once checks pass. Below that report, one
+  `<details>` holds the Changelog, each check and result, assumptions, sources.
+- Every time a pull request changes, write its report anew for the whole of it,
+  ten lines at most: merge points, cut what the diff or the app shows.

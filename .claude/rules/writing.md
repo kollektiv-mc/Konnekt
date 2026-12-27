@@ -10,6 +10,9 @@ own conventions.
 - State the point directly. No "not X but Y" contrasts, no objections or
   options nobody raised, no consequence tails (", so ...", "This means ...")
   that restate the sentence.
+- Prose sounds natural and neutral unless its subject asks for more voice. Vary
+  rhythm and build, also between texts a reader meets in a row. A list is as
+  long as what it names, never three items out of habit.
 - Name the specific thing instead of inflation words (pivotal, seamless,
   robust, comprehensive).
 - A reply leads with the answer or decision, without rebuilding context the
