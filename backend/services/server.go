@@ -837,6 +837,12 @@ func (s *serverInstance) waitForExit() {
 	s.playersMu.Unlock()
 
 	s.stopTPSPoll()
+	if s.rcon != nil {
+		s.mu.Lock()
+		addr := s.rconAddr
+		s.mu.Unlock()
+		s.rcon.Close(addr)
+	}
 
 	s.mu.Lock()
 	// A crash wins over a stop: the crash path's own shutdown, a Stop pressed
@@ -1213,8 +1219,7 @@ var tpsProbes = []tpsProbe{
 }
 
 // tpsFlavorUnsupported marks a server that answered every probe without any
-// parsing, so the poller stops asking for the rest of the boot. Each probe is
-// an RCON connection, and the server logs every one.
+// parsing, so the poller stops asking for the rest of the boot.
 const tpsFlavorUnsupported = "unsupported"
 
 func (p tpsProbe) parse(resp string) (float64, bool) {

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -530,5 +531,117 @@ func TestReadPacketReportsATruncatedBody(t *testing.T) {
 	}
 	if !errors.Is(err, io.EOF) {
 		t.Errorf("error = %v, want it to wrap io.EOF", err)
+	}
+}
+
+// ─── One connection for every command ──────────────────────────────────────
+
+func TestExecuteReusesOneConnection(t *testing.T) {
+	rec := newRconRecorder()
+	addr := rconServerLoop(t, rec.serve)
+	svc := NewRconService()
+
+	// Concurrent callers too: the TPS poll, a schedule and a backup share it.
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Go(func() {
+			if _, err := svc.Execute(addr, "secret", "list"); err != nil {
+				t.Errorf("Execute error: %v", err)
+			}
+		})
+	}
+	wg.Wait()
+	if got := rec.loginCount(); got != 1 {
+		t.Errorf("logins = %d, want 1", got)
+	}
+}
+
+// Every server restart: the connection died while nothing was using it, so the
+// next command reconnects without its caller seeing an error.
+func TestExecuteReconnectsAfterIdleDrop(t *testing.T) {
+	rec := newRconRecorder()
+	conns := make(chan net.Conn, 2)
+	addr := rconServerLoop(t, func(conn net.Conn) {
+		conns <- conn
+		rec.serve(conn)
+	})
+	svc := NewRconService()
+
+	if _, err := svc.Execute(addr, "secret", "first"); err != nil {
+		t.Fatalf("first Execute error: %v", err)
+	}
+	if err := (<-conns).Close(); err != nil {
+		t.Fatalf("close: %v", err)
+	}
+	if _, err := svc.Execute(addr, "secret", "second"); err != nil {
+		t.Fatalf("Execute after an idle drop = %v, want it to reconnect", err)
+	}
+	if got := rec.loginCount(); got != 2 {
+		t.Errorf("logins = %d, want 2", got)
+	}
+}
+
+// The server may have run a command whose reply never came, so sending it again
+// could run a `give` twice. The error goes to the caller and only the next
+// command reconnects.
+func TestExecuteNeverResendsACommand(t *testing.T) {
+	rec := newRconRecorder(2)
+	addr := rconServerLoop(t, rec.serve)
+	svc := NewRconService()
+
+	for i, wantErr := range []bool{false, true, false} {
+		if _, err := svc.Execute(addr, "secret", "give"); (err != nil) != wantErr {
+			t.Errorf("command %d error = %v, want error %v", i+1, err, wantErr)
+		}
+	}
+	if got := rec.commands(t, 2); len(got) != 2 {
+		t.Errorf("server ran %d commands, want 2", len(got))
+	}
+	if got := rec.loginCount(); got != 2 {
+		t.Errorf("logins = %d, want 2", got)
+	}
+}
+
+func TestExecuteRejectsAnotherRequestsReply(t *testing.T) {
+	svc, server := pipeRcon(t)
+	go func() {
+		authID, _, _, err := readPacket(server)
+		if err != nil || writePacket(server, authID, rconPacketCommand, "") != nil {
+			return
+		}
+		if cmdID, _, _, err := readPacket(server); err == nil {
+			_ = writePacket(server, cmdID+1, 0, "stale")
+		}
+	}()
+
+	if got, err := svc.Execute("pipe", "secret", "list"); err == nil {
+		t.Errorf("Execute = %q, want an error for a reply to another request", got)
+	}
+}
+
+func TestCloseHangsUpAndExecuteReopens(t *testing.T) {
+	rec := newRconRecorder()
+	hungUp := make(chan struct{}, 2)
+	addr := rconServerLoop(t, func(conn net.Conn) {
+		rec.serve(conn)
+		hungUp <- struct{}{}
+	})
+	svc := NewRconService()
+	svc.Close(addr) // nothing open yet
+
+	if _, err := svc.Execute(addr, "secret", "list"); err != nil {
+		t.Fatalf("Execute error: %v", err)
+	}
+	svc.Close(addr)
+	select {
+	case <-hungUp:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the server still holds the connection after Close")
+	}
+	if _, err := svc.Execute(addr, "secret", "list"); err != nil {
+		t.Fatalf("Execute after Close = %v, want a new connection", err)
+	}
+	if got := rec.loginCount(); got != 2 {
+		t.Errorf("logins = %d, want 2", got)
 	}
 }

@@ -3,7 +3,6 @@ package services
 import (
 	"net"
 	"slices"
-	"sync"
 	"testing"
 )
 
@@ -49,52 +48,13 @@ func tpsProbeFor(t *testing.T, flavor string) tpsProbe {
 	return tpsProbe{}
 }
 
-// fakeRconReplies serves any number of connections, answering each command
-// from replies (unknown ones get vanilla's error text), and records the
-// commands in the order they arrived.
-func fakeRconReplies(t *testing.T, replies map[string]string) (addr string, commands func() []string) {
-	t.Helper()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("listen: %v", err)
-	}
-	t.Cleanup(func() { _ = ln.Close() })
-	var mu sync.Mutex
-	var seen []string
-	go func() {
-		for {
-			conn, err := ln.Accept()
-			if err != nil {
-				return
-			}
-			authID, _, _, err := readPacket(conn)
-			if err == nil && writePacket(conn, authID, rconPacketCommand, "") == nil {
-				if id, _, cmd, err := readPacket(conn); err == nil {
-					mu.Lock()
-					seen = append(seen, cmd)
-					mu.Unlock()
-					reply, known := replies[cmd]
-					if !known {
-						reply = "Unknown or incomplete command, see below for error"
-					}
-					_ = writePacket(conn, id, 0, reply)
-				}
-			}
-			_ = conn.Close()
-		}
-	}()
-	return ln.Addr().String(), func() []string {
-		mu.Lock()
-		defer mu.Unlock()
-		return append([]string(nil), seen...)
-	}
-}
-
 func TestQueryTPSDetectsNeoForgeOnce(t *testing.T) {
-	addr, commands := fakeRconReplies(t, map[string]string{
+	rec := newRconRecorder()
+	rec.replies = map[string]string{
 		"neoforge tps": "Overall: 20.000 TPS (3.000 ms/tick)",
 		"tick query":   "Average time per tick: 3.0ms (Target: 50.0ms)",
-	})
+	}
+	addr := rconServerLoop(t, rec.serve)
 	s := &serverInstance{instanceDeps: &instanceDeps{rcon: NewRconService()}, rconAddr: addr}
 	for range 2 {
 		if tps, ok := s.queryTPSViaRcon(); !ok || tps != 20 {
@@ -102,22 +62,26 @@ func TestQueryTPSDetectsNeoForgeOnce(t *testing.T) {
 		}
 	}
 	want := []string{"tps", "neoforge tps", "neoforge tps"}
-	if got := commands(); !slices.Equal(got, want) {
+	if got := rec.commands(t, len(want)); !slices.Equal(got, want) {
 		t.Errorf("commands = %q, want %q", got, want)
+	}
+	if got := rec.loginCount(); got != 1 {
+		t.Errorf("logins = %d, want every poll on one connection", got)
 	}
 }
 
 // A server that answers but matches no probe is asked once per boot, not on
-// every poll: each probe is a logged RCON connection.
+// every poll.
 func TestQueryTPSStopsProbingUnsupported(t *testing.T) {
-	addr, commands := fakeRconReplies(t, nil)
+	rec := newRconRecorder()
+	addr := rconServerLoop(t, rec.serve)
 	s := &serverInstance{instanceDeps: &instanceDeps{rcon: NewRconService()}, rconAddr: addr}
 	for range 2 {
 		if _, ok := s.queryTPSViaRcon(); ok {
 			t.Fatal("queryTPSViaRcon ok on a server no probe matches")
 		}
 	}
-	if got := commands(); len(got) != len(tpsProbes) {
+	if got := rec.commands(t, len(tpsProbes)); len(got) != len(tpsProbes) {
 		t.Errorf("commands = %q, want each probe once", got)
 	}
 }
