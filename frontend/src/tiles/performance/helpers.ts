@@ -1,5 +1,5 @@
 // The bands `tpsColor` and the assessments share.
-const TPS_STEADY = 18
+const TPS_NORMAL = 18
 const TPS_STRAINED = 14
 // Where a CPU or memory reading turns from Normal to High.
 const LOAD_HIGH = 80
@@ -7,7 +7,7 @@ const LOAD_HIGH = 80
 /** A TPS figure's tone: plain unless the server is struggling. */
 export function tpsColor(tps: number): string {
   if (tps < 0) return 'text-text-faint'
-  if (tps >= TPS_STEADY) return 'text-text-primary'
+  if (tps >= TPS_NORMAL) return 'text-text-primary'
   if (tps >= TPS_STRAINED) return 'text-warning'
   return 'text-danger'
 }
@@ -35,7 +35,7 @@ export interface Assessment {
 const PLAIN = 'text-text-muted'
 
 export function assessTps(tps: number): Assessment {
-  if (tps >= TPS_STEADY) return { word: 'Steady', tone: PLAIN }
+  if (tps >= TPS_NORMAL) return { word: 'Normal', tone: PLAIN }
   if (tps >= TPS_STRAINED) return { word: 'Strained', tone: 'text-warning' }
   return { word: 'Lagging', tone: 'text-danger' }
 }

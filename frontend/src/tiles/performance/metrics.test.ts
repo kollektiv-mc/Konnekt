@@ -29,7 +29,7 @@ describe('buildMetrics', () => {
   it('reads the figures and the words a running server shows', () => {
     const [tps, cpu, memory, players] = metrics()
     expect(tps.figure).toBe('19.8')
-    expect(tps.assessment.word).toBe('Steady')
+    expect(tps.assessment.word).toBe('Normal')
     expect(cpu.figure).toBe('31%')
     expect(memory.figure).toBe('4.3 of 6.0 GB')
     expect(memory.short).toBe('4.3 GB')
