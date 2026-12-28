@@ -2,11 +2,14 @@ package services
 
 import (
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"math/rand"
 	"net"
+	"os"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -14,6 +17,10 @@ const (
 	rconPacketAuth    = 3
 	rconPacketCommand = 2
 	rconDialTimeout   = 2 * time.Second
+	rconOpTimeout     = 5 * time.Second
+	// rconProbeTimeout is what every reuse waits to learn that the server has
+	// not hung up.
+	rconProbeTimeout = 5 * time.Millisecond
 	// maxRconBody bounds an outgoing body so writePacket's int32 length cannot
 	// wrap. It is deliberately far larger than any command a server would
 	// accept, because its job is to make the arithmetic total rather than to
@@ -25,54 +32,158 @@ const (
 
 var reMinecraftColor = regexp.MustCompile(`§[0-9a-fk-or]`)
 
+// RconService keeps one authenticated connection per server address and reuses
+// it for every command. Minecraft logs a "started" and a "shutting down" line
+// for each connection, so one per command floods the console, and its RCON
+// thread reads commands from one socket until that socket closes.
 type RconService struct {
 	// dial is net.DialTimeout in production. Tests hand in a net.Pipe so a
 	// write can be made to fail on demand, which a real socket cannot do
 	// deterministically: the first write after the peer hangs up still lands
 	// in the kernel buffer and succeeds. Nil means the default.
 	dial func(network, addr string, timeout time.Duration) (net.Conn, error)
+
+	mu    sync.Mutex
+	conns map[string]*rconConn
+}
+
+// rconConn is one address's connection, nil until the first command and after
+// a failure. mu is held for a whole command: replies carry no more than an id,
+// and the server runs RCON commands one at a time on its main thread anyway.
+type rconConn struct {
+	mu   sync.Mutex
+	conn net.Conn
 }
 
 func NewRconService() *RconService {
 	return &RconService{dial: net.DialTimeout}
 }
 
-// Execute connects, authenticates, runs a single command, and closes.
-// Returns the response body with Minecraft colour codes stripped.
+// connFor returns addr's entry, which is never removed: a command waiting on a
+// removed one would open a connection that nothing could close.
+func (s *RconService) connFor(addr string) *rconConn {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := s.conns[addr]
+	if c == nil {
+		if s.conns == nil {
+			s.conns = make(map[string]*rconConn)
+		}
+		c = &rconConn{}
+		s.conns[addr] = c
+	}
+	return c
+}
+
+// Execute runs a single command on addr's connection, opening it when there is
+// none or the server has closed it. Returns the response body with Minecraft
+// colour codes stripped.
+//
+// A command that was sent and then failed is not sent again: the server may
+// have run it before the connection dropped. The connection is closed instead,
+// so a late reply cannot answer the next command.
 func (s *RconService) Execute(addr, password, command string) (string, error) {
+	c := s.connFor(addr)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.conn != nil && !rconAlive(c.conn) {
+		c.close()
+	}
+	if c.conn == nil {
+		conn, err := s.connect(addr, password)
+		if err != nil {
+			return "", err
+		}
+		c.conn = conn
+	}
+	body, err := rconCommand(c.conn, command)
+	if err != nil {
+		c.close()
+		return "", err
+	}
+	return stripColors(body), nil
+}
+
+// Close drops addr's connection, if there is one. A later Execute opens a new
+// one.
+func (s *RconService) Close(addr string) {
+	c := s.connFor(addr)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.close()
+}
+
+// close needs c.mu held.
+func (c *rconConn) close() {
+	if c.conn == nil {
+		return
+	}
+	_ = c.conn.Close() //nolint:errcheck // the connection is being given up on either way
+	c.conn = nil
+}
+
+func (s *RconService) connect(addr, password string) (net.Conn, error) {
 	dial := s.dial
 	if dial == nil {
 		dial = net.DialTimeout
 	}
 	conn, err := dial("tcp", addr, rconDialTimeout)
 	if err != nil {
-		return "", fmt.Errorf("rcon dial: %w", err)
+		return nil, fmt.Errorf("rcon dial: %w", err)
 	}
-	defer conn.Close()
-	conn.SetDeadline(time.Now().Add(5 * time.Second))
+	if err := rconLogin(conn, password); err != nil {
+		_ = conn.Close() //nolint:errcheck // the login error is the one to report
+		return nil, err
+	}
+	return conn, nil
+}
 
-	authID := rand.Int31()
-	if err := writePacket(conn, authID, rconPacketAuth, password); err != nil {
-		return "", fmt.Errorf("rcon auth send: %w", err)
+func rconLogin(conn net.Conn, password string) error {
+	if err := conn.SetDeadline(time.Now().Add(rconOpTimeout)); err != nil {
+		return fmt.Errorf("rcon auth send: %w", err)
+	}
+	if err := writePacket(conn, rand.Int31(), rconPacketAuth, password); err != nil {
+		return fmt.Errorf("rcon auth send: %w", err)
 	}
 	id, _, _, err := readPacket(conn)
 	if err != nil {
-		return "", fmt.Errorf("rcon auth recv: %w", err)
+		return fmt.Errorf("rcon auth recv: %w", err)
 	}
 	if id == -1 {
-		return "", fmt.Errorf("rcon auth: wrong password")
+		return fmt.Errorf("rcon auth: wrong password")
 	}
+	return nil
+}
 
+func rconCommand(conn net.Conn, command string) (string, error) {
+	if err := conn.SetDeadline(time.Now().Add(rconOpTimeout)); err != nil {
+		return "", fmt.Errorf("rcon cmd send: %w", err)
+	}
 	cmdID := rand.Int31()
 	if err := writePacket(conn, cmdID, rconPacketCommand, command); err != nil {
 		return "", fmt.Errorf("rcon cmd send: %w", err)
 	}
-	_, _, body, err := readPacket(conn)
+	id, _, body, err := readPacket(conn)
 	if err != nil {
 		return "", fmt.Errorf("rcon cmd recv: %w", err)
 	}
+	if id != cmdID {
+		return "", fmt.Errorf("rcon cmd recv: reply to request %d, want %d", id, cmdID)
+	}
+	return body, nil
+}
 
-	return stripColors(body), nil
+// rconAlive reports whether an idle connection can carry another command. The
+// server never speaks first, so a read has nothing to return until its deadline
+// unless the server hung up. Checking before the command is sent is what makes
+// reconnecting safe: nothing has been run yet.
+func rconAlive(conn net.Conn) bool {
+	if err := conn.SetReadDeadline(time.Now().Add(rconProbeTimeout)); err != nil {
+		return false
+	}
+	_, err := conn.Read(make([]byte, 1))
+	return errors.Is(err, os.ErrDeadlineExceeded)
 }
 
 // writePacket writes a Source RCON packet: length(4) + id(4) + type(4) + body + 2 null bytes.

@@ -16,12 +16,9 @@ import (
 // backup of an unflushed world reported as a success, and a failed save-on left
 // autosave off with nothing said anywhere.
 
-// rconServerLoop is fakeRconServer's multi-connection twin. Execute opens one
-// connection per command and PrepareForBackup sends two or three, so a
-// single-shot listener leaves the later dials parked on the 5s read deadline
-// rather than failing. handler gets the 1-based connection number so a test can
-// fail one particular command.
-func rconServerLoop(t *testing.T, handler func(n int, conn net.Conn)) string {
+// rconServerLoop is fakeRconServer's multi-connection twin, for a client that
+// reconnects.
+func rconServerLoop(t *testing.T, handler func(conn net.Conn)) string {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -30,26 +27,31 @@ func rconServerLoop(t *testing.T, handler func(n int, conn net.Conn)) string {
 	t.Cleanup(func() { _ = ln.Close() })
 
 	go func() {
-		for n := 1; ; n++ {
+		for {
 			conn, err := ln.Accept()
 			if err != nil {
 				return // listener closed by cleanup
 			}
-			go func(n int, c net.Conn) {
+			go func(c net.Conn) {
 				defer c.Close()
-				handler(n, c)
-			}(n, conn)
+				handler(c)
+			}(conn)
 		}
 	}()
 	return ln.Addr().String()
 }
 
-// rconRecorder serves the RCON protocol far enough to accept auth and read one
-// command, recording it, and answers every command it does not refuse. Refused
-// connection numbers hang up after auth, which is the mid-command drop #309
-// describes.
+// rconRecorder serves RCON the way Minecraft does, one login and then any
+// number of commands per connection, and records both. A refused command number
+// (1-based, across connections) hangs up unanswered and unrecorded, which is
+// the mid-command drop #309 describes. replies answers a command by its text;
+// one it does not name gets an empty reply.
 type rconRecorder struct {
+	replies map[string]string
+
 	mu     sync.Mutex
+	logins int
+	seen   int
 	got    []string
 	refuse map[int]bool
 }
@@ -62,30 +64,39 @@ func newRconRecorder(refuse ...int) *rconRecorder {
 	return r
 }
 
-func (r *rconRecorder) serve(n int, conn net.Conn) {
+func (r *rconRecorder) serve(conn net.Conn) {
 	authID, _, _, err := readPacket(conn)
 	if err != nil {
 		return
 	}
+	r.mu.Lock()
+	r.logins++
+	r.mu.Unlock()
 	if err := writePacket(conn, authID, rconPacketCommand, ""); err != nil {
 		return
 	}
-
-	r.mu.Lock()
-	refuse := r.refuse[n]
-	r.mu.Unlock()
-	if refuse {
-		return // hang up before reading the command
+	for {
+		cmdID, _, command, err := readPacket(conn)
+		if err != nil {
+			return
+		}
+		r.mu.Lock()
+		r.seen++
+		refuse := r.refuse[r.seen]
+		if !refuse {
+			r.got = append(r.got, command)
+		}
+		r.mu.Unlock()
+		if refuse || writePacket(conn, cmdID, 0, r.replies[command]) != nil {
+			return
+		}
 	}
+}
 
-	cmdID, _, command, err := readPacket(conn)
-	if err != nil {
-		return
-	}
+func (r *rconRecorder) loginCount() int {
 	r.mu.Lock()
-	r.got = append(r.got, command)
-	r.mu.Unlock()
-	_ = writePacket(conn, cmdID, 0, "")
+	defer r.mu.Unlock()
+	return r.logins
 }
 
 // commands returns what actually reached RCON, waiting up to two seconds for n
@@ -184,7 +195,7 @@ func enableRcon(s *ServerService, addr string) {
 func TestPrepareForBackupFallsBackToStdinWhenRconDrops(t *testing.T) {
 	s, _ := newServerFixture()
 	stdinLines := runningInstance(t, s)
-	rec := newRconRecorder(1, 2) // both save commands hang up after auth
+	rec := newRconRecorder(1, 2) // both save commands hang up unanswered
 	enableRcon(s, rconServerLoop(t, rec.serve))
 	curInst(s).quiesceWait = time.Millisecond
 
