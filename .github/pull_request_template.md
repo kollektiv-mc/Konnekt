@@ -8,16 +8,28 @@ One pull request can carry several changes: list each in the Changelog
 section below and the release notes list each on its own line. Split only
 when a part is risky on its own, has to be revertable on its own, or ships at
 a different time.
+
+The first three sections are what someone reads before merging: about ten
+lines in all. Delete one that has nothing to say.
 -->
-
-## Why
-
-<!-- The problem or need this addresses. This never reaches the release notes,
-so detail is free. -->
 
 ## What changed
 
-<!-- The shape of the change. Enough that a reviewer knows where to look. -->
+<!-- What is different now, and the problem it solves. -->
+
+<<<<<<< before updating
+<!-- The problem or need this addresses. This never reaches the release notes,
+so detail is free. -->
+=======
+## Left or needs a decision
+>>>>>>> after updating
+
+## Failed or not checked
+
+<!-- Includes any check or lint rule you suppressed. -->
+
+<details>
+<summary>Changelog, checks and sources</summary>
 
 ## Changelog
 
@@ -39,8 +51,11 @@ the type: label instead (the pr-labelled status warns that it did).
 pnpm typecheck / lint / test / format:check, go vet ./... / go test ./...,
 /suite-kit:health, or a manual check in the running app. -->
 
+## Assumptions, sources and follow-ups
+
 ---
 
+<<<<<<< before updating
 <!--
 Which type, for each Changelog line or, without a section, for the type: label.
 The type is the only thing that files a change in the release notes; nothing
@@ -65,3 +80,10 @@ Full version, with the cases this gets wrong: CONTRIBUTING.md.
 - [ ] A Changelog line per change, or a `type:` label (`type:feature`, `type:bug`, `type:docs`, `type:chore`) for a single change. Typed by the test above rather than by the verb.
 - [ ] Labelled with an `area:` from `.github/labels.yml`. The `pr-labelled` status stays pending until the area and one of the two above are there. Prefer a specific area over `area:ui`, as on an issue.
 - [ ] Generated files were regenerated rather than hand-edited (`frontend/wailsjs/`, the token layer, lockfiles).
+=======
+- [ ] A Changelog line per change, or a `type:feature`, `type:bug`, `type:docs` or `type:chore` label for a single change, typed by the test in CONTRIBUTING.md rather than by the verb.
+- [ ] Labelled with an `area:`. `pr-labelled` stays pending until it has that and one of the two above.
+- [ ] Generated files and lockfiles were regenerated, not hand-edited.
+
+</details>
+>>>>>>> after updating

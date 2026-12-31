@@ -59,6 +59,7 @@ MAX_ENTRY = 200
 HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$")
 ENTRY = re.compile(r"^\s*[-*+]\s+([A-Za-z]+)\s*:\s*(.*?)\s*$")
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+FOLD_END = re.compile(r"^\s*</details>\s*$", re.IGNORECASE)
 
 
 def section_lines(body: str) -> list[tuple[int, str]] | None:
@@ -66,7 +67,8 @@ def section_lines(body: str) -> list[tuple[int, str]] | None:
 
     None when there is no such heading. The section runs to the next heading
     of the same or a higher level, so a `###` inside it ends nothing it should
-    not and a following `## How it was verified` ends it.
+    not and a following `## How it was verified` ends it. A `</details>` ends it
+    too, because the section sits in the folded part of the body.
 
     HTML comments are removed first and their lines kept blank, which is what
     lets the pull request template carry its instructions and an example
@@ -76,6 +78,8 @@ def section_lines(body: str) -> list[tuple[int, str]] | None:
     lines = text.replace("\r\n", "\n").split("\n")
     start = level = None
     for index, line in enumerate(lines):
+        if start is not None and FOLD_END.match(line):
+            return list(enumerate(lines[start:index], 1))
         match = HEADING.match(line)
         if not match:
             continue
