@@ -1,6 +1,6 @@
 import type { StatsSnapshot } from './usePerformanceHistory'
 import type { MetricChartProps } from './charts'
-import { assessLoad, assessSlots, assessTps, fmtTps } from './helpers'
+import { UNKNOWN, assessLoad, assessPlayers, assessTps, fmtTps } from './helpers'
 import type { Assessment } from './helpers'
 
 const MB_PER_GB = 1024
@@ -60,9 +60,9 @@ export function buildMetrics({ samples, latest, running, reachable, maxPlayers }
   const ramPct = latest && latest.ramTotalMB > 0 ? (latest.ramUsedMB / latest.ramTotalMB) * 100 : 0
   const playerMax = maxPlayers > 0 ? maxPlayers : DEFAULT_MAX_PLAYERS
   const memoryKnown = live && ramTotalGB > 0
-  // A server that has not reported its slot count has no slots to be free.
-  const slots: Assessment =
-    live && maxPlayers > 0 ? assessSlots(latest.players, maxPlayers) : { word: '', tone: '' }
+  // Without a reported slot count there is nothing to judge the players against.
+  const playerLoad: Assessment =
+    live && maxPlayers > 0 ? assessPlayers(latest.players, maxPlayers) : UNKNOWN
   const usedGB = latest ? (latest.ramUsedMB / MB_PER_GB).toFixed(1) : ''
 
   return [
@@ -117,7 +117,7 @@ export function buildMetrics({ samples, latest, running, reachable, maxPlayers }
           : String(latest.players)
         : '—',
       short: live ? String(latest.players) : '—',
-      assessment: live ? slots : offline,
+      assessment: live ? playerLoad : offline,
       chart: {
         data: samples.map((s) => ({ ts: s.timestamp, value: s.players })),
         domain: [0, playerMax],

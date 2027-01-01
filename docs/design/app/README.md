@@ -94,7 +94,7 @@ Board data (players, mods, commands, runs) is sample content.
   the real ports from `frontend/src/tiles/scheduler/editor/blockMeta.ts`:
   trigger in, onComplete and onFailed out, data ports coloured by type.
 - Performance: axis values, times and readouts only on the hovered chart; each
-  chart carries one assessment word (Normal, High, "15 slots free").
+  chart carries one assessment word (Normal, Low, High, Full).
 - Backups: growth bars keep fixed slots; empty ones are dotted outlines.
 - Notifications: a hover rectangle per row, server and kind chips at the
   row's right end.
