@@ -97,7 +97,7 @@ function App() {
   )
   const isPhone = useIsPhone()
   const autoStarted = useRef(false)
-  const lowTpsWarned = useRef(false)
+  const lowTpsWarned = useRef(new Set<string>())
 
   useEffect(() => {
     useSettingsStore.getState().load()
@@ -170,7 +170,7 @@ function App() {
               : code === -1
                 ? ' (killed by a signal)'
                 : ` (exit code ${code})`
-          const text = `Server stopped unexpectedly${detail}`
+          const text = 'Server stopped unexpectedly'
           // App-wide on purpose: a crash on any server should be heard about.
           // The id names the server rather than filtering the event out.
           showToast({
@@ -178,9 +178,9 @@ function App() {
             category: 'crash',
             tone: 'error',
             title: titled('Server crashed', payload?.serverID),
-            text,
+            text: text + detail,
           })
-          emitNotification('crash', text)
+          emitNotification('crash', titled(text, payload?.serverID) + detail)
         },
       )
     } catch {
@@ -199,10 +199,9 @@ function App() {
   useEffect(() => {
     let cleanup: (() => void) | undefined
     try {
-      // server.go emits {name, ip} — not a bare string.
-      cleanup = EventsOn(EVENTS.PLAYER_JOINED, (d?: { name?: string }) => {
+      cleanup = EventsOn(EVENTS.PLAYER_JOINED, (d?: { name?: string; serverID?: string }) => {
         if (!d?.name) return
-        emitNotification('join', `${d.name} joined the game`)
+        emitNotification('join', `${d.name} joined ${serverLabel(d.serverID) || 'the game'}`)
       })
     } catch {
       /* non-Wails context */
@@ -237,38 +236,41 @@ function App() {
       })
       c3 = EventsOn(EVENTS.BACKUP_COMPLETED, (data?: { serverID?: string }) => {
         useProcessesStore.getState().finish(data?.serverID ?? 'backup', 'done')
-        emitNotification('info', 'Backup completed')
+        emitNotification('info', titled('Backup completed', data?.serverID))
       })
-      c4 = EventsOn(EVENTS.RESTORE_COMPLETED, () => {
-        emitNotification('info', 'Restore completed')
+      c4 = EventsOn(EVENTS.RESTORE_COMPLETED, (data?: { serverID?: string }) => {
+        emitNotification('info', titled('Restore completed', data?.serverID))
       })
       c5 = EventsOn(EVENTS.BACKUP_FAILED, (data?: { serverID?: string; error?: string }) => {
         useProcessesStore.getState().finish(data?.serverID ?? 'backup', 'failed')
-        emitNotification('crash', `Backup failed${data?.error ? ': ' + data.error : ''}`, 'errors')
+        const title = titled('Backup failed', data?.serverID)
+        emitNotification('crash', `${title}${data?.error ? ': ' + data.error : ''}`, 'errors')
         showToast({
           category: 'errors',
           tone: 'error',
-          title: titled('Backup failed', data?.serverID),
+          title,
           text: data?.error || 'The backup failed.',
         })
       })
       // No processes row to finish: a restore never opens one. Restore used
       // to fail through BACKUP_FAILED and toast as a failed backup (#280).
-      c6 = EventsOn(EVENTS.RESTORE_FAILED, (data?: { error?: string }) => {
-        emitNotification('crash', `Restore failed${data?.error ? ': ' + data.error : ''}`, 'errors')
+      c6 = EventsOn(EVENTS.RESTORE_FAILED, (data?: { serverID?: string; error?: string }) => {
+        const title = titled('Restore failed', data?.serverID)
+        emitNotification('crash', `${title}${data?.error ? ': ' + data.error : ''}`, 'errors')
         showToast({
           category: 'errors',
           tone: 'error',
-          title: 'Restore failed',
+          title,
           text: data?.error || 'The restore failed.',
         })
       })
       // Not a backup failure: the archive may be fine and the server is what
       // needs attention, since autosave stays off until it restarts (#309).
-      c7 = EventsOn(EVENTS.AUTOSAVE_STUCK, (data?: { error?: string }) => {
-        const text = `Auto-save is still off: the server did not accept save-on${data?.error ? ' (' + data.error + ')' : ''}`
-        emitNotification('warn', text)
-        showToast({ category: 'warnings', tone: 'warn', title: 'Auto-save is off', text })
+      c7 = EventsOn(EVENTS.AUTOSAVE_STUCK, (data?: { serverID?: string; error?: string }) => {
+        const text = `The server did not accept save-on${data?.error ? ' (' + data.error + ')' : ''}`
+        const title = titled('Auto-save is still off', data?.serverID)
+        emitNotification('warn', `${title}. ${text}`)
+        showToast({ category: 'warnings', tone: 'warn', title, text })
       })
     } catch {
       /* non-Wails context */
@@ -566,8 +568,8 @@ function App() {
   useEffect(() => {
     let cleanup: (() => void) | undefined
     try {
-      cleanup = EventsOn(EVENTS.SERVER_STARTED, () => {
-        emitNotification('info', 'Server started')
+      cleanup = EventsOn(EVENTS.SERVER_STARTED, (p?: { serverID?: string }) => {
+        emitNotification('info', titled('Server started', p?.serverID))
       })
     } catch {
       /* non-Wails context */
@@ -585,10 +587,9 @@ function App() {
   useEffect(() => {
     let cleanup: (() => void) | undefined
     try {
-      // server.go emits {name} — not a bare string.
-      cleanup = EventsOn(EVENTS.PLAYER_LEFT, (d?: { name?: string }) => {
+      cleanup = EventsOn(EVENTS.PLAYER_LEFT, (d?: { name?: string; serverID?: string }) => {
         if (!d?.name) return
-        emitNotification('join', `${d.name} left the game`)
+        emitNotification('join', `${d.name} left ${serverLabel(d.serverID) || 'the game'}`)
       })
     } catch {
       /* non-Wails context */
@@ -607,14 +608,17 @@ function App() {
   useEffect(() => {
     let cleanup: (() => void) | undefined
     try {
-      cleanup = EventsOn(EVENTS.STATS_SNAPSHOT, (snap: { tps: number }) => {
-        if (snap.tps > 0 && snap.tps < 14 && !lowTpsWarned.current) {
-          lowTpsWarned.current = true
+      cleanup = EventsOn(EVENTS.STATS_SNAPSHOT, (snap: { tps: number; serverID?: string }) => {
+        const id = snap.serverID ?? ''
+        const warned = lowTpsWarned.current
+        if (snap.tps > 0 && snap.tps < 14 && !warned.has(id)) {
+          warned.add(id)
+          const title = titled('Low TPS', id)
           const text = `TPS dropped to ${snap.tps.toFixed(1)} (below 14)`
-          emitNotification('warn', text)
-          showToast({ key: 'low-tps', category: 'warnings', tone: 'warn', title: 'Low TPS', text })
+          emitNotification('warn', `${title}. ${text}`)
+          showToast({ key: `low-tps:${id}`, category: 'warnings', tone: 'warn', title, text })
         } else if (snap.tps >= 15) {
-          lowTpsWarned.current = false
+          warned.delete(id)
         }
       })
     } catch {

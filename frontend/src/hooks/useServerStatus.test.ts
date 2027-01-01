@@ -3,9 +3,10 @@ import type { Mock } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
 import * as App from '../../wailsjs/go/main/App'
 import { EventsOn } from '../../wailsjs/runtime/runtime'
+import { useServerConfigStore } from '../stores/useServerConfigStore'
 import { useServerStore } from '../stores/useServerStore'
 import { EVENTS } from '../lib/constants'
-import type { ServerStatus } from '../types'
+import type { ServerConfig, ServerStatus } from '../types'
 import { useServerStatusSync } from './useServerStatus'
 
 vi.mock('../../wailsjs/go/main/App')
@@ -175,5 +176,37 @@ describe('useServerStatusSync', () => {
     rerender({ id: 'srv2' })
 
     await waitFor(() => expect(App.GetServerStatus).toHaveBeenCalledWith('srv2'))
+  })
+
+  describe('which servers run', () => {
+    const runs = () => useServerStore.getState().runningById
+    const config = (id: string) =>
+      ({ id, name: id, jarPath: '', jvmArgs: [], workingDir: '' }) as unknown as ServerConfig
+
+    beforeEach(() => {
+      useServerStore.setState({ runningById: {} })
+      useServerConfigStore.setState({ configs: [] })
+    })
+
+    it('asks once about every configured server', async () => {
+      vi.mocked(App.GetServerStatus).mockImplementation(async (id) =>
+        status({ running: id === 'srv2' }),
+      )
+      useServerConfigStore.setState({ configs: [config('srv1'), config('srv2')] })
+      renderHook(() => useServerStatusSync('srv1'))
+      await waitFor(() => expect(runs()).toEqual({ srv1: false, srv2: true }))
+    })
+
+    it('follows another server without touching the selected status', async () => {
+      renderHook(() => useServerStatusSync('srv1'))
+      await waitFor(() => expect(stored().uptime).toBe('1m 0s'))
+      const before = stored()
+
+      act(() => handlers[EVENTS.SERVER_STATE]?.({ state: 'starting', serverID: 'srv2' }))
+      expect(runs().srv2).toBe(true)
+      act(() => handlers[EVENTS.SERVER_STATUS]?.({ ...OFFLINE, serverID: 'srv2' }))
+      expect(runs().srv2).toBe(false)
+      expect(stored()).toBe(before)
+    })
   })
 })

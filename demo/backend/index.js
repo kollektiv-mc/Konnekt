@@ -129,9 +129,15 @@ window.runtime = {
 // of any kind and reads a store that only App.tsx writes to, from events. Left
 // alone it is permanently empty, so these give it the four kinds it can show.
 function seedNotifications() {
-  events.EventsEmit("server:started");
-  events.EventsEmit("player:joined", { name: "Snadrochka" });
-  events.EventsEmit("player:joined", { name: "crocodealer420" });
+  events.EventsEmit("server:started", { serverID: SERVER_ID });
+  events.EventsEmit("player:joined", {
+    name: "Snadrochka",
+    serverID: SERVER_ID,
+  });
+  events.EventsEmit("player:joined", {
+    name: "crocodealer420",
+    serverID: SERVER_ID,
+  });
   events.EventsEmit("backup:completed", {
     serverID: SERVER_ID,
     filename: "nightly",
@@ -150,6 +156,7 @@ function seedNotifications() {
     ramTotalMB: SERVER_STATUS.ramTotal,
     cpuPercent: cpu,
     players: SERVER_STATUS.players,
+    serverID: SERVER_ID,
   });
   events.EventsEmit("stats:snapshot", snapshot(13.4, 72));
   events.EventsEmit("stats:snapshot", snapshot(SERVER_STATUS.tps, 31));

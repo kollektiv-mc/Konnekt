@@ -599,7 +599,7 @@ func (a *App) RestartServer(serverID string) error {
 
 // ForceStopServer kills the named server's process tree immediately, bypassing
 // the power-action gate — the escape hatch for a stop that is wedged. It targets
-// the current instance rather than scanning for a running one on purpose: during
+// the server it names whether or not that one reads as running: during
 // a boot the running flag is still false, and a force stop that no-opped on a
 // wedged boot would miss the case it exists for.
 func (a *App) ForceStopServer(serverID string) error {
@@ -609,12 +609,9 @@ func (a *App) ForceStopServer(serverID string) error {
 // GetLastStop reports the most recent stop's detail, the readable getter twin
 // of the server:stopped event payload. Zero value until a stop has happened.
 //
-// Bound without a serverID and with no frontend caller, so it answers for the
-// current server rather than growing a parameter nothing would pass. When #233
-// puts an id on server:stopped, this getter should take one too and the two stay
-// twins.
-func (a *App) GetLastStop() (models.ServerStopped, error) {
-	return a.serverService.GetLastStop(a.serverService.CurrentServerID()), nil
+// No frontend caller: the MCP tool last_stop and remote clients use it.
+func (a *App) GetLastStop(serverID string) (models.ServerStopped, error) {
+	return a.serverService.GetLastStop(serverID), nil
 }
 
 // AcceptEula writes the server's eula.txt through the config editor service

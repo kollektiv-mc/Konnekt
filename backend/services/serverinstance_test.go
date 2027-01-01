@@ -14,9 +14,7 @@ import (
 // is no longer destroyed by the next server's boot.
 //
 // Before the split there was a single ring and start() cleared it, so the line
-// asserted below was simply gone once srv2 started. The public getter still
-// answers for the current server — #232 builds the storage, #233 is what gives
-// the getters a server id to reach the rest of it.
+// asserted below was simply gone once srv2 started.
 func TestStoppedInstanceKeepsItsConsole(t *testing.T) {
 	s, _ := newServerFixture()
 	fakeLaunch(t, s)
@@ -39,9 +37,7 @@ func TestStoppedInstanceKeepsItsConsole(t *testing.T) {
 	if !hasLine(s.instanceFor(fixtureServerID).GetConsoleHistory(), "srv1 said something") {
 		t.Error("srv1's console was cleared by srv2's boot — the whole point of the split")
 	}
-	// And the getter now names its server, so srv2's console is srv2's alone.
-	// Before #239 this asked whichever instance was current and could not have
-	// told the two apart.
+	// The getter names its server, so srv2's console is srv2's alone.
 	if hasLine(s.GetConsoleHistory("srv2"), "srv1 said something") {
 		t.Error("srv2's console carries srv1's output; the getter answers for the server it names")
 	}

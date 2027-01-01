@@ -104,14 +104,11 @@ type StatsSnapshot struct {
 // the assert and every clean stop fires the Crashed trigger, or every TPS trigger
 // stops firing, with nothing logged either way. See serverevents_test.go.
 //
-// An empty ServerID is meaningful and not a bug, so a subscriber filtering by id
-// has to decide what to do with it rather than assume it cannot happen. Two
-// sources: NewServerService keeps a bootstrap instance under the empty id, which
-// is what carries narration reached before any server has booted (a backup, a
-// loader update, app.go's EULA write), and StatsService.tick reports on
-// CurrentServerID, which is empty until a start claims one. Dropping those on the
-// floor would lose console lines a user can see today, which is the thing for
-// #234's filter to get right.
+// An empty ServerID means no server in particular: an app with none configured
+// still has an instance under the empty id. A subscriber filtering by id applies
+// it to the selected server rather than dropping it. StatsService never reports
+// on that instance, whose offline status would otherwise land on whichever
+// server is selected.
 
 // ServerLifecycleEvent is the payload for the server-scoped events that carry no
 // data of their own: server:started and server:eula-required, both of which used

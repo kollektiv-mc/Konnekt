@@ -61,10 +61,10 @@ were shipped early during Alpha. Their status below reflects reality.
 - [x] Stop server (clean process shutdown)
 - [x] Restart server
 - [x] Send command (write to process stdin)
-- [x] Multi-server instance support — multiple saved server *configs*, one
-  running at a time. `ServerService` is a singleton holding a single process,
-  console buffer and player map; `Start` refuses while another server runs.
-  Running several concurrently is [issue #57](../../issues/57), not Alpha scope.
+- [x] Multi-server instance support: multiple saved server configs, any number
+  of them running at once ([#57](../../issues/57)). `ServerService` keeps one
+  `serverInstance` per config; `Start` refuses only a port that a running server
+  already has.
 - [x] Server config storage (name, jar path, JVM args, working dir per server)
 - [x] Add / remove server instances from sidebar
 - [x] EULA acceptance prompt
@@ -465,10 +465,9 @@ Breadth, once the foundations are proven. Ordering here is not fixed, and
 most of this is not filed as issues yet — it's too early to scope precisely.
 Where an item does have an issue, it is linked.
 
-- **Concurrent multi-server** — run more than one server at a time
-  ([#57](../../issues/57)). Everything below `ServerService` assumes a single
-  process; the issue scopes only the first step (extracting per-server runtime
-  state into a `serverInstance`) and lists the open UI questions.
+- **Dynamic RAM sharing**: servers whose maximums together exceed the computer's
+  RAM, with the free RAM going to the ones being played on. Builds on running
+  several servers at once; needs the Windows check first.
 - **Wings-survey adoption set** — 14 scoped issues
   ([#108](../../issues/108)–[#121](../../issues/121)) from the clean-room
   behavioral survey of Pterodactyl Wings: lifecycle state machine with ready

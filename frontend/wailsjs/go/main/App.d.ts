@@ -75,7 +75,7 @@ export function GetDataDir():Promise<string>;
 
 export function GetKommandsCommands():Promise<Array<models.KommandsSavedCommand>>;
 
-export function GetLastStop():Promise<models.ServerStopped>;
+export function GetLastStop(arg1:string):Promise<models.ServerStopped>;
 
 export function GetLayoutPresets():Promise<Array<models.LayoutPreset>>;
 

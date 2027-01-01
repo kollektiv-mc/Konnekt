@@ -50,15 +50,6 @@ const GLOBAL_EVENTS = new Set<keyof typeof EVENTS>([
  * the test so the list cannot rot.
  */
 const GLOBAL_ON_PURPOSE: Record<string, string> = {
-  'App.tsx#SERVER_STARTED':
-    'a lifecycle notification is app-wide: the user should hear about any server',
-  'App.tsx#PLAYER_JOINED': 'app-wide notification, as above',
-  'App.tsx#PLAYER_LEFT': 'app-wide notification, as above',
-  'App.tsx#RESTORE_COMPLETED': 'app-wide notification, as above',
-  'App.tsx#RESTORE_FAILED': 'app-wide notification, as above',
-  'App.tsx#AUTOSAVE_STUCK': 'app-wide notification, as above',
-  'App.tsx#STATS_SNAPSHOT':
-    'the low-TPS warning is app-wide; its hysteresis latch is one flag because one server runs at a time (#57 is Later)',
   'App.tsx#LOADER_UPDATE_FINISHED':
     'keyed through `current`, which the LOADER_UPDATE_STARTED handler sets from the payload; the installer runs one job at a time',
   'App.tsx#LOADER_UPDATE_FAILED': 'as LOADER_UPDATE_FINISHED',

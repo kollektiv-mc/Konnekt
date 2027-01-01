@@ -21,11 +21,14 @@ interface ServerStore {
    */
   reachable: boolean
   players: Player[]
+  /** Which servers have a live process, by server id: every server's, not only the selected one's. */
+  runningById: Record<string, boolean>
   setStatus: (status: ServerStatus) => void
   /** Applies a server:state push, which carries only the phase. */
   setServerState: (state: string) => void
   setReachable: (reachable: boolean) => void
   setPlayers: (players: Player[]) => void
+  setRunning: (serverId: string, running: boolean) => void
   /**
    * Drops back to the defaults, for a switch to a server nothing is known about
    * yet (#234). `reachable` stays optimistic for the same reason it starts that
@@ -49,9 +52,16 @@ export const useServerStore = create<ServerStore>((set) => ({
   status: defaultStatus,
   reachable: true,
   players: [],
+  runningById: {},
   setStatus: (status) => set({ status }),
   setServerState: (state) => set((s) => ({ status: { ...s.status, state } })),
   setReachable: (reachable) => set({ reachable }),
   setPlayers: (players) => set({ players }),
+  setRunning: (serverId, running) =>
+    set((s) =>
+      s.runningById[serverId] === running
+        ? s
+        : { runningById: { ...s.runningById, [serverId]: running } },
+    ),
   reset: () => set({ status: defaultStatus, reachable: true, players: [] }),
 }))

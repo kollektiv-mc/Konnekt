@@ -24,9 +24,8 @@ type IncomingLineEvent = IncomingLine & { serverID?: string }
  * console re-renders at most ~7x/sec rather than once per line. A busy server
  * emits faster than React can paint.
  *
- * **One console, one server.** Konnekt runs one server at a time today, but the
- * selected server tab can point somewhere else while a server is still up, and
- * that server goes on emitting. Those lines used to land in the console under
+ * **One console, one server.** Several servers can run at once, and every one of
+ * them goes on emitting. Those lines used to land in the console under
  * the selected server's name, and a switch never cleared what was already
  * there, so the pane could hold two servers' output spliced together with
  * nothing to say so. Now a line is dropped unless it belongs to the active
@@ -51,9 +50,8 @@ export function useConsoleSync(serverId: string) {
       cleanup = EventsOn(EVENTS.LOG_LINE, (data: IncomingLineEvent) => {
         // An absent or empty id means the line belongs to no server in
         // particular and is kept, matching useMods and useServerStatusSync.
-        // That is what the bootstrap instance narrates before any server has
-        // started, so dropping it would silence the console on a fresh launch
-        // (see NewServerService in backend/services/server.go).
+        // That is what the instance of an app with no server configured
+        // narrates under (models/server.go).
         if (data.serverID && data.serverID !== activeIdRef.current) return
         pending.current.push(data)
       })

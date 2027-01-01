@@ -227,10 +227,9 @@ func (st serverState) String() string {
 // per configured server (keyed by id) and delegates every per-server question to
 // one of them; the runtime state itself lives in serverinstance.go (#232).
 //
-// Still one running server at a time: start() refuses while any instance is
-// live, exactly as it did when this struct held the process directly. What the
-// map buys now is that a stopped server keeps its own console and stats rather
-// than having them cleared by the next server's boot.
+// Any number of them run at once (#57). Two servers share nothing but the ports
+// of this computer, so that is all a start checks for (portConflict). A stopped
+// server keeps its instance, and with it its console and stats.
 type ServerService struct {
 	// Shared with every instance. The seams live here so a test that reassigns
 	// one after an instance exists still reaches it — see instanceDeps.
@@ -241,49 +240,24 @@ type ServerService struct {
 	// the manager because it is not per-server state.
 	ctx context.Context
 
-	// mu guards instances and current, and nothing else. The lock order is
-	// powerMu -> mu -> instance.mu -> the instance's fine-grained mutexes, so mu
-	// is only ever held long enough to look up or create a *serverInstance
-	// pointer and is released before calling into one.
+	// mu guards instances, and nothing else. The lock order is an instance's
+	// powerMu -> startMu -> mu -> instance.mu -> the instance's fine-grained
+	// mutexes, so mu is only ever held long enough to look up or create a
+	// *serverInstance pointer and is released before calling into one.
 	mu        sync.Mutex
 	instances map[string]*serverInstance
 
-	// current is the instance every serverID-less accessor answers from: the most
-	// recently started server, or an empty-id placeholder before the first start.
-	// Never nil.
-	//
-	// "Most recently started" rather than "the running one" is what preserves the
-	// pre-split behaviour exactly. Nothing clears the console ring on exit — only
-	// start() clears it — so GetConsoleHistory and GetLastStop have always kept
-	// answering for a server after it stopped, and answering from the running
-	// instance instead would blank the console on every stop. The accessors that
-	// *are* gated on running (Uptime, IsRunning, ActiveServerID, SendCommand)
-	// still read false off this same instance and return what they always did.
-	//
-	// The placeholder matters: BackupService, LoaderService and ModService all
-	// narrate on paths reachable before any server has been started, and those
-	// lines have always landed in the console history.
-	current *serverInstance
+	// startMu makes the port check and the claim one step: an instance's ports
+	// count only once it is running, so two starts side by side would each find
+	// the port free.
+	startMu sync.Mutex
 
-	// powerMu serializes Start, Stop and Restart end-to-end; Restart holds it
-	// across both legs. Acquired fail-fast only (TryLock): a second power action
-	// gets ErrPowerActionInProgress instead of queueing. waitForExit, the crash
-	// path, never touches it, so a dying process tears down freely even mid-action.
-	// ForceStop (#110) deliberately bypasses it: TryLock, proceed regardless,
-	// unlock only if that TryLock succeeded — its reason to exist is a graceful
-	// stop wedged inside the gate.
-	//
-	// Deliberately on the manager rather than per-instance, unlike the rest of the
-	// state this split moved. Its job is "one power action app-wide", which is the
-	// invariant keeping one-server-at-a-time true; per-instance gates would let a
-	// Start(B) past the gate while Start(A) was still in flight and change the
-	// error the caller sees. It becomes per-instance when concurrent servers land
-	// and the manager gains a different guard (#57).
-	powerMu sync.Mutex
+	// serverName names a server in a message. Wired by SetConfig.
+	serverName func(serverID string) string
 }
 
 func NewServerService() *ServerService {
-	s := &ServerService{
+	return &ServerService{
 		instanceDeps: &instanceDeps{
 			launchCmd:        defaultLaunchCmd,
 			startingTimeout:  startingDeadline,
@@ -295,20 +269,9 @@ func NewServerService() *ServerService {
 			quiesceWait:      quiesceFlushWait,
 			workingDir:       func(string) (string, error) { return "", errNoWorkingDir },
 		},
-		instances: make(map[string]*serverInstance),
+		instances:  make(map[string]*serverInstance),
+		serverName: func(id string) string { return id },
 	}
-	// The bootstrap current, under the empty id: narration before any server has
-	// started has always reached the console (BackupService, LoaderService and
-	// app.go's EULA write all narrate on paths reachable before a first boot),
-	// and an empty-id instance keeps that true without every accessor growing a
-	// nil check.
-	//
-	// Registered in the map, not just held as current, so instanceFor("") returns
-	// this instance rather than minting a second empty one. current is always an
-	// instance the map holds; a real server id is never "".
-	s.current = newServerInstance("", s.instanceDeps)
-	s.instances[""] = s.current
-	return s
 }
 
 // defaultLaunchCmd is the production launchCmd: require java on PATH, resolve
@@ -343,15 +306,6 @@ func (s *ServerService) SetBus(b *EventBus) {
 	s.bus = b
 }
 
-// cur is the instance every serverID-less method answers from. See the comment
-// on ServerService.current for why it is the last-started instance rather than
-// the running one.
-func (s *ServerService) cur() *serverInstance {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.current
-}
-
 // instanceFor returns the instance for serverID, creating and retaining it on
 // first use. Retained for the life of the process: an instance holds a console
 // ring and an hour of stats, which is the whole point of keeping it past its
@@ -368,36 +322,23 @@ func (s *ServerService) instanceFor(serverID string) *serverInstance {
 	return inst
 }
 
-// anyRunning reports whether any instance has a live process. This is the
-// app-wide "one server at a time" refusal that used to be a single bool.
-//
-// Two beats on purpose: snapshot the pointers under s.mu, release it, then ask
-// each instance. Reading an instance's running flag needs its own mu, and the
-// lock order (powerMu -> s.mu -> instance.mu) forbids holding s.mu there.
-//
-// Start and Restart hold powerMu across this, so no other power action can race
-// it. The only concurrent writer is waitForExit on the crash path, which by
-// design never takes powerMu — and it can only turn a true into a false, so the
-// worst case is refusing a start that could have proceeded. The single running
-// flag this replaces had the same property.
-func (s *ServerService) anyRunning() bool {
-	return len(s.runningInstances()) > 0
-}
-
-// runningInstances is anyRunning's two-beat scan, shared with StopRunning:
-// snapshot the pointers under s.mu, release it, then ask each instance, because
-// reading an instance's running flag needs its own lock and the order
-// (powerMu -> s.mu -> instance.mu) forbids holding s.mu there.
-func (s *ServerService) runningInstances() []*serverInstance {
+// snapshotInstances copies the pointers out under mu. Callers ask each instance
+// after it is released, because reading one needs its own lock and the order
+// (mu -> instance.mu) forbids holding mu there.
+func (s *ServerService) snapshotInstances() []*serverInstance {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	insts := make([]*serverInstance, 0, len(s.instances))
 	for _, inst := range s.instances {
 		insts = append(insts, inst)
 	}
-	s.mu.Unlock()
+	return insts
+}
 
+// runningInstances lists the instances with a live process.
+func (s *ServerService) runningInstances() []*serverInstance {
 	var running []*serverInstance
-	for _, inst := range insts {
+	for _, inst := range s.snapshotInstances() {
 		if inst.IsRunning() {
 			running = append(running, inst)
 		}
@@ -406,58 +347,22 @@ func (s *ServerService) runningInstances() []*serverInstance {
 }
 
 func (s *ServerService) Start(serverID string, jarPath string, jvmArgs []string, workingDir string) error {
-	if !s.powerMu.TryLock() {
+	inst := s.instanceFor(serverID)
+	if !inst.powerMu.TryLock() {
 		return ErrPowerActionInProgress
 	}
-	defer s.powerMu.Unlock()
-	return s.startInstance(serverID, jarPath, jvmArgs, workingDir)
+	defer inst.powerMu.Unlock()
+	return s.startInstance(inst, jarPath, jvmArgs, workingDir)
 }
 
-// startInstance is Start without the power gate. Callers hold powerMu, which is
-// what makes the check-then-claim below safe without a second gate: two starts
-// cannot interleave, and the only gate-bypassing path (ForceStop) starts nothing.
-//
-// current is claimed *before* the boot and put back if it fails. Both halves
-// matter. ForceStop deliberately bypasses powerMu so it can rescue a wedged
-// boot, and it targets cur() — if current only moved on success, a force-stop
-// during a boot would aim at the previous server and silently do nothing, which
-// is the exact case ForceStop exists for (#110). And a failed start must leave
-// the readable state alone: the pre-split code cleared logBuf only *after*
-// cmd.Start() succeeded, so a refused boot never touched the console, the RCON
-// config or max-players. Restoring current is what keeps that true.
-func (s *ServerService) startInstance(serverID string, jarPath string, jvmArgs []string, workingDir string) error {
-	if s.anyRunning() {
-		return fmt.Errorf("server already running")
-	}
-	inst := s.instanceFor(serverID)
-	prev := s.setCurrent(inst)
-	if err := inst.start(jarPath, jvmArgs, workingDir); err != nil {
-		s.restoreCurrent(inst, prev)
+// startInstance is Start without the power gate. Callers hold inst.powerMu.
+func (s *ServerService) startInstance(inst *serverInstance, jarPath string, jvmArgs []string, workingDir string) error {
+	s.startMu.Lock()
+	defer s.startMu.Unlock()
+	if err := s.portConflict(inst, workingDir); err != nil {
 		return err
 	}
-	return nil
-}
-
-// setCurrent claims inst as the instance the serverID-less accessors answer
-// from, returning the one it replaced.
-func (s *ServerService) setCurrent(inst *serverInstance) *serverInstance {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	prev := s.current
-	s.current = inst
-	return prev
-}
-
-// restoreCurrent undoes a setCurrent whose boot then failed, but only if nothing
-// else has claimed current since. Nothing can today, since powerMu is held
-// throughout; the guard is there so that stays true if a later change lets a
-// second claimant in.
-func (s *ServerService) restoreCurrent(claimed, prev *serverInstance) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.current == claimed && prev != nil {
-		s.current = prev
-	}
+	return inst.start(jarPath, jvmArgs, workingDir)
 }
 
 // Restart stops then starts under one continuous gate hold, so no other power
@@ -466,18 +371,20 @@ func (s *ServerService) restoreCurrent(claimed, prev *serverInstance) {
 // also covers a server that crashed between the gate and the stop leg.
 // grace bounds the stop leg exactly as it does Stop's.
 func (s *ServerService) Restart(serverID string, jarPath string, jvmArgs []string, workingDir string, grace time.Duration) error {
-	if !s.powerMu.TryLock() {
+	inst := s.instanceFor(serverID)
+	if !inst.powerMu.TryLock() {
 		return ErrPowerActionInProgress
 	}
-	defer s.powerMu.Unlock()
-	// The stop leg targets the server being restarted, not whichever one is
-	// running (#239). Restarting B while A was up used to stop A and boot B,
-	// because the leg went through the ambient current instance; a second server
-	// being up is a refusal, the same one Start gives.
-	if err := s.instanceFor(serverID).stop(grace); err != nil && !errors.Is(err, errServerNotRunning) {
+	defer inst.powerMu.Unlock()
+	// Asked before the stop too, so an edited port that is taken leaves the
+	// server up rather than down.
+	if err := s.portConflict(inst, workingDir); err != nil {
 		return err
 	}
-	return s.startInstance(serverID, jarPath, jvmArgs, workingDir)
+	if err := inst.stop(grace); err != nil && !errors.Is(err, errServerNotRunning) {
+		return err
+	}
+	return s.startInstance(inst, jarPath, jvmArgs, workingDir)
 }
 
 // WhileStopped stops the server, calls fn while it is down, and starts it again,
@@ -494,15 +401,16 @@ func (s *ServerService) Restart(serverID string, jarPath string, jvmArgs []strin
 // that is not running is a stopErr: the caller has nothing to do while it is
 // down that it did not already check for.
 func (s *ServerService) WhileStopped(serverID string, jarPath string, jvmArgs []string, workingDir string, grace time.Duration, fn func()) (stopErr, startErr error) {
-	if !s.powerMu.TryLock() {
+	inst := s.instanceFor(serverID)
+	if !inst.powerMu.TryLock() {
 		return ErrPowerActionInProgress, nil
 	}
-	defer s.powerMu.Unlock()
-	if err := s.instanceFor(serverID).stop(grace); err != nil {
+	defer inst.powerMu.Unlock()
+	if err := inst.stop(grace); err != nil {
 		return err, nil
 	}
 	fn()
-	return nil, s.startInstance(serverID, jarPath, jvmArgs, workingDir)
+	return nil, s.startInstance(inst, jarPath, jvmArgs, workingDir)
 }
 
 // WhileDown calls fn with the server already stopped, holding the power gate so
@@ -511,11 +419,12 @@ func (s *ServerService) WhileStopped(serverID string, jarPath string, jvmArgs []
 // after. A server that is running is refused with errServerRunning, and fn is
 // not called.
 func (s *ServerService) WhileDown(serverID string, fn func()) error {
-	if !s.powerMu.TryLock() {
+	inst := s.instanceFor(serverID)
+	if !inst.powerMu.TryLock() {
 		return ErrPowerActionInProgress
 	}
-	defer s.powerMu.Unlock()
-	if s.IsRunning(serverID) {
+	defer inst.powerMu.Unlock()
+	if inst.IsRunning() {
 		return errServerRunning
 	}
 	fn()
@@ -589,6 +498,7 @@ func (s *serverInstance) start(jarPath string, jvmArgs []string, workingDir stri
 		slog.Debug("server: server.properties unreadable, using defaults", "error", err)
 	}
 	s.maxPlayers = propInt(props, "max-players", defaultMaxPlayers)
+	s.ports = listenPorts(props)
 
 	rconPort := propInt(props, "rcon.port", 25575)
 	s.rconEnabled = props["enable-rcon"] == "true"
@@ -927,11 +837,12 @@ func (s *serverInstance) GetLastStop() models.ServerStopped {
 // default; callers with a configured value (ConfigService.StopGrace) pass it
 // through.
 func (s *ServerService) Stop(serverID string, grace time.Duration) error {
-	if !s.powerMu.TryLock() {
+	inst := s.instanceFor(serverID)
+	if !inst.powerMu.TryLock() {
 		return ErrPowerActionInProgress
 	}
-	defer s.powerMu.Unlock()
-	return s.instanceFor(serverID).stop(grace)
+	defer inst.powerMu.Unlock()
+	return inst.stop(grace)
 }
 
 // StopRunning stops whatever is running, for the one caller that legitimately
@@ -941,20 +852,28 @@ func (s *ServerService) Stop(serverID string, grace time.Duration) error {
 // with no expectedStop marked and no world save — a crash notification for a
 // deliberate quit, and lost chunks.
 //
-// Returns nil when nothing is running, following ForceStop's "already dead is
-// success". A loop today over at most one instance; correct unchanged when #57
-// allows several.
+// All of them at the same time, so quitting takes as long as the slowest server
+// and not the sum. Returns nil when nothing is running, following ForceStop's
+// "already dead is success". A server whose power gate is taken is reported and
+// does not hold up the others.
 func (s *ServerService) StopRunning(grace time.Duration) error {
-	if !s.powerMu.TryLock() {
-		return ErrPowerActionInProgress
+	running := s.runningInstances()
+	errs := make([]error, len(running))
+	var wg sync.WaitGroup
+	for i, inst := range running {
+		wg.Go(func() {
+			if !inst.powerMu.TryLock() {
+				errs[i] = ErrPowerActionInProgress
+				return
+			}
+			defer inst.powerMu.Unlock()
+			if err := inst.stop(grace); !errors.Is(err, errServerNotRunning) {
+				errs[i] = err
+			}
+		})
 	}
-	defer s.powerMu.Unlock()
-	for _, inst := range s.runningInstances() {
-		if err := inst.stop(grace); err != nil && !errors.Is(err, errServerNotRunning) {
-			return err
-		}
-	}
-	return nil
+	wg.Wait()
+	return errors.Join(errs...)
 }
 
 // stop is Stop without the power gate. Callers hold powerMu.
@@ -1107,10 +1026,11 @@ func (s *serverInstance) watchExitDeadline(pid int, exited <-chan struct{}) {
 // runs it during the teardown this kill triggers, and it stays the single
 // writer of the offline transition, the stopped payload and the exited close.
 func (s *ServerService) ForceStop(serverID string) error {
-	if s.powerMu.TryLock() {
-		defer s.powerMu.Unlock()
+	inst := s.instanceFor(serverID)
+	if inst.powerMu.TryLock() {
+		defer inst.powerMu.Unlock()
 	}
-	return s.instanceFor(serverID).forceStop()
+	return inst.forceStop()
 }
 
 // forceStop is ForceStop without the gate. The running check is inside the
@@ -1373,7 +1293,7 @@ func (s *ServerService) Summary(cfg models.ServerConfig) models.ServerSummary {
 		Loader:     loader,
 		WorkingDir: cfg.WorkingDir,
 		LaunchFile: describeLaunch(cfg.JarPath, cfg.WorkingDir),
-		Running:    cfg.ID != "" && s.ActiveServerID() == cfg.ID,
+		Running:    s.IsRunning(cfg.ID),
 	}
 
 	// The install directory is the truth about which build launches, so it wins
@@ -1386,18 +1306,6 @@ func (s *ServerService) Summary(cfg models.ServerConfig) models.ServerSummary {
 		sum.LoaderVersion, sum.LoaderSource = cfg.LoaderVersion, "config"
 	}
 	return sum
-}
-
-// ActiveServerID returns the ID of the server currently running, or "" when
-// none is. Callers that show per-server state need this: IsRunning alone says
-// only that *a* server is up, not which one.
-func (s *serverInstance) ActiveServerID() string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if !s.running {
-		return ""
-	}
-	return s.id
 }
 
 // saveCommand carries one save command to the server, preferring RCON and
@@ -1815,15 +1723,7 @@ func propInt(props map[string]string, key string, def int) int {
 
 // --- Delegators ---
 //
-// Every method below kept the exact signature it had when ServerService held one
-// server's runtime directly, because eight consumers call them with no server id
-// (App, StatsService, BackupService, PlayerService, WorldService, LoaderService,
-// ModService and the scheduler's ExecContext). Threading an id through those call
-// sites is #233's job, not this split's.
-//
-// They all answer from cur(). See the comment on ServerService.current for why
-// that is the last-started instance rather than the running one, and why it is
-// never nil.
+// Each answers for the server it names, through that server's instance.
 
 // Status reports on the server it names, running or not. An id with no instance
 // yet gets an inert one, so an unknown server and a configured-but-never-started
@@ -1837,13 +1737,17 @@ func (s *ServerService) Status(serverID string) models.ServerStatus {
 	return s.instanceFor(serverID).status()
 }
 
-// CurrentServerID is the id the serverID-less callers answer for: the last
-// server started, or "" before the first start. The one ambient primitive, named
-// so a caller cannot reach for it by accident — StatsService needs it because a
-// 10s ticker carries no id, and App.GetLastStop needs it because it is bound
-// without a parameter.
-func (s *ServerService) CurrentServerID() string {
-	return s.cur().id
+// KnownServerIDs lists the servers that have an instance: everything started or
+// asked about since Konnekt opened. The empty id, an app with no server
+// configured, is left out.
+func (s *ServerService) KnownServerIDs() []string {
+	var ids []string
+	for _, inst := range s.snapshotInstances() {
+		if inst.id != "" {
+			ids = append(ids, inst.id)
+		}
+	}
+	return ids
 }
 
 func (s *ServerService) GetLastStop(serverID string) models.ServerStopped {
@@ -1856,7 +1760,6 @@ func (s *ServerService) IsRunning(serverID string) bool {
 	return s.instanceFor(serverID).IsRunning()
 }
 func (s *ServerService) State(serverID string) string { return s.instanceFor(serverID).State() }
-func (s *ServerService) ActiveServerID() string       { return s.cur().ActiveServerID() }
 func (s *ServerService) PrepareForBackup(serverID string) (bool, error) {
 	return s.instanceFor(serverID).PrepareForBackup()
 }

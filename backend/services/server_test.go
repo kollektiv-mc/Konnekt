@@ -20,24 +20,12 @@ import (
 // inert instance instead of failing.
 const fixtureServerID = "srv1"
 
-// curInst is the instance a fixture's manager currently answers from: the
-// per-server runtime these tests used to read straight off ServerService before
-// it moved to serverInstance (#232).
-//
-// Deliberately resolved at each use rather than hoisted into a local. A
-// successful Start swaps the manager's current instance from the bootstrap one
-// to the one keyed by the server id, so a handle captured before a Start would
-// go on inspecting the wrong instance — silently, since both are valid objects.
-// TestTPSPollRearmsAcrossBoots is where that would bite first.
-func curInst(s *ServerService) *serverInstance { return s.cur() }
+// curInst is the fixture server's instance: the per-server runtime most of these
+// tests drive directly.
+func curInst(s *ServerService) *serverInstance { return s.instanceFor(fixtureServerID) }
 
 // Use NewServerService, not a struct literal: streamOutput writes the player
 // maps, and a nil map write panics.
-//
-// The fixture claims fixtureServerID as current, so curInst(s) and the id-taking
-// manager methods address the same instance. Without that, a test that drives
-// the instance directly and asserts through the manager silently exercises two
-// different servers — which is exactly the confusion #239 exists to remove.
 func newServerFixture() (*ServerService, *EventBus) {
 	s := NewServerService()
 	// No SIGTERM by default: the fixture children are not group leaders, so the
@@ -46,7 +34,6 @@ func newServerFixture() (*ServerService, *EventBus) {
 	s.termTree = func(int) bool { return false }
 	bus := NewEventBus() // no ctx: Emit skips the Wails runtime and only fans out in-process
 	s.SetBus(bus)
-	s.setCurrent(s.instanceFor(fixtureServerID))
 	return s, bus
 }
 
@@ -647,13 +634,7 @@ func fakeRunningServer(t *testing.T, s *ServerService) (release func(), stopSeen
 		close(stopSeen)
 	}()
 
-	// Claim the instance for "srv1" and make it current, which is what a real
-	// Start does before booting — the id is the map key now, not a field a
-	// fixture can write (#232). Hoisted into a local deliberately: this is the
-	// one place that wants the instance it just claimed rather than whatever is
-	// current later.
 	in := s.instanceFor(fixtureServerID)
-	s.setCurrent(in)
 
 	in.mu.Lock()
 	in.cmd = cmd
@@ -774,9 +755,6 @@ func TestRestartFromStoppedIsAPlainStart(t *testing.T) {
 	if !s.IsRunning(fixtureServerID) {
 		t.Fatal("IsRunning() = false after Restart from stopped")
 	}
-	if got := s.ActiveServerID(); got != "srv1" {
-		t.Errorf("ActiveServerID() = %q, want srv1", got)
-	}
 	if err := s.Stop(fixtureServerID, 0); err != nil {
 		t.Errorf("cleanup Stop = %v, want nil", err)
 	}
@@ -816,7 +794,7 @@ func TestStartWhileRunningRefused(t *testing.T) {
 	fakeLaunch(t, s)
 	release, _ := fakeRunningServer(t, s)
 
-	err := s.Start("srv2", "", nil, t.TempDir())
+	err := s.Start(fixtureServerID, "", nil, t.TempDir())
 	if err == nil || !strings.Contains(err.Error(), "server already running") {
 		t.Fatalf("Start while running = %v, want 'server already running'", err)
 	}
