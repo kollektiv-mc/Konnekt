@@ -186,13 +186,17 @@ describe('PlayerRoster', () => {
     await waitFor(() => expect(App[method]).toHaveBeenCalledWith('srv1', who, ''))
   })
 
-  it('lists banned addresses and pardons one', async () => {
+  it('pardons an address or a player from the ban list', async () => {
     vi.mocked(App.PardonIP).mockResolvedValue()
+    vi.mocked(App.PardonPlayer).mockResolvedValue()
     renderRoster()
     fireEvent.click(screen.getByRole('tab', { name: 'Banned' }))
     await screen.findByText('203.0.113.7')
-    fireEvent.click(screen.getAllByRole('button', { name: 'Pardon' })[0])
+    const [onPlayer, onAddress] = screen.getAllByRole('button', { name: 'Pardon' })
+    fireEvent.click(onAddress)
     await waitFor(() => expect(App.PardonIP).toHaveBeenCalledWith('srv1', '203.0.113.7'))
+    fireEvent.click(onPlayer)
+    await waitFor(() => expect(App.PardonPlayer).toHaveBeenCalledWith('srv1', 'ceramichello'))
   })
 
   it('gives a role from the ones the server has', async () => {
