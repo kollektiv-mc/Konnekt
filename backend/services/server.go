@@ -1157,13 +1157,16 @@ func (s *serverInstance) stopTPSPoll() {
 	s.logTPSMu.Unlock()
 }
 
-// pollTPS samples TPS over RCON every 15s, starting immediately: it is spawned
+// tpsPollInterval is the time between two TPS queries over RCON.
+const tpsPollInterval = 15 * time.Second
+
+// pollTPS samples TPS over RCON every tpsPollInterval, starting immediately: it is spawned
 // at the running transition (startTPSPollLocked), so the first query lands at
 // readiness rather than after the old arbitrary post-spawn delay. stop is this
 // boot's own channel, passed in rather than re-read from the struct so a later
 // boot's re-arm never races this goroutine's select.
 func (s *serverInstance) pollTPS(stop chan struct{}) {
-	ticker := time.NewTicker(15 * time.Second)
+	ticker := time.NewTicker(tpsPollInterval)
 	defer ticker.Stop()
 
 	for {
@@ -1679,7 +1682,10 @@ func (s *serverInstance) CurrentTPS() float64 {
 	if lost {
 		return -1
 	}
-	if rconTPS >= 0 && !lastUpdate.IsZero() && time.Since(lastUpdate) < 15*time.Second {
+	// Two intervals, because a reply takes longer on a lagging server: with one,
+	// the reading ran out just before the next arrived, and the log's 20 or 10
+	// stood in for it.
+	if rconTPS >= 0 && !lastUpdate.IsZero() && time.Since(lastUpdate) < 2*tpsPollInterval {
 		return rconTPS
 	}
 	return s.currentLogTPS()

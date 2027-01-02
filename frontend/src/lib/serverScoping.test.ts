@@ -58,7 +58,7 @@ const GLOBAL_ON_PURPOSE: Record<string, string> = {
   'App.tsx#RESTORE_FAILED': 'app-wide notification, as above',
   'App.tsx#AUTOSAVE_STUCK': 'app-wide notification, as above',
   'App.tsx#STATS_SNAPSHOT':
-    'the low-TPS warning is app-wide; its hysteresis latch is one flag because one server runs at a time (#57 is Later)',
+    'the low-TPS warning is app-wide; createLowTpsWatch watches each server on its own',
   'App.tsx#LOADER_UPDATE_FINISHED':
     'keyed through `current`, which the LOADER_UPDATE_STARTED handler sets from the payload; the installer runs one job at a time',
   'App.tsx#LOADER_UPDATE_FAILED': 'as LOADER_UPDATE_FINISHED',

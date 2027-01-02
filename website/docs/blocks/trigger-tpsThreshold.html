@@ -172,6 +172,9 @@
                             <span>Threshold</span><span class="port-type">number</span>
                           </li>
                           <li class="port" data-shape="data" data-type="number">
+                            <span>Low for</span><span class="port-type">number</span>
+                          </li>
+                          <li class="port" data-shape="data" data-type="number">
                             <span>Cooldown</span><span class="port-type">number</span>
                           </li>
                         </ul>
@@ -237,6 +240,12 @@
                           <td><code>14</code></td>
                           <td>An empty field uses 14 TPS.</td>
                         </tr>
+                        <tr data-field="waitSeconds">
+                          <td>Low for (seconds)</td>
+                          <td>How long TPS has to stay below the threshold.</td>
+                          <td><code>30</code></td>
+                          <td>0 s or more. A negative or empty value uses 30 s.</td>
+                        </tr>
                         <tr data-field="cooldownSeconds">
                           <td>Cooldown (seconds)</td>
                           <td>The shortest time between two firings of this block.</td>
@@ -265,8 +274,8 @@
                         While the server runs, Konnekt takes a stats snapshot every 10 seconds.
                       </li>
                       <li>
-                        If the snapshot's TPS is below <b>TPS threshold</b> and the cooldown has
-                        passed, the block fires.
+                        Once TPS has been below <b>TPS threshold</b> for the time in <b>Low for</b>,
+                        and the cooldown has passed, the block fires.
                       </li>
                       <li>
                         The run leaves by <b>onComplete</b>, and <b>Current TPS</b> carries that
@@ -282,10 +291,16 @@
                         Without RCON it is estimated from the server's
                         <code>Can't keep up</code> warnings.
                       </li>
-                      <li>While neither gives a TPS, the block does not fire.</li>
                       <li>
-                        A value wired into <b>Threshold</b> or <b>Cooldown</b> replaces that field
-                        and is read each time the block is checked.<br />
+                        A snapshot at or above the threshold starts <b>Low for</b> again.<br />
+                        So does a snapshot without a TPS, which happens when neither source gives
+                        one.
+                      </li>
+                      <li>With <b>Low for</b> at 0, one low snapshot is enough.</li>
+                      <li>
+                        A value wired into <b>Threshold</b>, <b>Low for</b> or
+                        <b>Cooldown</b> replaces that field and is read each time the block is
+                        checked.<br />
                         Only a data block such as <b>Constant</b>, <b>Math</b>,
                         <b>Random Number</b> or <b>Read Attribute</b> can feed it.
                       </li>

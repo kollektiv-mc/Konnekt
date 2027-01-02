@@ -1366,7 +1366,7 @@
     "id": "trigger.tpsThreshold",
     "category": "trigger",
     "label": "TPS Below Threshold",
-    "description": "Fires when TPS drops below a threshold.",
+    "description": "Fires when TPS stays below a threshold.",
     "isTrigger": true,
     "controlInputs": null,
     "controlOutputs": [
@@ -1376,6 +1376,11 @@
       {
         "id": "threshold",
         "label": "Threshold",
+        "type": "number"
+      },
+      {
+        "id": "waitSeconds",
+        "label": "Low for",
         "type": "number"
       },
       {
@@ -1398,6 +1403,12 @@
         "type": "number",
         "default": 14,
         "required": true
+      },
+      {
+        "key": "waitSeconds",
+        "label": "Low for (seconds)",
+        "type": "number",
+        "default": 30
       },
       {
         "key": "cooldownSeconds",
