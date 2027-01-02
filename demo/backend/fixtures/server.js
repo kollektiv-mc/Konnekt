@@ -110,13 +110,14 @@ export const summaryFor = (id) =>
    offers a 1h window, so this covers an hour at 30s spacing. Generated rather
    than listed: 120 hand-written samples would be unreadable and would still
    look hand-written. The shapes are deliberate — a sagging TPS dip around the
-   middle and a CPU hump to match, so the chart has something to show. */
+   middle and a CPU hump to match, so the chart has something to show. It ends
+   a minute ago, which leaves room for the samples index.js adds at boot. */
 export const STATS_HISTORY = Array.from({ length: 120 }, (_, i) => {
   const t = i / 119;
   const dip = Math.exp(-(((t - 0.55) / 0.12) ** 2)); // one slowdown, mid-window
   const wobble = Math.sin(t * 22) * 0.12 + Math.sin(t * 7) * 0.08;
   return {
-    timestamp: now - (119 - i) * 30_000,
+    timestamp: now - (121 - i) * 30_000,
     tps: Math.round((20 - dip * 6.4 + wobble) * 10) / 10,
     ramUsedMB: Math.round(3600 + dip * 900 + Math.sin(t * 9) * 180),
     ramTotalMB: 6144,

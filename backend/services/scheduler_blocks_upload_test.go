@@ -81,6 +81,7 @@ func newUploadFixture(t *testing.T) *uploadFixture {
 	f.s = &SchedulerService{
 		running:   make(map[string]bool),
 		lastFired: make(map[string]time.Time),
+		lowTPS:    make(map[string]lowTPSStreak),
 		stopTime:  make(chan struct{}),
 		dataDir:   dataDir,
 	}

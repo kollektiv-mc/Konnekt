@@ -22,6 +22,7 @@ func newTestScheduler(t *testing.T) *SchedulerService {
 	s := &SchedulerService{
 		running:   make(map[string]bool),
 		lastFired: make(map[string]time.Time),
+		lowTPS:    make(map[string]lowTPSStreak),
 		stopTime:  make(chan struct{}),
 	}
 	s.bus = NewEventBus()

@@ -38,9 +38,10 @@ type SchedulerService struct {
 	runningMu sync.Mutex
 	running   map[string]bool
 
-	// cooldownMu guards lastFired (shared with trigger subsystem).
+	// cooldownMu guards lastFired (shared with trigger subsystem) and lowTPS.
 	cooldownMu sync.Mutex
 	lastFired  map[string]time.Time
+	lowTPS     map[string]lowTPSStreak
 
 	// stopTime signals the time-trigger ticker to shut down.
 	stopTime chan struct{}
@@ -50,6 +51,7 @@ func NewSchedulerService(server *ServerService, backup *BackupService, rcon *Rco
 	s := &SchedulerService{
 		running:   make(map[string]bool),
 		lastFired: make(map[string]time.Time),
+		lowTPS:    make(map[string]lowTPSStreak),
 		stopTime:  make(chan struct{}),
 	}
 	s.deps = serviceDeps{

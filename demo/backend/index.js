@@ -136,23 +136,22 @@ function seedNotifications() {
     serverID: SERVER_ID,
     filename: "nightly",
   });
-  // Trips the low-TPS latch in App.tsx, which is the only path to a `warn`.
-  // The same event also appends to the performance ring, so a lone spike would
-  // leave the chart — and the tile's headline numbers — reading as a server
-  // that is lagging right now. A recovery sample straight after puts the
-  // readout back on a healthy value and makes the spike a moment in the
-  // history rather than the current state. The warn does not repeat: the latch
-  // in App.tsx is one-shot.
-  const snapshot = (tps, cpu) => ({
-    timestamp: Date.now(),
+  // Raises the low-TPS warning, the only path to a `warn`: App.tsx waits until
+  // TPS has been low for 30 seconds, so this is four snapshots ten seconds
+  // apart. They also append to the performance ring, and the recovery sample
+  // after them keeps the readout on a healthy value.
+  const snapshot = (agoSeconds, tps, cpu) => ({
+    timestamp: Date.now() - agoSeconds * 1000,
     tps,
     ramUsedMB: SERVER_STATUS.ramUsed,
     ramTotalMB: SERVER_STATUS.ramTotal,
     cpuPercent: cpu,
     players: SERVER_STATUS.players,
   });
-  events.EventsEmit("stats:snapshot", snapshot(13.4, 72));
-  events.EventsEmit("stats:snapshot", snapshot(SERVER_STATUS.tps, 31));
+  for (const ago of [40, 30, 20, 10]) {
+    events.EventsEmit("stats:snapshot", snapshot(ago, 13.4, 72));
+  }
+  events.EventsEmit("stats:snapshot", snapshot(0, SERVER_STATUS.tps, 31));
 }
 
 // Long enough for App.tsx to have subscribed to the events above.

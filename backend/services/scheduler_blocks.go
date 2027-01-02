@@ -115,15 +115,17 @@ func registerBuiltins(r *BlockRegistry) {
 
 	must(r.RegisterBlock(models.BlockDef{
 		ID: "trigger.tpsThreshold", Category: "trigger", Label: "TPS Below Threshold",
-		Description: "Fires when TPS drops below a threshold.",
+		Description: "Fires when TPS stays below a threshold.",
 		IsTrigger:   true, ControlOutputs: []string{"onComplete"},
 		DataInputs: []models.DataPort{
 			{ID: "threshold", Label: "Threshold", Type: "number"},
+			{ID: "waitSeconds", Label: "Low for", Type: "number"},
 			{ID: "cooldownSeconds", Label: "Cooldown", Type: "number"},
 		},
 		DataOutputs: []models.DataPort{{ID: "tps", Label: "Current TPS", Type: "number"}},
 		ConfigSchema: []models.ConfigField{
 			{Key: "threshold", Label: "TPS threshold", Type: "number", Default: 14, Required: true},
+			{Key: "waitSeconds", Label: "Low for (seconds)", Type: "number", Default: 30},
 			{Key: "cooldownSeconds", Label: "Cooldown (seconds)", Type: "number", Default: 300},
 		},
 		Source: "native",
