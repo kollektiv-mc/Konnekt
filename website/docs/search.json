@@ -618,7 +618,7 @@
       {
         "id": "run",
         "title": "What a run does",
-        "text": "While the server runs, Konnekt takes a stats snapshot every 10 seconds. Once TPS has been below TPS threshold for the time in Low for, and the cooldown has passed, the block fires. The run leaves by onComplete, and Current TPS carries that snapshot's value. The server's TPS comes from RCON, polled every 15 seconds, and is capped at 20. Without RCON it is estimated from the server's Can't keep up warnings. A snapshot at or above the threshold starts Low for again. So does a snapshot without a TPS, which happens when neither source gives one. With Low for at 0, one low snapshot is enough. A value wired into Threshold, Low for or Cooldown replaces that field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. The block fires only for the server the graph belongs to. Heads up A long dip fires again each time the cooldown passes. TPS Below Threshold14 onComplete · Current TPS NotifyServer is lagging"
+        "text": "While the server runs, Konnekt takes a stats snapshot every 5 seconds. Once TPS has been below TPS threshold for the time in Low for, and the cooldown has passed, the block fires. The run leaves by onComplete, and Current TPS carries that snapshot's value. The server's TPS comes from RCON, polled every 5 seconds, and is capped at 20. Without RCON it is estimated from the server's Can't keep up warnings. A snapshot at or above the threshold starts Low for again. So does a snapshot without a TPS, which happens when neither source gives one. With Low for at 0, one low snapshot is enough. A value wired into Threshold, Low for or Cooldown replaces that field and is read each time the block is checked. Only a data block such as Constant, Math, Random Number or Read Attribute can feed it. The block fires only for the server the graph belongs to. Heads up A long dip fires again each time the cooldown passes. TPS Below Threshold14 onComplete · Current TPS NotifyServer is lagging"
       }
     ]
   },
@@ -1572,7 +1572,7 @@
       {
         "id": "performance",
         "title": "Performance",
-        "text": "Shows TPS, CPU and RAM with a chart of recent samples. Konnekt takes a sample every 10 seconds and keeps the last hour. Maximized, the chart covers 5m, 15m or 1h. Click a series in its legend to hide it. A table lists each sample, sortable by any column, with a min·avg·max row."
+        "text": "Shows TPS, CPU and RAM with a chart of recent samples. Konnekt takes a sample every 5 seconds and keeps the last hour. Maximized, the chart covers 5m, 15m or 1h. Click a series in its legend to hide it. A table lists each sample, sortable by any column, with a min·avg·max row."
       },
       {
         "id": "scheduler",

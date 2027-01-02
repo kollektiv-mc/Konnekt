@@ -1,6 +1,6 @@
 /* Performance: the wide face, then the tile's page narrowed to five minutes,
  * and the readouts and charts moving as snapshots arrive. stats.go sends one
- * every ten seconds, and each snapshot here is stamped ten seconds after the
+ * every five seconds, and each snapshot here is stamped five seconds after the
  * last, but they arrive every half second, so the dip and the recovery fit in
  * one clip. The page's window ends at the newest sample, so the charts scroll. */
 
@@ -39,7 +39,7 @@ export default {
     await wait(900);
     let at = await page.evaluate(() => Date.now());
     for (const [tps, cpu, ram] of RUN) {
-      at += 10_000;
+      at += 5_000;
       await emit("stats:snapshot", {
         ...snapshot({ tps, cpu, ram, players: 5 }),
         timestamp: at,

@@ -187,8 +187,8 @@ only.
 
 | Where                                      | Interval                          |
 | ------------------------------------------ | --------------------------------- |
-| `server.go`, TPS over RCON                 | 15 s, with the server flavour cached |
-| `stats.go`, process stats                  | 10 s                              |
+| `server.go`, TPS over RCON                 | 5 s, with the server flavour cached |
+| `stats.go`, process stats                  | 5 s                               |
 | `scheduler_triggers.go`, the cron tick     | 1 min, pushes `schedule:next-runs` |
 | `kommands.go`, the shared file             | 30 s                              |
 | `modidentify.go`, the mods folder          | 30 s                              |

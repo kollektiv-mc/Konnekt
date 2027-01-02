@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// The replies are the servers' own strings: Paper's tps, NeoForge 1.21.1's
+// The replies are the servers' own strings: Paper's mspt, Spigot's tps, NeoForge 1.21.1's
 // commands.neoforge.tps.* and vanilla 1.21.1's commands.tick.query.* (mcmeta),
 // filled in as each formats its numbers.
 func TestTPSProbeParse(t *testing.T) {
@@ -15,8 +15,13 @@ func TestTPSProbeParse(t *testing.T) {
 		want               float64
 		ok                 bool
 	}{
-		{"paper", "paper", "TPS from last 1m, 5m, 15m: *20.0, 20.0, 20.0", 20, true},
-		{"paper lagging", "paper", "TPS from last 1m, 5m, 15m: 17.53, 19.1, 19.8", 17.53, true},
+		{"paper", "paper", "Server tick times (avg/min/max) from last 5s, 10s, 1m:\n◴ 0.8/1.7/43.3, 0.4/1.7/43.3, 0.1/1.7/43.3\n", 20, true},
+		{"paper lagging", "paper", "Server tick times (avg/min/max) from last 5s, 10s, 1m:\n◴ 80.0/1.7/343.3, 40.4/1.7/343.3, 10.1/1.7/343.3\n", 12.5, true},
+		{"paper decimal comma", "paper", "Server tick times (avg/min/max) from last 5s, 10s, 1m:\n◴ 62,5/1,3/111,3, 2,1/1,3/111,3, 2,1/1,3/111,3\n", 16, true},
+		{"paper just booted", "paper", "Server tick times (avg/min/max) from last 5s, 10s, 1m:\n◴ 0.0/0.0/0.0, 0.0/0.0/0.0, 0.0/0.0/0.0\n", 20, true},
+		{"paper without mspt", "paper", "Unknown or incomplete command, see below for error", 0, false},
+		{"spigot", "spigot", "TPS from last 1m, 5m, 15m: *20.0, 20.0, 20.0", 20, true},
+		{"spigot lagging", "spigot", "TPS from last 1m, 5m, 15m: 17.53, 19.1, 19.8", 17.53, true},
 		{"neoforge", "neoforge", "Overworld: 19.871 TPS (4.512 ms/tick)The Nether: 20.000 TPS (0.103 ms/tick)Overall: 19.500 TPS (5.104 ms/tick)", 19.5, true},
 		{"neoforge decimal comma", "neoforge", "Overworld: 20,000 TPS (3,120 ms/tick)Overall: 18,250 TPS (3,402 ms/tick)", 18.25, true},
 		{"neoforge unknown command", "neoforge", "Unknown or incomplete command, see below for error", 0, false},
@@ -24,7 +29,7 @@ func TestTPSProbeParse(t *testing.T) {
 		{"vanilla", "vanilla", "The game is running normallyTarget tick rate: 20.0 per second.\nAverage time per tick: 40.0ms (Target: 50.0ms)", 20, true},
 		{"vanilla slow", "vanilla", "Target tick rate: 20.0 per second.\nAverage time per tick: 80.0ms (Target: 50.0ms)", 12.5, true},
 		{"vanilla sprinting", "vanilla", "Target tick rate: 20.0 per second (ignored, reference only).\nAverage time per tick: 100.0ms", 10, true},
-		{"vanilla zero", "vanilla", "Average time per tick: 0.0ms (Target: 50.0ms)", 0, false},
+		{"vanilla zero", "vanilla", "Average time per tick: 0.0ms (Target: 50.0ms)", 20, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -61,7 +66,7 @@ func TestQueryTPSDetectsNeoForgeOnce(t *testing.T) {
 			t.Fatalf("queryTPSViaRcon = %v, %v; want 20, true", tps, ok)
 		}
 	}
-	want := []string{"tps", "neoforge tps", "neoforge tps"}
+	want := []string{"mspt", "tps", "neoforge tps", "neoforge tps"}
 	if got := rec.commands(t, len(want)); !slices.Equal(got, want) {
 		t.Errorf("commands = %q, want %q", got, want)
 	}

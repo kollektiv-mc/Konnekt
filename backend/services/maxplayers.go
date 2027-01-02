@@ -48,8 +48,8 @@ func (s *ServerService) SetConfig(cfg *ConfigService) {
 	}
 }
 
-// PushStatus emits a fresh server:status for serverID, for a change the 10s
-// stats tick would otherwise take up to ten seconds to show.
+// PushStatus emits a fresh server:status for serverID, for a change the
+// stats tick would otherwise take up to statsInterval to show.
 func (s *ServerService) PushStatus(serverID string) {
 	s.bus.Emit(EventServerStatus, models.ServerStatusEvent{ServerStatus: s.Status(serverID), ServerID: serverID})
 }

@@ -69,7 +69,7 @@ Shows one button per command, and a click runs it on the selected server.
 
 Shows TPS, CPU and RAM with a chart of recent samples.
 
-- Konnekt takes a sample every 10 seconds and keeps the last hour.
+- Konnekt takes a sample every 5 seconds and keeps the last hour.
 - Maximized, the chart covers **5m**, **15m** or **1h**.
 - Click a series in its legend to hide it.
 - A table lists each sample, sortable by any column, with a min·avg·max row.

@@ -10,7 +10,7 @@ import (
 )
 
 // #412: saving server.properties from the Config tile shows the new
-// max-players at once, rather than on the next 10s stats tick. Built through
+// max-players at once, rather than on the next stats tick. Built through
 // NewApp so the SetConfig wiring is the one under test.
 func TestWritingServerPropertiesPushesTheNewStatus(t *testing.T) {
 	a := NewApp()

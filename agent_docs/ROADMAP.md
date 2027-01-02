@@ -99,7 +99,7 @@ were shipped early during Alpha. Their status below reflects reality.
 - [x] Performance tile
   
   - Time-series chart of TPS, RAM, CPU (last 1 hour)
-  - Go: StatsService ring buffer, 360 snapshots at 10s intervals, emits stats:snapshot
+  - Go: StatsService ring buffer, 720 snapshots at 5s intervals, emits stats:snapshot
   - Frontend: recharts ComposedChart, dual Y-axes, compact + expanded views with
     sortable summary table and toggle-able series; GetStatsHistory() for initial load
 

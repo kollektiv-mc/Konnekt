@@ -26,10 +26,10 @@ type ServerStatusPush = ServerStatus & ServerScoped
  * settings plus eleven other event subscriptions.
  *
  * Writes only — it deliberately does not subscribe to `status`. Reading it here
- * would re-render the whole app on every 10s tick; consumers select the slice
+ * would re-render the whole app on every tick; consumers select the slice
  * they need straight from `useServerStore`.
  *
- * Event-driven, not polled. `stats.go`'s ticker emits server:status every 10s
+ * Event-driven, not polled. `stats.go`'s ticker emits server:status every 5s
  * whether the server is running or not, carrying the same models.ServerStatus
  * that GetServerStatus() returns — so the pushed payload and the fetched one
  * cannot drift apart, and a stop still reaches the UI.

@@ -62,7 +62,7 @@ func TestStoppedServerFollowsAnEditedMaxPlayers(t *testing.T) {
 }
 
 // The file is parsed only when its stamp moves. Same size, same mtime, new
-// content: the cached figure stands, which is what keeps the 10s status tick
+// content: the cached figure stands, which is what keeps the status tick
 // to one stat.
 func TestStoppedServerDoesNotReparseAnUnchangedFile(t *testing.T) {
 	srv, dir := newPropsFixture(t)

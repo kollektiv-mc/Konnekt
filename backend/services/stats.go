@@ -10,9 +10,9 @@ import (
 )
 
 // statsInterval is the time between two stats snapshots.
-const statsInterval = 10 * time.Second
+const statsInterval = 5 * time.Second
 
-const snapshotCap = 360 // 1 hour at statsInterval
+const snapshotCap = 720 // 1 hour at statsInterval
 
 type StatsService struct {
 	ctx    context.Context
@@ -21,7 +21,7 @@ type StatsService struct {
 
 	// history is keyed by server: an unkeyed ring made GetStatsHistory unable to
 	// honour the id it is given, and left one server's chart backfilling an hour
-	// of another's samples (#239). Roughly 17 KB per server at snapshotCap.
+	// of another's samples (#239). Roughly 35 KB per server at snapshotCap.
 	mu      sync.Mutex
 	history map[string][]models.StatsSnapshot
 }
@@ -54,7 +54,7 @@ func (s *StatsService) run() {
 // tick is one pass of the stats loop, split out from run() so the ticker
 // interval isn't in the way of testing it.
 func (s *StatsService) tick() {
-	// A 10s ticker carries no server id, so this reports on the current server —
+	// A ticker carries no server id, so this reports on the current server —
 	// the one a successful start last claimed. Deliberately not the sidebar
 	// selection: useServerConfigStore falls back to configs[0].id without
 	// persisting it, so active_server.json is empty for a user who never opens

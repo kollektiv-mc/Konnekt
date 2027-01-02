@@ -238,13 +238,13 @@ func (s *SchedulerService) lowTPSHeld(key string, config map[string]interface{},
 		return false
 	}
 	streak, ok := s.lowTPS[key]
-	if !ok || at-streak.last > 2*statsInterval.Milliseconds() {
+	if !ok || at-streak.last > 4*statsInterval.Milliseconds() {
 		streak.since = at
 	}
 	streak.last = at
 	s.lowTPS[key] = streak
 	// Rounded because the ticks land a few milliseconds early or late, which
-	// would cost a wait of three intervals a fourth.
+	// would make a wait last one interval longer.
 	held := time.Duration(at-streak.since) * time.Millisecond
 	return held.Round(time.Second) >= wait
 }

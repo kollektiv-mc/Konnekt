@@ -76,7 +76,7 @@ All items below except #2 were **already tracked** in
    _Tracked: yes (Milestone 2)._
 
 Deliberate polls that are **not** drift: the 150ms console-batch flush
-(`App.tsx`), stats (~10s) and TPS (~15s) sampling, and player-roster RCON polls
+(`App.tsx`), stats and TPS (~5s) sampling, and player-roster RCON polls
 have no natural push event and are acknowledged as deliberate cadences in the
 checklist's Performant pillar.
 
