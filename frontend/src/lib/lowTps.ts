@@ -1,7 +1,7 @@
 const WARN_BELOW = 14
 const CLEAR_AT = 15
 const HOLD_MS = 30_000
-// Snapshots come every 10 s. A longer hole means the server was down or the
+// Snapshots come every 5 s. A much longer hole means the server was down or the
 // computer slept, and what was seen before it says nothing about now.
 const GAP_MS = 20_000
 

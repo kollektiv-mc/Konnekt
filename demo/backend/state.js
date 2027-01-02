@@ -270,13 +270,13 @@ export function setAccess(patch) {
   access = { ...access, ...patch };
 }
 
-/* stats.go pushes server:status every ten seconds whether or not the server
+/* stats.go pushes server:status every five seconds whether or not the server
    is up. This is that tick, and it is what keeps the uptime counting after a
    start rather than reading "0s" until something else happens. */
 export function startStatusTicker() {
   window.setInterval(
     () => events.EventsEmit("server:status", status(activeServerId)),
-    10_000,
+    5_000,
   );
 }
 

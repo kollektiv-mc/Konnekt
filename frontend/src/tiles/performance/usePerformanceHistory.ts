@@ -9,7 +9,7 @@ import { readOr } from '../../lib/ipc'
 // added to the Go struct would otherwise be silently missing here.
 export type StatsSnapshot = models.StatsSnapshot
 
-const MAX_HISTORY = 360
+const MAX_HISTORY = 720 // 1 hour, as snapshotCap in stats.go
 
 export function usePerformanceHistory(serverId: string): StatsSnapshot[] {
   const [history, setHistory] = useState<StatsSnapshot[]>([])

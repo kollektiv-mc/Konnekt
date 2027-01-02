@@ -23,7 +23,7 @@ vi.mock('../../wailsjs/runtime/runtime')
 // set one string and notify nobody, so one server's data stayed on screen under
 // another server's name: the console kept the previous output and appended the
 // new server's to it, the performance chart spliced two servers' samples
-// together, and a 10s server:status push for whichever server was *running*
+// together, and a server:status push for whichever server was *running*
 // overwrote the status just fetched for the one selected.
 //
 // Every fix below is a filter or a reset that the backend could not support

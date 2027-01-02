@@ -1158,7 +1158,7 @@ func (s *serverInstance) stopTPSPoll() {
 }
 
 // tpsPollInterval is the time between two TPS queries over RCON.
-const tpsPollInterval = 15 * time.Second
+const tpsPollInterval = 5 * time.Second
 
 // pollTPS samples TPS over RCON every tpsPollInterval, starting immediately: it is spawned
 // at the running transition (startTPSPollLocked), so the first query lands at
@@ -1208,10 +1208,13 @@ type tpsProbe struct {
 }
 
 // tpsProbes are tried in order until one parses. A decimal comma is accepted
-// because NeoForge formats with the JVM's default locale.
+// because NeoForge and Paper format with the JVM's default locale.
 var tpsProbes = []tpsProbe{
-	// Paper/Spigot/Purpur: "TPS from last 1m, 5m, 15m: *20.0, 20.0, 20.0"
-	{"paper", "tps", regexp.MustCompile(`TPS from.*?:\s*[*‡]*\s*(\d+(?:[.,]\d+)?)`), false},
+	// Paper and its forks: "Server tick times (avg/min/max) from last 5s, 10s,
+	// 1m:\n◴ 0.8/1.7/43.3, ...". Ahead of tps, which averages a whole minute.
+	{"paper", "mspt", regexp.MustCompile(`Server tick times[^◴]*◴\s*(\d+(?:[.,]\d+)?)/`), true},
+	// Spigot, which has no mspt: "TPS from last 1m, 5m, 15m: *20.0, 20.0, 20.0"
+	{"spigot", "tps", regexp.MustCompile(`TPS from.*?:\s*[*‡]*\s*(\d+(?:[.,]\d+)?)`), false},
 	// NeoForge, whose command root is "neoforge": one line per dimension, then
 	// "Overall: 20.000 TPS (3.123 ms/tick)".
 	{"neoforge", "neoforge tps", regexp.MustCompile(`Overall:\s*(\d+(?:[.,]\d+)?)\s*TPS`), false},
@@ -1235,9 +1238,8 @@ func (p tpsProbe) parse(resp string) (float64, bool) {
 		return 0, false
 	}
 	if p.mspt {
-		if v <= 0 {
-			return 0, false
-		}
+		// 0.0 is a tick too short to show, as right after a boot. It divides
+		// to +Inf, which the cap below turns into 20.
 		v = 1000.0 / v
 	}
 	return math.Min(v, 20.0), true
@@ -1846,7 +1848,7 @@ func (s *ServerService) Status(serverID string) models.ServerStatus {
 // CurrentServerID is the id the serverID-less callers answer for: the last
 // server started, or "" before the first start. The one ambient primitive, named
 // so a caller cannot reach for it by accident — StatsService needs it because a
-// 10s ticker carries no id, and App.GetLastStop needs it because it is bound
+// ticker carries no id, and App.GetLastStop needs it because it is bound
 // without a parameter.
 func (s *ServerService) CurrentServerID() string {
 	return s.cur().id
