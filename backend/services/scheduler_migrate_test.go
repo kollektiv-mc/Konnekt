@@ -125,6 +125,7 @@ func newMigrationFixture(t *testing.T, graphs []models.Graph, configs []models.S
 	s := &SchedulerService{
 		running:   make(map[string]bool),
 		lastFired: make(map[string]time.Time),
+		lowTPS:    make(map[string]lowTPSStreak),
 		stopTime:  make(chan struct{}),
 	}
 	s.bus = NewEventBus()

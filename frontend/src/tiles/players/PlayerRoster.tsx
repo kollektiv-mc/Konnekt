@@ -4,6 +4,7 @@ import {
   BanPlayer,
   GetPlayerAccess,
   PardonIP,
+  PardonPlayer,
   SetPlayerWhitelisted,
   SetWhitelistEnabled,
 } from '../../../wailsjs/go/main/App'
@@ -62,6 +63,11 @@ const COLUMNS =
 const ROLE_COLUMNS =
   'grid-cols-[28px_minmax(0,1fr)_120px_80px_170px] phone:grid-cols-[28px_minmax(0,1fr)_auto]'
 
+// The ban list has its own: a role, a level or a status says nothing about an
+// address, and every row here has a reason and a way off the list.
+const BAN_COLUMNS =
+  'grid-cols-[28px_minmax(0,1fr)_minmax(0,2fr)] phone:grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)]'
+
 /** An address rather than a name: a name has no colon, and a dot only in front. */
 const isAddress = (text: string) => /:|\d\./.test(text)
 
@@ -93,6 +99,64 @@ function SortHead({
   )
 }
 
+/** A banned player, or a banned address, which has nothing to select. */
+function BanRow({
+  player,
+  name,
+  reason,
+  selected = false,
+  disabled,
+  onSelect,
+  onPardon,
+}: {
+  player?: Player
+  name: string
+  reason: string
+  selected?: boolean
+  disabled: boolean
+  onSelect?: () => void
+  onPardon: () => void
+}) {
+  const cells = (
+    <>
+      {player ? <PlayerAvatar player={player} size={28} /> : <span />}
+      <span className="min-w-0 font-medium">
+        <FadeText copy={player ? undefined : name}>{name}</FadeText>
+      </span>
+      <span className="text-text-secondary min-w-0">
+        <FadeText>{reason}</FadeText>
+      </span>
+    </>
+  )
+  const grid = `grid min-w-0 flex-1 items-center gap-3 ${BAN_COLUMNS}`
+
+  return (
+    <div
+      className={`relative flex min-h-13 shrink-0 items-center gap-3 px-3 ${
+        onSelect ? 'hover:bg-hover' : ''
+      } ${selected ? 'bg-hover' : ''}`}
+    >
+      {onSelect ? (
+        <button
+          type="button"
+          onClick={onSelect}
+          aria-pressed={selected}
+          className={`row-button cursor-pointer bg-transparent p-0 text-left ${grid}`}
+        >
+          {cells}
+        </button>
+      ) : (
+        <div className={grid}>{cells}</div>
+      )}
+      <span className="relative flex w-18 justify-end">
+        <Button disabled={disabled} onClick={onPardon}>
+          Pardon
+        </Button>
+      </span>
+    </div>
+  )
+}
+
 /** The roster and the inspector of the selected player: the maximized Players page. */
 export function PlayerRoster({ players, reachable, serverId, onMutated }: Props) {
   const [list, setList] = useState<ListKey>('all')
@@ -120,7 +184,9 @@ export function PlayerRoster({ players, reachable, serverId, onMutated }: Props)
   const current = LISTS.find((l) => l.value === list) ?? LISTS[0]
   const visible = players
     .filter((p) => current.has(p) && p.name.toLowerCase().includes(search.toLowerCase()))
-    .sort((a, b) => SORTS[sortBy](a, b) || a.name.localeCompare(b.name))
+    .sort(
+      (a, b) => SORTS[list === 'banned' ? 'name' : sortBy](a, b) || a.name.localeCompare(b.name),
+    )
   const ipBans = list === 'banned' ? access.ipBans.filter((b) => b.ip.includes(search)) : []
   // Kept when a change takes the player off the list, or the next click on the
   // same control would land on whoever moved up.
@@ -132,6 +198,11 @@ export function PlayerRoster({ players, reachable, serverId, onMutated }: Props)
     const done = await change(failure, call)
     onMutated()
     return done
+  }
+
+  const select = (name: string) => {
+    setSelectedName(name)
+    setDetailOpen(true)
   }
 
   const empty = search ? 'No matches' : reachable ? current.empty : 'Server unreachable'
@@ -201,71 +272,85 @@ export function PlayerRoster({ players, reachable, serverId, onMutated }: Props)
           </div>
         </PanelBar>
 
-        <div className={`text-text-muted grid shrink-0 items-center gap-3 px-3 py-1 ${columns}`}>
-          <span />
-          <SortHead label="Name" active={sortBy === 'name'} onClick={() => setSortBy('name')} />
-          {access.roles.length > 0 && <span className="phone:hidden">Role</span>}
-          <span className="phone:hidden">
+        {list === 'banned' ? (
+          <div className="text-text-muted flex shrink-0 items-center gap-3 px-3 py-1">
+            <div className={`grid min-w-0 flex-1 gap-3 ${BAN_COLUMNS}`}>
+              <span />
+              <span>Name</span>
+              <span>Reason</span>
+            </div>
+            <span className="w-18" />
+          </div>
+        ) : (
+          <div className={`text-text-muted grid shrink-0 items-center gap-3 px-3 py-1 ${columns}`}>
+            <span />
+            <SortHead label="Name" active={sortBy === 'name'} onClick={() => setSortBy('name')} />
+            {access.roles.length > 0 && <span className="phone:hidden">Role</span>}
+            <span className="phone:hidden">
+              <SortHead
+                label="OP level"
+                active={sortBy === 'opLevel'}
+                onClick={() => setSortBy('opLevel')}
+              />
+            </span>
             <SortHead
-              label="OP level"
-              active={sortBy === 'opLevel'}
-              onClick={() => setSortBy('opLevel')}
+              label="Status"
+              active={sortBy === 'status'}
+              onClick={() => setSortBy('status')}
             />
-          </span>
-          <SortHead
-            label="Status"
-            active={sortBy === 'status'}
-            onClick={() => setSortBy('status')}
-          />
-        </div>
+          </div>
+        )}
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           {visible.length + ipBans.length === 0 && (
             <p className="text-text-muted m-0 flex flex-1 items-center justify-center">{empty}</p>
           )}
-          {visible.map((p) => (
-            <button
-              key={p.name}
-              type="button"
-              onClick={() => {
-                setSelectedName(p.name)
-                setDetailOpen(true)
-              }}
-              aria-pressed={p === selected}
-              className={`hover:bg-hover grid shrink-0 cursor-pointer items-center gap-3 p-3 text-left ${columns} ${
-                p === selected ? 'bg-hover' : ''
-              }`}
-            >
-              <PlayerAvatar player={p} size={28} />
-              <span className="font-medium">
-                <FadeText>{p.name}</FadeText>
-              </span>
-              {access.roles.length > 0 && (
-                <span className="text-text-secondary phone:hidden min-w-0">
-                  <FadeText>{p.roleName}</FadeText>
-                </span>
-              )}
-              <span className="text-text-secondary phone:hidden">{p.opLevel}</span>
-              <span className={p.banned ? 'text-danger' : 'text-text-secondary'}>
-                {p.banned ? 'Banned' : statusOf(p)}
-              </span>
-            </button>
-          ))}
-          {ipBans.map((b) => (
-            <div key={b.ip} className="flex min-h-13 shrink-0 items-center gap-3 pr-3 pl-13">
-              <span className="font-medium">
-                <FadeText copy={b.ip}>{b.ip}</FadeText>
-              </span>
-              <span className="text-text-secondary min-w-0 flex-1">
-                <FadeText>{b.reason}</FadeText>
-              </span>
-              <Button
+          {visible.map((p) =>
+            list === 'banned' ? (
+              <BanRow
+                key={p.name}
+                player={p}
+                name={p.name}
+                reason={p.banReason}
+                selected={p === selected}
                 disabled={!running}
-                onClick={() => run('Pardon failed', () => PardonIP(serverId, b.ip))}
+                onSelect={() => select(p.name)}
+                onPardon={() => run('Pardon failed', () => PardonPlayer(serverId, p.name))}
+              />
+            ) : (
+              <button
+                key={p.name}
+                type="button"
+                onClick={() => select(p.name)}
+                aria-pressed={p === selected}
+                className={`hover:bg-hover grid shrink-0 cursor-pointer items-center gap-3 p-3 text-left ${columns} ${
+                  p === selected ? 'bg-hover' : ''
+                }`}
               >
-                Pardon
-              </Button>
-            </div>
+                <PlayerAvatar player={p} size={28} />
+                <span className="font-medium">
+                  <FadeText>{p.name}</FadeText>
+                </span>
+                {access.roles.length > 0 && (
+                  <span className="text-text-secondary phone:hidden min-w-0">
+                    <FadeText>{p.roleName}</FadeText>
+                  </span>
+                )}
+                <span className="text-text-secondary phone:hidden">{p.opLevel}</span>
+                <span className={p.banned ? 'text-danger' : 'text-text-secondary'}>
+                  {p.banned ? 'Banned' : statusOf(p)}
+                </span>
+              </button>
+            ),
+          )}
+          {ipBans.map((b) => (
+            <BanRow
+              key={b.ip}
+              name={b.ip}
+              reason={b.reason}
+              disabled={!running}
+              onPardon={() => run('Pardon failed', () => PardonIP(serverId, b.ip))}
+            />
           ))}
         </div>
       </Panel>

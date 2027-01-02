@@ -534,6 +534,20 @@ func TestRCONTPSLostAfterWorkingIsUnknown(t *testing.T) {
 	}
 }
 
+// A reply that takes longer than the one before it lands more than one interval
+// later. The reading holds until then: the log's 20 in between looked like a
+// recovery, and its 10 after a "Can't keep up" line like a drop.
+func TestRCONTPSHoldsUntilALateReply(t *testing.T) {
+	in := newServerInstance(fixtureServerID, NewServerService().instanceDeps)
+	in.logTPS = 20
+
+	in.recordRconTPS(12, true)
+	in.tpsLastUpdate = time.Now().Add(-tpsPollInterval - time.Second)
+	if got := in.CurrentTPS(); got != 12 {
+		t.Errorf("CurrentTPS() a second after the next poll was due = %v, want 12", got)
+	}
+}
+
 // The save line on a server that is staying up (a backup's save-all flush)
 // arms nothing: only a shutdown starts the exit deadline.
 func TestWorldsSavedWhileRunningArmsNoDeadline(t *testing.T) {

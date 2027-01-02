@@ -18,6 +18,8 @@ import { useSettingsStore } from './stores/useSettingsStore'
 import { useProcessesStore } from './stores/useProcessesStore'
 import { emitNotification } from './lib/appNotify'
 import { deliverScheduleNotify } from './lib/scheduleNotify'
+import { createLowTpsWatch } from './lib/lowTps'
+import type { TpsSnapshot } from './lib/lowTps'
 import { failedRunToast, showToast } from './lib/toast'
 import type { RunFinished } from './lib/toast'
 import { useNotificationsStore } from './stores/useNotificationsStore'
@@ -97,7 +99,6 @@ function App() {
   )
   const isPhone = useIsPhone()
   const autoStarted = useRef(false)
-  const lowTpsWarned = useRef(new Set<string>())
 
   useEffect(() => {
     useSettingsStore.getState().load()
@@ -603,23 +604,18 @@ function App() {
     }
   }, [])
 
-  // Low-TPS warning — edge-triggered with 14/15 hysteresis so a sustained dip
-  // warns once, not every 10s snapshot; re-arms only after TPS recovers.
+  // Low-TPS warning
   useEffect(() => {
     let cleanup: (() => void) | undefined
+    const shouldWarn = createLowTpsWatch()
     try {
-      cleanup = EventsOn(EVENTS.STATS_SNAPSHOT, (snap: { tps: number; serverID?: string }) => {
+      cleanup = EventsOn(EVENTS.STATS_SNAPSHOT, (snap: TpsSnapshot) => {
+        if (!shouldWarn(snap)) return
         const id = snap.serverID ?? ''
-        const warned = lowTpsWarned.current
-        if (snap.tps > 0 && snap.tps < 14 && !warned.has(id)) {
-          warned.add(id)
-          const title = titled('Low TPS', id)
-          const text = `TPS dropped to ${snap.tps.toFixed(1)} (below 14)`
-          emitNotification('warn', `${title}. ${text}`)
-          showToast({ key: `low-tps:${id}`, category: 'warnings', tone: 'warn', title, text })
-        } else if (snap.tps >= 15) {
-          warned.delete(id)
-        }
+        const title = titled('Low TPS', id)
+        const text = `TPS has been below 14 for 30 seconds, now ${snap.tps.toFixed(1)}`
+        emitNotification('warn', `${title}. ${text}`)
+        showToast({ key: `low-tps:${id}`, category: 'warnings', tone: 'warn', title, text })
       })
     } catch {
       /* non-Wails context */

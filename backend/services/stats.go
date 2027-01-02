@@ -9,7 +9,10 @@ import (
 	"konnekt/backend/models"
 )
 
-const snapshotCap = 360 // 1 hour at 10s intervals
+// statsInterval is the time between two stats snapshots.
+const statsInterval = 10 * time.Second
+
+const snapshotCap = 360 // 1 hour at statsInterval
 
 type StatsService struct {
 	ctx    context.Context
@@ -40,7 +43,7 @@ func (s *StatsService) SetContext(ctx context.Context) {
 }
 
 func (s *StatsService) run() {
-	ticker := time.NewTicker(10 * time.Second)
+	ticker := time.NewTicker(statsInterval)
 	defer ticker.Stop()
 
 	for range ticker.C {

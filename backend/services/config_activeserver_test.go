@@ -245,6 +245,7 @@ func TestGraphMigrationResolvesOnceTheActiveIdIsRepaired(t *testing.T) {
 	sched := &SchedulerService{
 		running:   make(map[string]bool),
 		lastFired: make(map[string]time.Time),
+		lowTPS:    make(map[string]lowTPSStreak),
 		stopTime:  make(chan struct{}),
 	}
 	sched.bus = NewEventBus()

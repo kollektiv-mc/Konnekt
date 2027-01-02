@@ -69,6 +69,7 @@ func newScopedScheduler(t *testing.T, activeID string, configIDs ...string) *Sch
 	s := &SchedulerService{
 		running:   make(map[string]bool),
 		lastFired: make(map[string]time.Time),
+		lowTPS:    make(map[string]lowTPSStreak),
 		stopTime:  make(chan struct{}),
 		dataDir:   dataDir,
 	}
@@ -289,8 +290,8 @@ func TestTPSEventFiresOnlyThatServersGraphs(t *testing.T) {
 	registerRunRecorder(s, &seen, &mu)
 
 	onA, onB := playerGraph("onA", "a"), playerGraph("onB", "b")
-	onA.Nodes[0] = models.Node{ID: "t1", Type: "trigger.tpsThreshold"}
-	onB.Nodes[0] = models.Node{ID: "t1", Type: "trigger.tpsThreshold"}
+	onA.Nodes[0] = models.Node{ID: "t1", Type: "trigger.tpsThreshold", Config: map[string]interface{}{"waitSeconds": 0.0}}
+	onB.Nodes[0] = models.Node{ID: "t1", Type: "trigger.tpsThreshold", Config: map[string]interface{}{"waitSeconds": 0.0}}
 	s.graphs = []models.Graph{onA, onB}
 
 	s.fireTPSTriggers("b", models.StatsSnapshot{TPS: 2})

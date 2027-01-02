@@ -197,11 +197,9 @@ func (s *SchedulerService) fireTPSTriggers(serverID string, snap models.StatsSna
 			}
 			// A negative TPS means it is not measured (CurrentTPS), which is
 			// not lag (#748).
-			if snap.TPS < 0 || snap.TPS >= threshold {
-				continue
-			}
-			cooldownKey := g.ID + ":" + node.ID
-			if !s.cooldownAllows(cooldownKey, cfg) {
+			key := g.ID + ":" + node.ID
+			low := snap.TPS >= 0 && snap.TPS < threshold
+			if !s.lowTPSHeld(key, cfg, low, snap.Timestamp) || !s.cooldownAllows(key, cfg) {
 				continue
 			}
 			seed := map[string]map[string]interface{}{
@@ -214,6 +212,41 @@ func (s *SchedulerService) fireTPSTriggers(serverID string, snap models.StatsSna
 			}()
 		}
 	}
+}
+
+// lowTPSStreak is how long a TPS trigger has seen low TPS: the timestamps of
+// the first and the newest low snapshot, in Unix milliseconds.
+type lowTPSStreak struct{ since, last int64 }
+
+// lowTPSHeld records one snapshot for a TPS trigger and reports whether TPS has
+// been low for its "waitSeconds", 30 by default. A single low snapshot is a
+// hiccup such as a chunk load, not lag worth acting on.
+//
+// A hole in the snapshots starts the count again. The trigger sees none while
+// the server is stopped, its graph is disabled or the computer sleeps, and the
+// low TPS from before says nothing about the one after.
+func (s *SchedulerService) lowTPSHeld(key string, config map[string]interface{}, low bool, at int64) bool {
+	wait := 30 * time.Second
+	if n, ok := numberValue(config["waitSeconds"]); ok && n >= 0 {
+		wait = time.Duration(n * float64(time.Second))
+	}
+
+	s.cooldownMu.Lock()
+	defer s.cooldownMu.Unlock()
+	if !low {
+		delete(s.lowTPS, key)
+		return false
+	}
+	streak, ok := s.lowTPS[key]
+	if !ok || at-streak.last > 2*statsInterval.Milliseconds() {
+		streak.since = at
+	}
+	streak.last = at
+	s.lowTPS[key] = streak
+	// Rounded because the ticks land a few milliseconds early or late, which
+	// would cost a wait of three intervals a fourth.
+	held := time.Duration(at-streak.since) * time.Millisecond
+	return held.Round(time.Second) >= wait
 }
 
 // attributedServerID reports the server an event came from, and is the one place

@@ -316,7 +316,7 @@ func TestSnapshotStillReachesTheTPSTriggers(t *testing.T) {
 			Nodes: []models.Node{{
 				ID:     "n1",
 				Type:   "trigger.tpsThreshold",
-				Config: map[string]interface{}{"threshold": 15.0},
+				Config: map[string]interface{}{"threshold": 15.0, "waitSeconds": 0.0},
 			}},
 		}},
 		EventStatsSnapshot,
@@ -339,7 +339,7 @@ func TestTPSTriggerStillIgnoresAHealthySnapshot(t *testing.T) {
 			Nodes: []models.Node{{
 				ID:     "n1",
 				Type:   "trigger.tpsThreshold",
-				Config: map[string]interface{}{"threshold": 15.0},
+				Config: map[string]interface{}{"threshold": 15.0, "waitSeconds": 0.0},
 			}},
 		}},
 		EventStatsSnapshot,
@@ -363,7 +363,7 @@ func TestTPSTriggerIgnoresUnknownTPS(t *testing.T) {
 			Nodes: []models.Node{{
 				ID:     "n1",
 				Type:   "trigger.tpsThreshold",
-				Config: map[string]interface{}{"threshold": 15.0},
+				Config: map[string]interface{}{"threshold": 15.0, "waitSeconds": 0.0},
 			}},
 		}},
 		EventStatsSnapshot,
@@ -374,6 +374,41 @@ func TestTPSTriggerIgnoresUnknownTPS(t *testing.T) {
 
 	if ran["g-tps"] {
 		t.Error("an unknown TPS fired the TPS trigger")
+	}
+}
+
+// A TPS trigger fires once TPS has been low for its waitSeconds, and counts
+// from the start again after anything that is not low.
+func TestLowTPSHeldCountsOnlyAnUnbrokenDip(t *testing.T) {
+	type snap struct {
+		atSeconds float64
+		low       bool
+	}
+	cases := []struct {
+		name  string
+		cfg   map[string]interface{}
+		snaps []snap
+		want  bool // for the last snapshot; every earlier one must be false
+	}{
+		{"one low snapshot", nil, []snap{{0, true}}, false},
+		{"low for 20 seconds", nil, []snap{{0, true}, {10, true}, {20, true}}, false},
+		{"low for 30 seconds", nil, []snap{{0, true}, {10, true}, {20, true}, {30, true}}, true},
+		{"ticks a few milliseconds early", nil, []snap{{0.392, true}, {10.399, true}, {20.391, true}, {30.39, true}}, true},
+		{"recovery in between", nil, []snap{{0, true}, {10, true}, {20, false}, {30, true}}, false},
+		{"hole in the snapshots", nil, []snap{{0, true}, {10, true}, {600, true}}, false},
+		{"a shorter wait", map[string]interface{}{"waitSeconds": 10.0}, []snap{{0, true}, {10, true}}, true},
+		{"no wait", map[string]interface{}{"waitSeconds": 0.0}, []snap{{0, true}}, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newTestScheduler(t)
+			for i, sn := range tc.snaps {
+				want := tc.want && i == len(tc.snaps)-1
+				if got := s.lowTPSHeld("g:n", tc.cfg, sn.low, int64(sn.atSeconds*1000)); got != want {
+					t.Errorf("snapshot %d at %vs: held = %v, want %v", i, sn.atSeconds, got, want)
+				}
+			}
+		})
 	}
 }
 
@@ -401,7 +436,7 @@ func TestTPSTriggerReadsWiredThreshold(t *testing.T) {
 
 	t.Run("wired text below the TPS keeps it quiet though the field would fire", func(t *testing.T) {
 		g := wiredTrigger("g-tps", "trigger.tpsThreshold",
-			map[string]interface{}{"threshold": 15.0}, "String", "10", "threshold")
+			map[string]interface{}{"threshold": 15.0, "waitSeconds": 0.0}, "String", "10", "threshold")
 		if ran := runTrigger(t, []models.Graph{g}, EventStatsSnapshot, snap); ran["g-tps"] {
 			t.Error("the field's threshold fired the trigger; the wired 10 was not read")
 		}
@@ -409,7 +444,7 @@ func TestTPSTriggerReadsWiredThreshold(t *testing.T) {
 
 	t.Run("wired number above the TPS fires though the field would not", func(t *testing.T) {
 		g := wiredTrigger("g-tps", "trigger.tpsThreshold",
-			map[string]interface{}{"threshold": 5.0}, "Float", "15", "threshold")
+			map[string]interface{}{"threshold": 5.0, "waitSeconds": 0.0}, "Float", "15", "threshold")
 		if ran := runTrigger(t, []models.Graph{g}, EventStatsSnapshot, snap); !ran["g-tps"] {
 			t.Error("the wired threshold 15 did not fire the trigger at TPS 12")
 		}
