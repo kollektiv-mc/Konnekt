@@ -39,7 +39,6 @@ const GLOBAL_EVENTS = new Set<keyof typeof EVENTS>([
   'MOD_SOURCES_CHANGED',
   'REMOTE_CHANGED',
   'REMOTE_STEPUP',
-  'SCHEDULE_NOTIFY',
   'SCHEDULE_NEXT_RUNS',
 ])
 
@@ -50,9 +49,8 @@ const GLOBAL_EVENTS = new Set<keyof typeof EVENTS>([
  * the test so the list cannot rot.
  */
 const GLOBAL_ON_PURPOSE: Record<string, string> = {
-  'App.tsx#LOADER_UPDATE_FINISHED':
-    'keyed through `current`, which the LOADER_UPDATE_STARTED handler sets from the payload; the installer runs one job at a time',
-  'App.tsx#LOADER_UPDATE_FAILED': 'as LOADER_UPDATE_FINISHED',
+  'App.tsx#SCHEDULE_NOTIFY':
+    'app-wide: a message is for the user whichever server is selected, and scheduleNotify.ts names the server',
   'tiles/scheduler/editor/GraphEditor.tsx#SCHEDULE_RUN_STARTED':
     'filtered on graphId, which is tighter: a graph belongs to one server (#236) and the editor shows one graph',
   'tiles/scheduler/editor/GraphEditor.tsx#SCHEDULE_NODE_STARTED': 'as SCHEDULE_RUN_STARTED',

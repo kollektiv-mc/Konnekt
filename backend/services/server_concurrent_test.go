@@ -26,7 +26,7 @@ func serverDir(t *testing.T, props ...string) string {
 func TestTwoServersRunSideBySide(t *testing.T) {
 	s, _ := newServerFixture()
 	fakeLaunch(t, s)
-	t.Cleanup(func() { _ = s.StopRunning(0) }) //nolint:errcheck // teardown
+	t.Cleanup(func() { s.StopAll(0) })
 
 	if err := s.Start(fixtureServerID, "", nil, serverDir(t, "server-port=25565")); err != nil {
 		t.Fatalf("Start srv1: %v", err)
@@ -54,10 +54,10 @@ func TestStartRefusesAPortInUse(t *testing.T) {
 		first, second []string
 		want          string // part of the refusal, empty for a start that goes ahead
 	}{
-		{"both on the default port", nil, nil, "port 25565 is in use by srv1: change server-port"},
-		{"the same RCON port", []string{"enable-rcon=true"}, []string{"server-port=25566", "enable-rcon=true"}, "change rcon.port"},
-		{"RCON on the other's game port", nil, []string{"server-port=25566", "enable-rcon=true", "rcon.port=25565"}, "change rcon.port"},
-		{"the same query port", []string{"enable-query=true"}, []string{"server-port=25566", "enable-query=true"}, "change query.port"},
+		{"both on the default port", nil, nil, "server-port 25565 in server.properties is in use by srv1"},
+		{"the same RCON port", []string{"enable-rcon=true"}, []string{"server-port=25566", "enable-rcon=true"}, "rcon.port 25575"},
+		{"RCON on the other's game port", nil, []string{"server-port=25566", "enable-rcon=true", "rcon.port=25565"}, "rcon.port 25565"},
+		{"the same query port", []string{"enable-query=true"}, []string{"server-port=25566", "enable-query=true"}, "query.port 25565"},
 		{"query is UDP, the game is TCP", nil, []string{"server-port=25566", "enable-query=true", "query.port=25565"}, ""},
 		{"RCON off on both", []string{"rcon.port=25575"}, []string{"server-port=25566", "rcon.port=25575"}, ""},
 	}
@@ -65,7 +65,7 @@ func TestStartRefusesAPortInUse(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			s, _ := newServerFixture()
 			fakeLaunch(t, s)
-			t.Cleanup(func() { _ = s.StopRunning(0) }) //nolint:errcheck // teardown
+			t.Cleanup(func() { s.StopAll(0) })
 			if err := s.Start(fixtureServerID, "", nil, serverDir(t, c.first...)); err != nil {
 				t.Fatalf("Start srv1: %v", err)
 			}
@@ -93,7 +93,7 @@ func TestStartRefusesAPortInUse(t *testing.T) {
 func TestRestartOntoATakenPortKeepsTheServerUp(t *testing.T) {
 	s, _ := newServerFixture()
 	fakeLaunch(t, s)
-	t.Cleanup(func() { _ = s.StopRunning(0) }) //nolint:errcheck // teardown
+	t.Cleanup(func() { s.StopAll(0) })
 	for id, port := range map[string]string{fixtureServerID: "server-port=25565", otherServerID: "server-port=25566"} {
 		if err := s.Start(id, "", nil, serverDir(t, port)); err != nil {
 			t.Fatalf("Start %s: %v", id, err)
@@ -111,7 +111,7 @@ func TestRestartOntoATakenPortKeepsTheServerUp(t *testing.T) {
 func TestFirstRunStartsBesideAnotherServer(t *testing.T) {
 	s, _ := newServerFixture()
 	fakeLaunch(t, s)
-	t.Cleanup(func() { _ = s.StopRunning(0) }) //nolint:errcheck // teardown
+	t.Cleanup(func() { s.StopAll(0) })
 	if err := s.Start(fixtureServerID, "", nil, serverDir(t)); err != nil {
 		t.Fatalf("Start srv1: %v", err)
 	}
@@ -125,7 +125,7 @@ func TestFirstRunStartsBesideAnotherServer(t *testing.T) {
 func TestPowerGateIsPerServer(t *testing.T) {
 	s, _ := newServerFixture()
 	fakeLaunch(t, s)
-	t.Cleanup(func() { _ = s.StopRunning(0) }) //nolint:errcheck // teardown
+	t.Cleanup(func() { s.StopAll(0) })
 	busy := s.instanceFor(fixtureServerID)
 	busy.powerMu.Lock()
 	defer busy.powerMu.Unlock()
@@ -140,7 +140,7 @@ func TestPowerGateIsPerServer(t *testing.T) {
 
 // Quitting stops every server, side by side: the kill of each waits here for
 // the other's, so stopping them one after another would never get past the first.
-func TestStopRunningStopsEveryServerAtOnce(t *testing.T) {
+func TestStopAllStopsEveryServerAtOnce(t *testing.T) {
 	s, _ := newServerFixture()
 	s.launchCmd = func(string, string, []string) (*exec.Cmd, error) {
 		if runtime.GOOS == "windows" {
@@ -176,11 +176,13 @@ func TestStopRunningStopsEveryServerAtOnce(t *testing.T) {
 		}
 	}
 
-	if err := s.StopRunning(20 * time.Millisecond); err != nil {
-		t.Fatalf("StopRunning = %v", err)
+	began := time.Now()
+	s.StopAll(50 * time.Millisecond)
+	if took := time.Since(began); took < 100*time.Millisecond {
+		t.Errorf("two servers were killed after %v, want the grace of both", took)
 	}
 	if n := len(s.runningInstances()); n != 0 {
-		t.Errorf("%d servers still running after StopRunning", n)
+		t.Errorf("%d servers still running after StopAll", n)
 	}
 }
 
@@ -207,5 +209,47 @@ func TestTickReportsEveryServerButTheEmptyID(t *testing.T) {
 	}
 	if len(stats.GetStatsHistory(otherServerID)) != 1 || len(stats.GetStatsHistory(fixtureServerID)) != 0 {
 		t.Error("history should hold the running server's sample and no other")
+	}
+}
+
+// A schedule graph that starts a server when it stops fires while the others
+// are still saving.
+func TestStopAllRefusesEveryLaterStart(t *testing.T) {
+	s, _ := newServerFixture()
+	fakeLaunch(t, s)
+	dir := serverDir(t)
+	if err := s.Start(fixtureServerID, "", nil, dir); err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	s.StopAll(0)
+	if err := s.Start(fixtureServerID, "", nil, dir); !errors.Is(err, errClosing) {
+		t.Errorf("Start after StopAll = %v, want errClosing", err)
+	}
+}
+
+// A restart holds its server's power gate while the server saves, and quitting
+// waits for that save like any other.
+func TestStopAllWaitsForABusyServer(t *testing.T) {
+	s, _ := newServerFixture()
+	fakeLaunch(t, s)
+	release, stopSeen := fakeRunningServer(t, s)
+	restarted := make(chan error, 1)
+	go func() { restarted <- s.Restart(fixtureServerID, "", nil, t.TempDir(), time.Minute) }()
+	<-stopSeen
+
+	done := make(chan struct{})
+	go func() { s.StopAll(time.Minute); close(done) }()
+	select {
+	case <-done:
+		t.Fatal("StopAll returned while the server was still stopping")
+	case <-time.After(50 * time.Millisecond):
+	}
+	release()
+	<-done
+	if err := <-restarted; !errors.Is(err, errClosing) {
+		t.Errorf("Restart during a quit = %v, want errClosing", err)
+	}
+	if s.IsRunning(fixtureServerID) {
+		t.Error("the restart booted the server during the quit")
 	}
 }

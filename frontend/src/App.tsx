@@ -18,6 +18,7 @@ import { useSettingsStore } from './stores/useSettingsStore'
 import { useProcessesStore } from './stores/useProcessesStore'
 import { emitNotification } from './lib/appNotify'
 import { deliverScheduleNotify } from './lib/scheduleNotify'
+import { serverLabel, titled } from './lib/serverTitle'
 import { createLowTpsWatch } from './lib/lowTps'
 import type { TpsSnapshot } from './lib/lowTps'
 import { failedRunToast, showToast } from './lib/toast'
@@ -40,19 +41,6 @@ import { hasWailsBridge, isRemoteBrowser } from './lib/ipc'
 const RemotePrompts = lazy(() =>
   import('./components/RemotePrompts').then((m) => ({ default: m.RemotePrompts })),
 )
-// The server a bubble is about, by name: with several configured, "Server
-// crashed" alone does not say which. Falls back to the id, then to nothing.
-function serverLabel(serverID?: string): string {
-  if (!serverID) return ''
-  const cfg = useServerConfigStore.getState().configs.find((c) => c.id === serverID)
-  return cfg?.name || serverID
-}
-
-function titled(title: string, serverID?: string): string {
-  const name = serverLabel(serverID)
-  return name ? `${title}: ${name}` : title
-}
-
 // The bubble layer, fetched with the first bubble: most sessions raise none,
 // and the entry chunk has a budget. The store that holds them is eager, so a
 // bubble raised before the chunk arrives is drawn when it does.
@@ -227,9 +215,10 @@ function App() {
     let c7: (() => void) | undefined
     try {
       c1 = EventsOn(EVENTS.BACKUP_STARTED, (data?: { serverID?: string; filename?: string }) => {
-        useProcessesStore.getState().start(data?.serverID ?? 'backup', 'Backing up world…', {
+        const name = serverLabel(data?.serverID) || 'world'
+        useProcessesStore.getState().start(data?.serverID ?? 'backup', `Backing up ${name}…`, {
           filename: data?.filename,
-          view: { kind: 'tile', tileId: 'backups' },
+          view: { kind: 'tile', tileId: 'backups', serverId: data?.serverID },
         })
       })
       c2 = EventsOn(EVENTS.BACKUP_PROGRESS, (data?: { serverID?: string; percent?: number }) => {
@@ -328,7 +317,7 @@ function App() {
           const store = useProcessesStore.getState()
           if (!store.processes[key]) {
             store.start(key, `Downloading ${d?.fileName ?? 'mod'}…`, {
-              view: { kind: 'tile', tileId: 'mods' },
+              view: { kind: 'tile', tileId: 'mods', serverId: d?.serverID },
             })
           }
           store.updateProgress(key, d?.percent ?? 0)
@@ -467,30 +456,33 @@ function App() {
         ),
       )
       offs.push(
-        EventsOn(EVENTS.LOADER_UPDATE_FINISHED, (d?: { version?: string }) => {
+        EventsOn(EVENTS.LOADER_UPDATE_FINISHED, (d?: { serverID?: string; version?: string }) => {
           useProcessesStore.getState().finish(current, 'done')
           useLoaderStore.getState().finishUpdate()
-          emitNotification('info', `Loader updated to ${d?.version ?? 'a new build'}`)
+          emitNotification(
+            'info',
+            titled(`Loader updated to ${d?.version ?? 'a new build'}`, d?.serverID),
+          )
         }),
       )
       offs.push(
-        EventsOn(EVENTS.LOADER_UPDATE_FAILED, (d?: { error?: string; rolledBack?: boolean }) => {
-          useProcessesStore.getState().finish(current, 'failed')
-          useLoaderStore
-            .getState()
-            .failUpdate(d?.error ?? 'The loader update failed.', d?.rolledBack ?? false)
-          emitNotification(
-            'crash',
-            `Loader update failed${d?.error ? ': ' + d.error : ''}`,
-            'errors',
-          )
-          showToast({
-            category: 'errors',
-            tone: 'error',
-            title: 'Loader update failed',
-            text: d?.error || 'The loader update failed.',
-          })
-        }),
+        EventsOn(
+          EVENTS.LOADER_UPDATE_FAILED,
+          (d?: { serverID?: string; error?: string; rolledBack?: boolean }) => {
+            useProcessesStore.getState().finish(current, 'failed')
+            useLoaderStore
+              .getState()
+              .failUpdate(d?.error ?? 'The loader update failed.', d?.rolledBack ?? false)
+            const title = titled('Loader update failed', d?.serverID)
+            emitNotification('crash', `${title}${d?.error ? ': ' + d.error : ''}`, 'errors')
+            showToast({
+              category: 'errors',
+              tone: 'error',
+              title,
+              text: d?.error || 'The loader update failed.',
+            })
+          },
+        ),
       )
       // install:log carries the installer's output for both a first install
       // and a loader update — the backend reuses it deliberately so one log
@@ -532,8 +524,9 @@ function App() {
         (p?: RunFinished & { serverID?: string }) => {
           const toast = failedRunToast(p)
           if (!toast) return
-          emitNotification('error', `${toast.title}. ${toast.text}`)
-          showToast({ ...toast, title: titled(toast.title, p?.serverID) })
+          const title = titled(toast.title, p?.serverID)
+          emitNotification('error', `${title}. ${toast.text}`)
+          showToast({ ...toast, title })
         },
       )
     } catch {

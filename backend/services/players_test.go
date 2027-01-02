@@ -373,3 +373,38 @@ func TestSetRoleShowsBeforeTheWorldSaves(t *testing.T) {
 		t.Error("a role that is not in the file was sent")
 	}
 }
+
+// Each server's answers are its own, so a change that waits on one server does
+// not hold up a change on another.
+func TestPlayerChangesRunPerServer(t *testing.T) {
+	f := newPlayerFixture(t)
+	f.confirmTimeout = 5 * time.Second
+	if err := f.config.SaveServerConfig(models.ServerConfig{ID: otherServerID, Name: "Other", WorkingDir: t.TempDir()}); err != nil {
+		t.Fatal(err)
+	}
+	asked := make(chan struct{})
+	f.boot(t, func(string) { close(asked) })
+	other := f.server.instanceFor(otherServerID)
+	other.mu.Lock()
+	other.running = true
+	other.stdin = &answeringStdin{answer: func(string) {
+		other.emitConsoleLine("[10:00:00] [Server thread/INFO]: That player does not exist")
+	}}
+	other.mu.Unlock()
+
+	first := make(chan error, 1)
+	go func() { first <- f.SetOp(fixtureServerID, "Snadrochka", true) }()
+	<-asked
+	if err := f.SetOp(otherServerID, "nobody", true); err == nil || !strings.Contains(err.Error(), "That player does not exist") {
+		t.Errorf("the other server's change = %v, want its own answer", err)
+	}
+	select {
+	case err := <-first:
+		t.Errorf("the first server's change ended on the other's answer: %v", err)
+	default:
+	}
+	f.write(t, "ops.json", `[{"name":"Snadrochka","uuid":"`+snadrochka+`","level":4}]`)
+	if err := <-first; err != nil {
+		t.Errorf("the first server's change = %v, want nil", err)
+	}
+}

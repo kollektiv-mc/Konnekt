@@ -51,8 +51,11 @@ var ErrPowerActionInProgress = errors.New("another power action is in progress")
 // errServerNotRunning backs Stop's long-standing "server not running" message
 // so Restart can tell "nothing to stop, skip the leg" from a real stop
 // failure. The exact string is a contract: frontend callers catch and ignore
-// it (the backups tile's stop-and-back-up, beforeClose's benign race).
+// it (the backups tile's stop-and-back-up).
 var errServerNotRunning = errors.New("server not running")
+
+// errClosing refuses a start once the app is quitting.
+var errClosing = errors.New("Konnekt is closing")
 
 // errServerRunning is WhileDown's refusal: the caller needed the server stopped.
 var errServerRunning = errors.New("the server is running")
@@ -252,6 +255,10 @@ type ServerService struct {
 	// the port free.
 	startMu sync.Mutex
 
+	// closing is set when the app quits and refuses every later start. Guarded
+	// by startMu.
+	closing bool
+
 	// serverName names a server in a message. Wired by SetConfig.
 	serverName func(serverID string) string
 }
@@ -359,6 +366,9 @@ func (s *ServerService) Start(serverID string, jarPath string, jvmArgs []string,
 func (s *ServerService) startInstance(inst *serverInstance, jarPath string, jvmArgs []string, workingDir string) error {
 	s.startMu.Lock()
 	defer s.startMu.Unlock()
+	if s.closing {
+		return errClosing
+	}
 	if err := s.portConflict(inst, workingDir); err != nil {
 		return err
 	}
@@ -845,7 +855,7 @@ func (s *ServerService) Stop(serverID string, grace time.Duration) error {
 	return inst.stop(grace)
 }
 
-// StopRunning stops whatever is running, for the one caller that legitimately
+// StopAll stops every server for good, for the one caller that legitimately
 // has no id: quitting the app. Scoping the close-time stop to the *selected*
 // server instead would skip the graceful stop whenever the running server was
 // not the selected one, and the Job Object or Pdeathsig would then kill the JVM
@@ -853,27 +863,29 @@ func (s *ServerService) Stop(serverID string, grace time.Duration) error {
 // deliberate quit, and lost chunks.
 //
 // All of them at the same time, so quitting takes as long as the slowest server
-// and not the sum. Returns nil when nothing is running, following ForceStop's
-// "already dead is success". A server whose power gate is taken is reported and
-// does not hold up the others.
-func (s *ServerService) StopRunning(grace time.Duration) error {
+// and not the sum. Their saves share one disk and one CPU, so each gets the
+// grace once per server that is stopping. Starts are refused from here on: a schedule graph triggered
+// by one server's stop would otherwise boot it again while the others save, and
+// the app's exit would kill it mid-boot.
+//
+// Past the power gate, like ForceStop: a server whose restart or snapshot holds
+// it is saving its world, and quitting has to wait for that save too.
+func (s *ServerService) StopAll(grace time.Duration) {
+	s.startMu.Lock()
+	s.closing = true
+	s.startMu.Unlock()
+
 	running := s.runningInstances()
-	errs := make([]error, len(running))
+	grace *= time.Duration(len(running))
 	var wg sync.WaitGroup
-	for i, inst := range running {
+	for _, inst := range running {
 		wg.Go(func() {
-			if !inst.powerMu.TryLock() {
-				errs[i] = ErrPowerActionInProgress
-				return
-			}
-			defer inst.powerMu.Unlock()
-			if err := inst.stop(grace); !errors.Is(err, errServerNotRunning) {
-				errs[i] = err
+			if err := inst.stop(grace); err != nil && !errors.Is(err, errServerNotRunning) {
+				slog.Warn("server: stop on close", "serverID", inst.id, "error", err)
 			}
 		})
 	}
 	wg.Wait()
-	return errors.Join(errs...)
 }
 
 // stop is Stop without the power gate. Callers hold powerMu.

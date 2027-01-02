@@ -3,7 +3,9 @@ import { emitDesktopNotification, emitRequestNotification } from './notify'
 import { emitNotification } from './appNotify'
 import { deliverScheduleNotify } from './scheduleNotify'
 import { useNotificationsStore } from '../stores/useNotificationsStore'
+import { useServerConfigStore } from '../stores/useServerConfigStore'
 import { useSettingsStore } from '../stores/useSettingsStore'
+import type { ServerConfig } from '../types'
 
 const created: { title: string; body?: string }[] = []
 
@@ -107,6 +109,18 @@ describe('deliverScheduleNotify', () => {
     expect(logged()).toEqual(['hi'])
     expect(bubbles()).toEqual(['hi'])
     expect(created).toHaveLength(1)
+  })
+
+  it('names the server the schedule belongs to', () => {
+    useServerConfigStore.setState({
+      configs: [{ id: 'srv2', name: 'Creative' } as unknown as ServerConfig],
+    })
+    deliverScheduleNotify({ kind: 'info', message: 'hi', serverID: 'srv2' })
+    expect(logged()).toEqual(['Creative: hi'])
+    expect(useNotificationsStore.getState().toasts).toMatchObject([
+      { title: 'Scheduler: Creative', text: 'hi' },
+    ])
+    expect(created).toEqual([{ title: 'Konnekt', body: 'Creative: hi' }])
   })
 
   it('treats a missing or unknown choice as both', () => {

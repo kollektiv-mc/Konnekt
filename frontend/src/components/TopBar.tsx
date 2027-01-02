@@ -129,7 +129,7 @@ export function TopBar() {
               <Icon icon={maximized ? Copy : Square} size="xs" strokePx={1.25} />
             </WindowControl>
             {/* Quit, not a window close: Wails routes it through OnBeforeClose,
-                which stops the scheduler and the running server (app.go). */}
+                which stops the scheduler and every running server (app.go). */}
             <WindowControl label="Close window" danger onClick={() => windowCommand(Quit)}>
               <Icon icon={X} size="sm" strokePx={1.25} />
             </WindowControl>

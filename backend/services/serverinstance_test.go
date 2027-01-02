@@ -29,7 +29,7 @@ func TestStoppedInstanceKeepsItsConsole(t *testing.T) {
 	if err := s.Start("srv2", "", nil, t.TempDir()); err != nil {
 		t.Fatalf("Start srv2: %v", err)
 	}
-	t.Cleanup(func() { _ = s.StopRunning(0) }) //nolint:errcheck // teardown
+	t.Cleanup(func() { s.StopAll(0) })
 
 	// Re-resolved through the map rather than reusing the pointer above, so this
 	// pins that the manager *retained* the instance, not merely that the object
@@ -58,7 +58,7 @@ func TestRebootingTheSameServerClearsItsConsole(t *testing.T) {
 	if err := s.Start("srv1", "", nil, t.TempDir()); err != nil {
 		t.Fatalf("Start srv1 again: %v", err)
 	}
-	t.Cleanup(func() { _ = s.StopRunning(0) }) //nolint:errcheck // teardown
+	t.Cleanup(func() { s.StopAll(0) })
 
 	if hasLine(s.GetConsoleHistory(fixtureServerID), "first boot") {
 		t.Error("re-booting a server kept its previous session's console; start() must still clear the ring")
@@ -114,7 +114,7 @@ func TestStartClearsExpectedStopOnAReusedInstance(t *testing.T) {
 	if err := s.Start("srv1", "", nil, t.TempDir()); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
-	t.Cleanup(func() { _ = s.StopRunning(0) }) //nolint:errcheck // teardown
+	t.Cleanup(func() { s.StopAll(0) })
 
 	in.mu.Lock()
 	stale := in.expectedStop

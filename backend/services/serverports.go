@@ -40,8 +40,8 @@ func listenPorts(props map[string]string) []serverPort {
 func (s *ServerService) portConflict(inst *serverInstance, workingDir string) error {
 	path := filepath.Join(workingDir, "server.properties")
 	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
-		// A first run: Minecraft writes the file the message below asks to
-		// change, then stops for the EULA without opening a port.
+		// A first run: Minecraft writes the file before it opens a port, and a
+		// refusal here would name a setting the user has nowhere to change.
 		return nil
 	}
 	props, err := readProperties(path)
@@ -58,7 +58,7 @@ func (s *ServerService) portConflict(inst *serverInstance, workingDir string) er
 		for _, want := range listenPorts(props) {
 			for _, have := range taken {
 				if want.port == have.port && want.udp == have.udp {
-					return fmt.Errorf("port %d is in use by %s: change %s in server.properties", want.port, s.serverName(other.id), want.key)
+					return fmt.Errorf("%s %d in server.properties is in use by %s", want.key, want.port, s.serverName(other.id))
 				}
 			}
 		}

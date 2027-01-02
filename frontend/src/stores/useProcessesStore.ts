@@ -8,10 +8,13 @@ import { create } from 'zustand'
  * know which store or which tile each kind maps to.
  *
  * `tile` is for work with no window of its own — a backup and a mod install
- * report only into their tile — and opens that tile fullscreen.
+ * report only into their tile — and opens that tile fullscreen, on the server
+ * the work is for.
  */
 export type ProcessView =
-  { kind: 'loader'; serverId: string } | { kind: 'install' } | { kind: 'tile'; tileId: string }
+  | { kind: 'loader'; serverId: string }
+  | { kind: 'install' }
+  | { kind: 'tile'; tileId: string; serverId?: string }
 
 interface Process {
   id: string

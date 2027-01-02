@@ -1,5 +1,6 @@
 import { useNotificationsStore } from '../stores/useNotificationsStore'
 import { emitDesktopNotification } from './notify'
+import { serverLabel, titled } from './serverTitle'
 import { showToast } from './toast'
 
 // Apart from notify.ts, which lazy chunks import too: taking toast.ts in there
@@ -10,6 +11,7 @@ export interface ScheduleNotify {
   kind: string
   message: string
   deliver?: string
+  serverID?: string
 }
 
 /**
@@ -21,19 +23,21 @@ export interface ScheduleNotify {
 export function deliverScheduleNotify(data: ScheduleNotify): void {
   const kind = (['info', 'warn', 'error'].includes(data.kind) ? data.kind : 'info') as
     'info' | 'warn' | 'error'
+  const name = serverLabel(data.serverID)
+  const text = name ? `${name}: ${data.message}` : data.message
   const toApp = data.deliver !== 'desktop'
   const toDesktop = data.deliver !== 'inApp'
   if (toApp) {
-    useNotificationsStore.getState().push(kind, data.message)
+    useNotificationsStore.getState().push(kind, text)
     // A Notify block is a message the user wrote to be read, so it gets a
     // bubble too: an error one counts as an error, the rest as a warning.
     showToast({
       category: kind === 'error' ? 'errors' : 'warnings',
       tone: kind,
-      title: 'Scheduler',
+      title: titled('Scheduler', data.serverID),
       text: data.message,
     })
   }
   // The block's own choice, so no desktop toggle in Settings applies to it.
-  if (toDesktop) emitDesktopNotification(kind, data.message)
+  if (toDesktop) emitDesktopNotification(kind, text)
 }

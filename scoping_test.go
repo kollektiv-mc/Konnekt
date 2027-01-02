@@ -47,7 +47,6 @@ var globalEvents = map[string]string{
 	"EventRemoteStepUp":      "remote access belongs to the app, not to a server",
 	"EventCommandsChanged":   "the Kommands link belongs to the app, not to a server",
 	"EventModSourcesChanged": "the CurseForge key belongs to the app, and every server's mods tile searches with it",
-	"EventScheduleNotify":    "a block's message to the user, shown app-wide; the block already ran against its graph's own server (#236)",
 	"EventScheduleNextRuns": "one map keyed by graph id across every server; graph ids are unique and a graph belongs to one server, " +
 		"so the reader scopes by graph rather than by a second id",
 }
@@ -55,7 +54,7 @@ var globalEvents = map[string]string{
 // dynamicEmits are Emit calls whose event or payload is a variable this test
 // cannot follow, keyed "file.go:FuncName", each with the reason it is fine.
 var dynamicEmits = map[string]string{
-	"scheduler_registry.go:Emit": "ExecContext.Emit is the block-level seam; its one caller today sends schedule:notify, a global event, " +
+	"scheduler_registry.go:Emit": "ExecContext.Emit is the block-level seam; its one caller today sends schedule:notify with the graph's server, " +
 		"and a block that emits a server-scoped event through it would be a new Emit call caught here as soon as it names a constant",
 }
 

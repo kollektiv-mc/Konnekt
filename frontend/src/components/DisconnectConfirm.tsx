@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { Button } from './ui/Button'
 import { Dialog, DialogActions } from './ui/Dialog'
 import { useServerConfigStore } from '../stores/useServerConfigStore'
+import { useServerStore } from '../stores/useServerStore'
 import { useUiStore } from '../stores/useUiStore'
 
 /**
@@ -20,6 +21,9 @@ export function DisconnectConfirm() {
 
   const name = configs.find((c) => c.id === shownId)?.name ?? 'this server'
 
+  // Without its tab, nothing in the app could stop a server that still runs.
+  const running = useServerStore((s) => shownId !== null && s.runningById[shownId])
+
   const confirm = async () => {
     if (!pendingDisconnect) return
     try {
@@ -35,12 +39,14 @@ export function DisconnectConfirm() {
   return (
     <Dialog open={pendingDisconnect !== null} onClose={close} title="Disconnect server?" size="sm">
       <p className="text-text-secondary m-0">
-        <span className="text-text-primary">{name}</span> will be removed from Konnekt. Your server
-        files and data stay where they are.
+        <span className="text-text-primary">{name}</span>{' '}
+        {running
+          ? 'is running. Stop it first.'
+          : 'will be removed from Konnekt. Your server files and data stay where they are.'}
       </p>
       <DialogActions>
         <Button onClick={close}>Cancel</Button>
-        <Button variant="danger" onClick={confirm}>
+        <Button variant="danger" onClick={confirm} disabled={running}>
           Disconnect
         </Button>
       </DialogActions>
