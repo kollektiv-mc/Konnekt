@@ -153,7 +153,7 @@ func (s *mcpStubApp) ModListInstalled(string) ([]models.InstalledMod, error) {
 		VersionNumber: "0.6.0", Loader: "fabric", TargetFolder: "mods", Enabled: true}}, nil
 }
 
-func (s *mcpStubApp) GetLastStop() (models.ServerStopped, error) {
+func (s *mcpStubApp) GetLastStop(string) (models.ServerStopped, error) {
 	s.called("GetLastStop")
 	return models.ServerStopped{Expected: true}, nil
 }

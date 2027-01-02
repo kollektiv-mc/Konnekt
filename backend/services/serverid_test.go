@@ -2,7 +2,6 @@ package services
 
 import (
 	"errors"
-	"strings"
 	"testing"
 	"time"
 )
@@ -64,50 +63,6 @@ func TestStopTargetsTheServerItNames(t *testing.T) {
 	}
 }
 
-// Restarting B while A runs used to stop A and boot B, because the stop leg went
-// through the ambient current instance. It is a refusal now, the same one Start
-// gives.
-func TestRestartRefusesWhileAnotherServerRuns(t *testing.T) {
-	s, _ := newServerFixture()
-	fakeLaunch(t, s)
-	release, _ := fakeRunningServer(t, s)
-	// Same reason as TestStopTargetsTheServerItNames: without the kill stand-in a
-	// regression waits out the grace instead of reaching the assertion.
-	recordKillTree(t, s, release)
-
-	err := s.Restart(otherServerID, "", nil, t.TempDir(), 50*time.Millisecond)
-	if err == nil || !strings.Contains(err.Error(), "server already running") {
-		t.Fatalf("Restart(other) = %v, want 'server already running'", err)
-	}
-	if !s.IsRunning(fixtureServerID) {
-		t.Error("restarting a different server stopped the running one")
-	}
-}
-
-// Quitting has no server id to give, so it must stop whatever is up even when
-// that is not the server the UI had selected. Getting this wrong skips the
-// graceful stop and loses the world save.
-func TestStopRunningStopsAServerThatIsNotCurrent(t *testing.T) {
-	s, _ := newServerFixture()
-	fakeLaunch(t, s)
-	release, _ := fakeRunningServer(t, s)
-	// The fixture's child ignores the stdin stop and its process group is not the
-	// real one, so the genuine killTree would no-op and the stop would wait out
-	// its grace forever. Stand in for the SIGKILL, as the other stop tests do.
-	recordKillTree(t, s, release)
-
-	// Point current somewhere else, as selecting another server in the sidebar
-	// would.
-	s.setCurrent(s.instanceFor(otherServerID))
-
-	if err := s.StopRunning(50 * time.Millisecond); err != nil {
-		t.Fatalf("StopRunning = %v", err)
-	}
-	if s.IsRunning(fixtureServerID) {
-		t.Error("the running server survived a quit-time stop because it was not the selected one")
-	}
-}
-
 func TestRosterIsEmptyForAServerThatIsNotRunning(t *testing.T) {
 	s, _ := newServerFixture()
 	fakeLaunch(t, s)
@@ -154,8 +109,7 @@ func TestStatsHistoryIsPerServer(t *testing.T) {
 
 	stats.tick()
 
-	id := server.CurrentServerID()
-	if got := stats.GetStatsHistory(id); len(got) != 1 {
+	if got := stats.GetStatsHistory(fixtureServerID); len(got) != 1 {
 		t.Fatalf("history for the sampled server = %d entries, want 1", len(got))
 	}
 	if got := stats.GetStatsHistory(otherServerID); len(got) != 0 {

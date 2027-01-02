@@ -14,9 +14,7 @@ import (
 // is no longer destroyed by the next server's boot.
 //
 // Before the split there was a single ring and start() cleared it, so the line
-// asserted below was simply gone once srv2 started. The public getter still
-// answers for the current server — #232 builds the storage, #233 is what gives
-// the getters a server id to reach the rest of it.
+// asserted below was simply gone once srv2 started.
 func TestStoppedInstanceKeepsItsConsole(t *testing.T) {
 	s, _ := newServerFixture()
 	fakeLaunch(t, s)
@@ -31,7 +29,7 @@ func TestStoppedInstanceKeepsItsConsole(t *testing.T) {
 	if err := s.Start("srv2", "", nil, t.TempDir()); err != nil {
 		t.Fatalf("Start srv2: %v", err)
 	}
-	t.Cleanup(func() { _ = s.StopRunning(0) }) //nolint:errcheck // teardown
+	t.Cleanup(func() { s.StopAll(0) })
 
 	// Re-resolved through the map rather than reusing the pointer above, so this
 	// pins that the manager *retained* the instance, not merely that the object
@@ -39,9 +37,7 @@ func TestStoppedInstanceKeepsItsConsole(t *testing.T) {
 	if !hasLine(s.instanceFor(fixtureServerID).GetConsoleHistory(), "srv1 said something") {
 		t.Error("srv1's console was cleared by srv2's boot — the whole point of the split")
 	}
-	// And the getter now names its server, so srv2's console is srv2's alone.
-	// Before #239 this asked whichever instance was current and could not have
-	// told the two apart.
+	// The getter names its server, so srv2's console is srv2's alone.
 	if hasLine(s.GetConsoleHistory("srv2"), "srv1 said something") {
 		t.Error("srv2's console carries srv1's output; the getter answers for the server it names")
 	}
@@ -62,7 +58,7 @@ func TestRebootingTheSameServerClearsItsConsole(t *testing.T) {
 	if err := s.Start("srv1", "", nil, t.TempDir()); err != nil {
 		t.Fatalf("Start srv1 again: %v", err)
 	}
-	t.Cleanup(func() { _ = s.StopRunning(0) }) //nolint:errcheck // teardown
+	t.Cleanup(func() { s.StopAll(0) })
 
 	if hasLine(s.GetConsoleHistory(fixtureServerID), "first boot") {
 		t.Error("re-booting a server kept its previous session's console; start() must still clear the ring")
@@ -118,7 +114,7 @@ func TestStartClearsExpectedStopOnAReusedInstance(t *testing.T) {
 	if err := s.Start("srv1", "", nil, t.TempDir()); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
-	t.Cleanup(func() { _ = s.StopRunning(0) }) //nolint:errcheck // teardown
+	t.Cleanup(func() { s.StopAll(0) })
 
 	in.mu.Lock()
 	stale := in.expectedStop

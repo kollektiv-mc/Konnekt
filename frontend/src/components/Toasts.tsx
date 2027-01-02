@@ -5,7 +5,6 @@ import type { Toast, ToastTone } from '../stores/useNotificationsStore'
 import { Button } from './ui/Button'
 import { Icon } from './ui/Icon'
 import { IconButton } from './ui/IconButton'
-import { Tooltip } from './ui/Tooltip'
 import { CircleArrowUp, CircleX, Info, TriangleAlert, X, type LucideIcon } from '../lib/icons'
 
 const TONE: Record<ToastTone, { icon: LucideIcon; text: string }> = {
@@ -71,11 +70,9 @@ function ToastCard({
     >
       <div className="flex items-center gap-2">
         <Icon icon={icon} size="sm" className={tone.text} />
-        <Tooltip text={toast.title}>
-          <span className="text-text-primary min-w-0 flex-1 truncate font-semibold">
-            {toast.title}
-          </span>
-        </Tooltip>
+        <span className="text-text-primary min-w-0 flex-1 font-semibold break-words">
+          {toast.title}
+        </span>
         {toast.count > 1 && (
           <span className="text-text-muted shrink-0 text-xs">{toast.count} times</span>
         )}

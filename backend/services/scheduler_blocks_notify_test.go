@@ -15,7 +15,7 @@ func notifyPayload(t *testing.T, cfg map[string]interface{}) map[string]interfac
 			got <- m
 		}
 	})
-	e := &ExecContext{Config: cfg, svc: serviceDeps{bus: bus}}
+	e := &ExecContext{ServerID: fixtureServerID, Config: cfg, svc: serviceDeps{bus: bus}}
 	if res := execNotify(e); res.Port != "onComplete" {
 		t.Fatalf("port = %q, want onComplete", res.Port)
 	}
@@ -86,7 +86,7 @@ func TestNotifyPayloadCarriesDelivery(t *testing.T) {
 				cfg["deliver"] = in
 			}
 			m := notifyPayload(t, cfg)
-			if m["deliver"] != want || m["kind"] != "warn" || m["message"] != "hi" {
+			if m["deliver"] != want || m["kind"] != "warn" || m["message"] != "hi" || m["serverID"] != fixtureServerID {
 				t.Errorf("payload = %v, want deliver %q", m, want)
 			}
 		})

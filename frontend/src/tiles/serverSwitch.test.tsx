@@ -97,9 +97,8 @@ describe('server status on switch', () => {
     expect(useServerStore.getState().status.uptime).toBe('4m 0s')
   })
 
-  // A payload with no id belongs to no server in particular. Dropping those
-  // would blank the status of a freshly launched app, because StatsService.tick
-  // reports on CurrentServerID, which is empty until a start claims one.
+  // A payload with no id belongs to no server in particular: the backend's
+  // instance for an app with no server configured reports under the empty id.
   it('applies a push that names no server', async () => {
     renderHook(() => useServerStatusSync('srv1'))
     await waitFor(() => expect(useServerStore.getState().status.uptime).toBe('1m 0s'))

@@ -160,7 +160,7 @@ func NewApp() *App {
 // configurable stop grace: quitting the app must not hang for a minute or
 // ten, and the Windows Job Object / Linux Pdeathsig tie the java tree to
 // Konnekt's lifetime anyway, so the OS finishes whatever this best-effort
-// stop does not. 8 seconds preserves the pre-#110 quit behavior exactly.
+// stop does not. Per running server: StopAll gives three of them 24 seconds.
 // #117 (ask on close, re-adopt on relaunch) will rewrite this path.
 const quitStopGrace = 8 * time.Second
 
@@ -182,15 +182,7 @@ func (a *App) beforeClose(ctx context.Context) bool {
 	a.kommandsService.Stop()
 	// Same reasoning for the mod folder scan and its manifest writes.
 	a.modService.Stop()
-	// StopRunning rather than a named stop: quitting has no server id to give,
-	// and scoping this to the *selected* server would skip the graceful stop
-	// whenever the running one was not selected (#239). Its error paths are
-	// "server not running" (a race can only make that true, the benign
-	// direction) and "another power action is in progress" — quitting anyway is
-	// fine, since the stdin stop is best-effort and the Windows Job Object /
-	// Linux Pdeathsig tie the java tree to Konnekt's lifetime. A process that
-	// ignores the stdin stop is handled inside stop by killTree, not here.
-	_ = a.serverService.StopRunning(quitStopGrace) //nolint:errcheck // see above
+	a.serverService.StopAll(quitStopGrace)
 	a.playerService.Flush()
 	return false
 }
@@ -281,7 +273,12 @@ func (a *App) SaveServerConfig(cfg models.ServerConfig) error {
 	return a.configService.SaveServerConfig(cfg)
 }
 
+// DeleteServerConfig refuses a running server: without its tab, nothing in the
+// app could stop it.
 func (a *App) DeleteServerConfig(id string) error {
+	if a.serverService.IsRunning(id) {
+		return errors.New("the server is running")
+	}
 	return a.configService.DeleteServerConfig(id)
 }
 
@@ -565,8 +562,7 @@ func (a *App) UpdateLoader(req models.LoaderUpdateRequest) error {
 	return a.loaderService.Update(req)
 }
 
-// GetServerSummary describes one configured server for the sidebar tooltip.
-// Unlike GetServerStatus, its Running field is specific to this server.
+// GetServerSummary describes one configured server for its tab's tooltip.
 func (a *App) GetServerSummary(serverID string) (models.ServerSummary, error) {
 	cfg, err := a.configService.GetServerConfig(serverID)
 	if err != nil {
@@ -599,7 +595,7 @@ func (a *App) RestartServer(serverID string) error {
 
 // ForceStopServer kills the named server's process tree immediately, bypassing
 // the power-action gate — the escape hatch for a stop that is wedged. It targets
-// the current instance rather than scanning for a running one on purpose: during
+// the server it names whether or not that one reads as running: during
 // a boot the running flag is still false, and a force stop that no-opped on a
 // wedged boot would miss the case it exists for.
 func (a *App) ForceStopServer(serverID string) error {
@@ -609,12 +605,9 @@ func (a *App) ForceStopServer(serverID string) error {
 // GetLastStop reports the most recent stop's detail, the readable getter twin
 // of the server:stopped event payload. Zero value until a stop has happened.
 //
-// Bound without a serverID and with no frontend caller, so it answers for the
-// current server rather than growing a parameter nothing would pass. When #233
-// puts an id on server:stopped, this getter should take one too and the two stay
-// twins.
-func (a *App) GetLastStop() (models.ServerStopped, error) {
-	return a.serverService.GetLastStop(a.serverService.CurrentServerID()), nil
+// No frontend caller: the MCP tool last_stop and remote clients use it.
+func (a *App) GetLastStop(serverID string) (models.ServerStopped, error) {
+	return a.serverService.GetLastStop(serverID), nil
 }
 
 // AcceptEula writes the server's eula.txt through the config editor service
@@ -645,11 +638,8 @@ func (a *App) GetStatsHistory(serverID string) ([]models.StatsSnapshot, error) {
 	return a.statsService.GetStatsHistory(serverID), nil
 }
 
-// GetConsoleHistory backfills the console for a client that connected
-// mid-session (remote-access seam), and now returns the named server's ring
-// rather than whichever one was current (#239). Each server keeps its own since
-// #232, so this is what makes them reachable. No desktop caller yet; pair with
-// useConsoleStore.loadHistory.
+// GetConsoleHistory returns the named server's ring, which fills the console on
+// a server switch and for a browser that connects mid-session.
 func (a *App) GetConsoleHistory(serverID string) ([]models.ConsoleLine, error) {
 	return a.serverService.GetConsoleHistory(serverID), nil
 }

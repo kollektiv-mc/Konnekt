@@ -21,23 +21,22 @@ type PlayerService struct {
 	config *ConfigService
 	server *ServerService
 
-	// runMu holds one command at a time, so a console answer belongs to it.
-	runMu          sync.Mutex
 	confirmTimeout time.Duration
 
 	mu      sync.Mutex
 	dataDir string
 	history map[string][]*playerRecord        // by server id, loaded on first use
 	setRole map[string]map[string]roleSetting // by server id and lower-case name
-	watch   *consoleWatch
+	watches map[string]*consoleWatch          // by server id
 	saveMu  sync.Mutex
 	saving  sync.WaitGroup
 }
 
 // consoleWatch receives one server's console while a command waits for its answer.
 type consoleWatch struct {
-	serverID string
-	lines    chan string
+	// runMu holds one command at a time, so a console answer belongs to it.
+	runMu sync.Mutex
+	lines chan string // nil while no command waits, guarded by PlayerService.mu
 }
 
 func NewPlayerService(cfg *ConfigService, srv *ServerService) *PlayerService {
@@ -47,6 +46,7 @@ func NewPlayerService(cfg *ConfigService, srv *ServerService) *PlayerService {
 		confirmTimeout: 5 * time.Second,
 		history:        map[string][]*playerRecord{},
 		setRole:        map[string]map[string]roleSetting{},
+		watches:        map[string]*consoleWatch{},
 	}
 }
 
@@ -66,12 +66,13 @@ func (s *PlayerService) onEvent(event string, data any) {
 		}
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		if s.watch == nil || s.watch.serverID != payload["serverID"] {
+		watch := s.watches[payload["serverID"]]
+		if watch == nil {
 			return
 		}
 		select {
-		case s.watch.lines <- payload["line"]:
-		default: // A full buffer must not hold up the console.
+		case watch.lines <- payload["line"]:
+		default: // Nobody waits, or a full buffer, which must not hold up the console.
 		}
 	case EventPlayerJoined:
 		if payload, ok := data.(map[string]string); ok {
@@ -299,16 +300,23 @@ var errUnconfirmed = errors.New("the server did not confirm the change")
 // shortcut: changes need a running server, which is what rewrites its lists.
 // Editing them while it is stopped is a second path, when someone needs it.
 func (s *PlayerService) run(serverID, command string, confirmed func(line string) bool) error {
-	s.runMu.Lock()
-	defer s.runMu.Unlock()
+	s.mu.Lock()
+	watch := s.watches[serverID]
+	if watch == nil {
+		watch = &consoleWatch{}
+		s.watches[serverID] = watch
+	}
+	s.mu.Unlock()
+	watch.runMu.Lock()
+	defer watch.runMu.Unlock()
 
 	lines := make(chan string, 256)
 	s.mu.Lock()
-	s.watch = &consoleWatch{serverID: serverID, lines: lines}
+	watch.lines = lines
 	s.mu.Unlock()
 	defer func() {
 		s.mu.Lock()
-		s.watch = nil
+		watch.lines = nil
 		s.mu.Unlock()
 	}()
 

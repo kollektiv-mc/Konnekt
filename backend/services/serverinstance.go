@@ -83,10 +83,7 @@ type instanceDeps struct {
 // one console ring for the whole app and start() cleared it on every boot, so
 // starting server B destroyed server A's output. A retained instance is what
 // lets each server keep its own console to replay. start() still clears *this*
-// instance's ring on each boot, so re-booting one server reads exactly as it
-// always did — and until #233 gives the getters a server id, the other rings are
-// simply unreachable rather than visibly different. #232 builds the storage,
-// #233 exposes it.
+// instance's ring on each boot.
 //
 // It holds no reference to its manager, and that is what makes the lock order
 // unbreakable rather than merely documented: instance code cannot name
@@ -95,9 +92,18 @@ type serverInstance struct {
 	*instanceDeps
 
 	// id is the configured server this instance belongs to and the manager's
-	// map key. Kept so the instance can describe itself, and so ActiveServerID
-	// has something to return.
+	// map key. Kept so the instance can describe itself.
 	id string
+
+	// powerMu serializes Start, Stop and Restart of this server end to end;
+	// Restart holds it across both legs. Acquired fail-fast only (TryLock): a
+	// second power action gets ErrPowerActionInProgress instead of queueing.
+	// waitForExit, the crash path, never touches it, so a dying process tears
+	// down freely even mid-action. ForceStop (#110) deliberately bypasses it:
+	// TryLock, proceed regardless, unlock only if that TryLock succeeded, since
+	// its reason to exist is a graceful stop wedged inside the gate. StopAll
+	// bypasses it too.
+	powerMu sync.Mutex
 
 	// --- mu: the process, the lifecycle machine, and what start() reads off
 	// disk. The outermost of this instance's four locks.
@@ -120,6 +126,7 @@ type serverInstance struct {
 	// stats fields — set on Start, read by accessors
 	maxRAMMB   int
 	maxPlayers int
+	ports      []serverPort
 
 	// max-players as a stopped server's file says it now; see resolveMaxPlayers.
 	diskMax diskMaxPlayers

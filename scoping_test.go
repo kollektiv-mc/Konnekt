@@ -47,7 +47,6 @@ var globalEvents = map[string]string{
 	"EventRemoteStepUp":      "remote access belongs to the app, not to a server",
 	"EventCommandsChanged":   "the Kommands link belongs to the app, not to a server",
 	"EventModSourcesChanged": "the CurseForge key belongs to the app, and every server's mods tile searches with it",
-	"EventScheduleNotify":    "a block's message to the user, shown app-wide; the block already ran against its graph's own server (#236)",
 	"EventScheduleNextRuns": "one map keyed by graph id across every server; graph ids are unique and a graph belongs to one server, " +
 		"so the reader scopes by graph rather than by a second id",
 }
@@ -55,7 +54,7 @@ var globalEvents = map[string]string{
 // dynamicEmits are Emit calls whose event or payload is a variable this test
 // cannot follow, keyed "file.go:FuncName", each with the reason it is fine.
 var dynamicEmits = map[string]string{
-	"scheduler_registry.go:Emit": "ExecContext.Emit is the block-level seam; its one caller today sends schedule:notify, a global event, " +
+	"scheduler_registry.go:Emit": "ExecContext.Emit is the block-level seam; its one caller today sends schedule:notify with the graph's server, " +
 		"and a block that emits a server-scoped event through it would be a new Emit call caught here as soon as it names a constant",
 }
 
@@ -66,31 +65,29 @@ var dynamicEmits = map[string]string{
 // listed with a reason, and an entry stays only while its method still needs
 // it.
 var serverlessMethods = map[string]string{
-	"BrowseJarFile":            "a native file dialog; no server involved",
-	"BrowseDirectory":          "a native directory dialog; no server involved",
-	"GetServerConfigs":         "lists every server",
-	"SaveServerConfig":         "the config is the server; its ID field is the subject, not a scope",
-	"DeleteServerConfig":       "the id is the subject, not a scope, and is named id for that reason",
-	"GetActiveServerID":        "the selection itself",
-	"SetActiveServerID":        "the selection itself",
-	"GetAppSettings":           "app-level",
-	"SaveAppSettings":          "app-level",
-	"OpenDataDir":              "app-level",
-	"ListFontFamilies":         "the fonts installed on this machine, not a server's",
-	"GetDataDir":               "app-level",
-	"GetLogPath":               "app-level; one log file for the app",
-	"GetLogTail":               "app-level; one log file for the app",
-	"LogClientError":           "app-level",
-	"GetAppVersion":            "app-level",
-	"GetPhysicalMemoryMB":      "the machine's RAM, not a server's",
-	"CheckForUpdates":          "Konnekt updating itself",
-	"GetReleaseNotes":          "Konnekt's own release notes",
-	"DownloadAndInstallUpdate": "Konnekt updating itself",
-	"InspectServerFile":        "inspects a jar before any server exists",
-	"InstallServer":            "creates the server; there is no id until it is saved",
-	"AbortInstall":             "the installer runs one job at a time and has no server yet",
-	"GetLastStop": "answers for the current server; unused by the frontend, and its own comment says it takes an id " +
-		"the day a caller needs one, so the twin of server:stopped stays a getter until then",
+	"BrowseJarFile":              "a native file dialog; no server involved",
+	"BrowseDirectory":            "a native directory dialog; no server involved",
+	"GetServerConfigs":           "lists every server",
+	"SaveServerConfig":           "the config is the server; its ID field is the subject, not a scope",
+	"DeleteServerConfig":         "the id is the subject, not a scope, and is named id for that reason",
+	"GetActiveServerID":          "the selection itself",
+	"SetActiveServerID":          "the selection itself",
+	"GetAppSettings":             "app-level",
+	"SaveAppSettings":            "app-level",
+	"OpenDataDir":                "app-level",
+	"ListFontFamilies":           "the fonts installed on this machine, not a server's",
+	"GetDataDir":                 "app-level",
+	"GetLogPath":                 "app-level; one log file for the app",
+	"GetLogTail":                 "app-level; one log file for the app",
+	"LogClientError":             "app-level",
+	"GetAppVersion":              "app-level",
+	"GetPhysicalMemoryMB":        "the machine's RAM, not a server's",
+	"CheckForUpdates":            "Konnekt updating itself",
+	"GetReleaseNotes":            "Konnekt's own release notes",
+	"DownloadAndInstallUpdate":   "Konnekt updating itself",
+	"InspectServerFile":          "inspects a jar before any server exists",
+	"InstallServer":              "creates the server; there is no id until it is saved",
+	"AbortInstall":               "the installer runs one job at a time and has no server yet",
 	"GetLayoutPresets":           "the canvas layout is the app's, not a server's",
 	"SaveLayoutPreset":           "the canvas layout is the app's, not a server's",
 	"DeleteLayoutPreset":         "the canvas layout is the app's, not a server's",

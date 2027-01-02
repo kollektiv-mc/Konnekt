@@ -1,8 +1,10 @@
 import { useCallback, useEffect } from 'react'
 import { EventsOn } from '../../wailsjs/runtime/runtime'
 import { GetServerStatus } from '../../wailsjs/go/main/App'
+import { useServerConfigStore } from '../stores/useServerConfigStore'
 import { useServerStore } from '../stores/useServerStore'
 import { EVENTS } from '../lib/constants'
+import { readOr } from '../lib/ipc'
 import type { ServerStatus } from '../types'
 
 /** Any payload carrying the id of the server it describes (#233). */
@@ -10,7 +12,8 @@ type ServerScoped = { serverID?: string }
 type ServerStatusPush = ServerStatus & ServerScoped
 
 /**
- * Keeps `useServerStore` holding the active server's status.
+ * Keeps `useServerStore` holding the active server's status, and which of the
+ * configured servers run (`runningById`, what the server tabs show).
  *
  * Mounted **once, in `App`** — not per tile. It used to live in the stats tile,
  * which made the whole store's freshness depend on that one tile being on the
@@ -48,13 +51,13 @@ export function useServerStatusSync(serverId: string) {
   const setServerState = useServerStore((s) => s.setServerState)
   const setReachable = useServerStore((s) => s.setReachable)
   const resetStatus = useServerStore((s) => s.reset)
+  const setRunning = useServerStore((s) => s.setRunning)
+  const configs = useServerConfigStore((s) => s.configs)
 
   // An absent or empty id means "not about one server in particular" and is
-  // applied rather than dropped: NewServerService keeps a bootstrap instance
-  // under the empty id, and StatsService.tick reports on CurrentServerID, which
-  // is empty until a start claims one. Dropping those would blank the status of
-  // a freshly launched app. Same shape as useMods, which has filtered this way
-  // since #52.
+  // applied rather than dropped: the backend keeps an instance under the empty
+  // id for an app with no server configured (models/server.go). Same shape as
+  // useMods, which has filtered this way since #52.
   const isForActiveServer = useCallback(
     (p?: ServerScoped) => !p?.serverID || p.serverID === serverId,
     [serverId],
@@ -83,11 +86,22 @@ export function useServerStatusSync(serverId: string) {
     refresh()
   }, [resetStatus, refresh])
 
+  // The pushes below only tell of changes, so a window opened while servers run
+  // (a remote browser) asks once about each.
+  useEffect(() => {
+    for (const { id } of configs) {
+      readOr(() => GetServerStatus(id), null).then((s) => {
+        if (s) setRunning(id, s.running)
+      })
+    }
+  }, [configs, setRunning])
+
   useEffect(() => {
     let offs: Array<() => void> = []
     try {
       offs = [
         EventsOn(EVENTS.SERVER_STATUS, (s?: ServerStatusPush) => {
+          if (s?.serverID) setRunning(s.serverID, s.running)
           if (!isForActiveServer(s)) return
           if (s) setStatus(s)
           setReachable(true)
@@ -99,6 +113,7 @@ export function useServerStatusSync(serverId: string) {
           if (isForActiveServer(p)) refresh()
         }),
         EventsOn(EVENTS.SERVER_STATE, (p?: { state?: string } & ServerScoped) => {
+          if (p?.serverID && p.state) setRunning(p.serverID, p.state !== 'offline')
           if (!isForActiveServer(p)) return
           if (p?.state) setServerState(p.state)
           setReachable(true)
@@ -114,5 +129,5 @@ export function useServerStatusSync(serverId: string) {
         /* teardown no-op */
       }
     }
-  }, [isForActiveServer, refresh, setStatus, setServerState, setReachable])
+  }, [isForActiveServer, refresh, setStatus, setServerState, setReachable, setRunning])
 }

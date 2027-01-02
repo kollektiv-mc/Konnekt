@@ -1,9 +1,10 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { act, render, screen, cleanup } from '@testing-library/react'
 import * as App from '../../wailsjs/go/main/App'
 import { useInstallStore } from '../stores/useInstallStore'
 import { useLoaderStore } from '../stores/useLoaderStore'
 import { useServerConfigStore } from '../stores/useServerConfigStore'
+import { useServerStore } from '../stores/useServerStore'
 import { useUiStore } from '../stores/useUiStore'
 import { LAYER, declaredLayer } from '../lib/layers'
 import { DisconnectConfirm } from './DisconnectConfirm'
@@ -48,6 +49,7 @@ describe('DisconnectConfirm', () => {
       loaderSource: 'script',
     } as Awaited<ReturnType<typeof App.GetServerSummary>>)
     useServerConfigStore.setState({ configs: [cfg], activeId: 'alpha', error: null })
+    useServerStore.setState({ runningById: {} })
     useInstallStore.setState({ open: false, result: null })
     useLoaderStore.setState({ dialogOpen: false, status: null, versions: [] })
     useUiStore.setState({
@@ -74,6 +76,16 @@ describe('DisconnectConfirm', () => {
       .getByRole('dialog', { name: 'Disconnect server?', hidden: true })
       .closest('.fixed')
     expect(declaredZ(confirm)).toBeGreaterThan(declaredZ(manager))
+  })
+
+  it('offers no disconnect while the server runs', () => {
+    useServerStore.setState({ runningById: { alpha: true } })
+    render(<DisconnectConfirm />)
+    const button = () =>
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Disconnect', hidden: true })
+    expect(button().disabled).toBe(true)
+    act(() => useServerStore.getState().setRunning('alpha', false))
+    expect(button().disabled).toBe(false)
   })
 
   it('renders nothing with no disconnect pending', () => {

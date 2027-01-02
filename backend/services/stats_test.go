@@ -41,6 +41,7 @@ func collect(bus *EventBus, event string) func() []any {
 func newStatsFixture() (*StatsService, *ServerService, *EventBus) {
 	bus := NewEventBus() // no ctx: Emit skips the Wails runtime and only fans out in-process
 	server := NewServerService()
+	server.instanceFor(fixtureServerID)
 	stats := NewStatsService(server)
 	stats.SetBus(bus)
 	return stats, server, bus
@@ -55,7 +56,7 @@ func TestTickEmitsServerStatusWhileStopped(t *testing.T) {
 	statuses := collect(bus, EventServerStatus)
 	snapshots := collect(bus, EventStatsSnapshot)
 
-	if server.IsRunning(server.CurrentServerID()) {
+	if server.IsRunning(fixtureServerID) {
 		t.Fatal("fixture server should start stopped")
 	}
 	stats.tick()
@@ -87,7 +88,7 @@ func TestTickEmitsServerStatusWhileStopped(t *testing.T) {
 	if n := len(snapshots()); n != 0 {
 		t.Errorf("stats:snapshot should stay gated while stopped, got %d", n)
 	}
-	if n := len(stats.GetStatsHistory(server.CurrentServerID())); n != 0 {
+	if n := len(stats.GetStatsHistory(fixtureServerID)); n != 0 {
 		t.Errorf("history should stay empty while stopped, got %d entries", n)
 	}
 }
@@ -115,7 +116,7 @@ func TestTickEmitsBothWhileRunning(t *testing.T) {
 	if n := len(snapshots()); n != 1 {
 		t.Errorf("want 1 stats:snapshot while running, got %d", n)
 	}
-	if n := len(stats.GetStatsHistory(server.CurrentServerID())); n != 1 {
+	if n := len(stats.GetStatsHistory(fixtureServerID)); n != 1 {
 		t.Errorf("want 1 history entry while running, got %d", n)
 	}
 }
@@ -139,7 +140,7 @@ func TestPushedStatusMatchesGetServerStatusShape(t *testing.T) {
 	// catch is structurally impossible, so what it pins now is that the push and
 	// the fetch still resolve the *same server* — which is the thing #239 could
 	// get wrong.
-	fetched := server.Status(server.CurrentServerID())
+	fetched := server.Status(fixtureServerID)
 	if pushed.ServerStatus != fetched {
 		t.Errorf("pushed %+v != fetched %+v", pushed, fetched)
 	}

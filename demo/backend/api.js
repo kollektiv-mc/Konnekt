@@ -99,7 +99,7 @@ export const api = {
     ...summaryFor(id),
     running: state.running(id),
   })),
-  GetLastStop: read(() => state.lastStop(state.activeServer())),
+  GetLastStop: read((id) => state.lastStop(id)),
   GetStatsHistory: read((id) => (first(id) ? STATS_HISTORY : [])),
   GetConsoleHistory: read((id) => state.consoleHistory(id)),
   GetServerLogTail: read([]), // the demo server writes no log file

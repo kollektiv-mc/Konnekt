@@ -32,9 +32,9 @@ type diskMaxPlayers struct {
 	value int
 }
 
-// SetConfig lets a stopped server find its server.properties. Called once at
-// startup, like SetBus; until then, and for an id with no config, the stopped
-// figure falls back to what the last boot read.
+// SetConfig lets a stopped server find its server.properties, and a message
+// name a server. Called once at startup, like SetBus; until then, and for an id
+// with no config, the stopped figure falls back to what the last boot read.
 func (s *ServerService) SetConfig(cfg *ConfigService) {
 	s.workingDir = func(serverID string) (string, error) {
 		c, err := cfg.GetServerConfig(serverID)
@@ -46,6 +46,7 @@ func (s *ServerService) SetConfig(cfg *ConfigService) {
 		}
 		return c.WorkingDir, nil
 	}
+	s.serverName = cfg.ServerLabel
 }
 
 // PushStatus emits a fresh server:status for serverID, for a change the 10s

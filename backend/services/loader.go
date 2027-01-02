@@ -208,7 +208,7 @@ func (s *LoaderService) Update(req models.LoaderUpdateRequest) error {
 	// The JVM holds the libraries it launched from, and rewriting the launch
 	// files under a live server leaves it running something that no longer
 	// matches its own directory. Mirrors RestoreBackup's refusal.
-	if s.srv.ActiveServerID() == req.ServerID {
+	if s.srv.IsRunning(req.ServerID) {
 		return fmt.Errorf("stop the server before updating its loader")
 	}
 
@@ -250,20 +250,11 @@ func (s *LoaderService) Update(req models.LoaderUpdateRequest) error {
 	}
 	s.mu.Unlock()
 	if busy != "" {
-		return fmt.Errorf("a loader update is already running for %s", s.serverLabel(busy))
+		return fmt.Errorf("a loader update is already running for %s", s.cfg.ServerLabel(busy))
 	}
 
 	go s.runUpdate(*cfg, req, provider, version)
 	return nil
-}
-
-// serverLabel is the configured name of a server, or its id when the config is
-// gone or unnamed. Called without s.mu held, since it reads the config.
-func (s *LoaderService) serverLabel(serverID string) string {
-	if cfg, err := s.cfg.GetServerConfig(serverID); err == nil && cfg.Name != "" {
-		return cfg.Name
-	}
-	return serverID
 }
 
 func (s *LoaderService) runUpdate(cfg models.ServerConfig, req models.LoaderUpdateRequest, provider LoaderProvider, from string) {

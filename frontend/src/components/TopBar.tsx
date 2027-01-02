@@ -129,7 +129,7 @@ export function TopBar() {
               <Icon icon={maximized ? Copy : Square} size="xs" strokePx={1.25} />
             </WindowControl>
             {/* Quit, not a window close: Wails routes it through OnBeforeClose,
-                which stops the scheduler and the running server (app.go). */}
+                which stops the scheduler and every running server (app.go). */}
             <WindowControl label="Close window" danger onClick={() => windowCommand(Quit)}>
               <Icon icon={X} size="sm" strokePx={1.25} />
             </WindowControl>
@@ -205,6 +205,7 @@ function ServerPicker() {
   const activeId = useServerConfigStore((s) => s.activeId)
   const loadConfigs = useServerConfigStore((s) => s.loadConfigs)
   const running = useServerStore((s) => s.status.running)
+  const runningById = useServerStore((s) => s.runningById)
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
   const name = configs.find((c) => c.id === activeId)?.name ?? 'No server'
 
@@ -224,10 +225,7 @@ function ServerPicker() {
         }}
         className="flex h-full min-w-0 cursor-pointer items-center gap-2 bg-transparent pr-2 pl-4 text-sm font-semibold"
       >
-        <span
-          aria-hidden
-          className={`size-1.5 shrink-0 ${running ? 'bg-accent' : 'bg-text-faint'}`}
-        />
+        <RunningMark running={running} />
         <span className="min-w-0">
           <FadeText>{name}</FadeText>
         </span>
@@ -242,6 +240,7 @@ function ServerPicker() {
             ...configs.map((cfg) => ({
               id: cfg.id,
               label: cfg.name,
+              hint: runningById[cfg.id] ? 'Running' : undefined,
               checked: cfg.id === activeId,
               onSelect: () => switchServer(cfg.id),
             })),
@@ -330,7 +329,15 @@ function ServerTabs() {
   )
 }
 
+/** Running or stopped. Always drawn, so a start never moves the tabs after it. */
+function RunningMark({ running }: { running: boolean }) {
+  return (
+    <span aria-hidden className={`size-1.5 shrink-0 ${running ? 'bg-accent' : 'bg-text-faint'}`} />
+  )
+}
+
 function ServerTab({ cfg, selected }: { cfg: ServerConfig; selected: boolean }) {
+  const running = useServerStore((s) => s.runningById[cfg.id] ?? false)
   const ref = useRef<HTMLButtonElement>(null)
   const [summary, setSummary] = useState<ServerSummary | null>(null)
   const [anchor, setAnchor] = useState({ top: 0, left: 0 })
@@ -370,8 +377,9 @@ function ServerTab({ cfg, selected }: { cfg: ServerConfig; selected: boolean }) 
           e.preventDefault()
           setMenuAt({ x: e.clientX, y: e.clientY })
         }}
-        className={`${TAB} ${selected ? TAB_ON : TAB_OFF}`}
+        className={`${TAB} gap-2 ${selected ? TAB_ON : TAB_OFF}`}
       >
+        <RunningMark running={running} />
         {/* The name is laid out at its selected weight whether or not it is
             selected, so choosing a tab never moves the tabs after it. */}
         <span className="grid">
@@ -380,6 +388,7 @@ function ServerTab({ cfg, selected }: { cfg: ServerConfig; selected: boolean }) 
           </span>
           <span className="col-start-1 row-start-1">{cfg.name}</span>
         </span>
+        {running && <span className="sr-only">, running</span>}
       </button>
       {hovered && !menuAt && <ServerTooltip summary={summary} anchor={anchor} />}
       {menuAt && (

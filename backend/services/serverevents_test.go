@@ -130,13 +130,12 @@ func TestEveryServerScopedEventCarriesItsServerID(t *testing.T) {
 	}
 }
 
-// The status push and the stats snapshot report on whichever server is current,
-// which is a different id from the one the console events carry when the two
-// disagree. Pinned separately so the table above cannot pass by accident on a
-// fixture where every id happens to be the same string.
+// The status push is not on any path the table above drives, so its id is pinned
+// here.
 func TestStatsEventsNameTheServerTheyReportOn(t *testing.T) {
 	s, bus := newServerFixture()
 	stats := NewStatsService(s)
+	s.instanceFor(fixtureServerID)
 	stats.SetBus(bus)
 
 	statuses := collect(bus, EventServerStatus)
@@ -150,8 +149,8 @@ func TestStatsEventsNameTheServerTheyReportOn(t *testing.T) {
 	if !ok {
 		t.Fatalf("server:status payload is %T, want models.ServerStatusEvent", got[0])
 	}
-	if ev.ServerID != s.CurrentServerID() {
-		t.Errorf("serverID = %q, want CurrentServerID() %q", ev.ServerID, s.CurrentServerID())
+	if ev.ServerID != fixtureServerID {
+		t.Errorf("serverID = %q, want %q", ev.ServerID, fixtureServerID)
 	}
 }
 

@@ -40,6 +40,7 @@ Cron Schedule: 0 4 * * *
 | --- | --- |
 | command is empty | Fill in **Command**, or wire a value into it. |
 | server already running | Use **Start Server** only while the server is stopped. |
+| *setting* *port* in server.properties is in use by *server* | Give that setting another port, or stop the other server. |
 | server not running | Make sure the server is up when this block runs. |
 | another power action is in progress | Wait for the running start, stop or restart to finish. |
 | command must be a single line | Remove the line break from the command. |

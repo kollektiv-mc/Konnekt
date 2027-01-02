@@ -604,9 +604,10 @@ func execNotify(e *ExecContext) ExecResult {
 	}
 	msg := e.GetString("message")
 	e.Emit(EventScheduleNotify, map[string]interface{}{
-		"kind":    kind,
-		"message": msg,
-		"deliver": notifyDeliver(e.GetString("deliver")),
+		"serverID": e.ServerID,
+		"kind":     kind,
+		"message":  msg,
+		"deliver":  notifyDeliver(e.GetString("deliver")),
 	})
 	return ExecResult{Port: "onComplete"}
 }

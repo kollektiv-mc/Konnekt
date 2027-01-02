@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import { Button } from './ui/Button'
 import { Dialog, DialogActions } from './ui/Dialog'
+import { useRetained } from '../hooks/usePresence'
 import { BrowserOpenURL } from '../../wailsjs/runtime/runtime'
 import { AcceptEula, StartServer } from '../../wailsjs/go/main/App'
+import { errMsg } from '../lib/ipc'
+import { serverLabel, titled } from '../lib/serverTitle'
+import { showToast } from '../lib/toast'
 
 const MINECRAFT_EULA_URL = 'https://aka.ms/MinecraftEULA'
 
@@ -14,6 +18,8 @@ interface Props {
 
 export function EulaModal({ serverId, onClose }: Props) {
   const [loading, setLoading] = useState(false)
+  // Kept through the closing fade, when the id is already null.
+  const shownId = useRetained(serverId)
 
   const openEula = () => {
     try {
@@ -30,7 +36,12 @@ export function EulaModal({ serverId, onClose }: Props) {
       await AcceptEula(serverId)
       await StartServer(serverId)
     } catch (err) {
-      console.error('Failed to accept EULA or restart server:', err)
+      showToast({
+        category: 'errors',
+        tone: 'error',
+        title: titled('Server not started', serverId),
+        text: errMsg(err),
+      })
     } finally {
       setLoading(false)
       onClose()
@@ -54,8 +65,8 @@ export function EulaModal({ serverId, onClose }: Props) {
       size="sm"
     >
       <p className="text-text-secondary m-0">
-        The Minecraft server requires you to accept the End User License Agreement before it can
-        run.
+        {serverLabel(shownId ?? undefined) || 'The server'} needs you to accept the Minecraft End
+        User License Agreement before it can run.
       </p>
       <button
         type="button"

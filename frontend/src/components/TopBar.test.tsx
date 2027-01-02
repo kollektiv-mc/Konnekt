@@ -56,6 +56,7 @@ describe('TopBar', () => {
       error: null,
     })
     useServerStore.getState().reset()
+    useServerStore.setState({ runningById: {} })
     useLayoutStore.setState({ activePresetName: 'Default' })
     useUiStore.setState({
       closeGuard: null,
@@ -77,6 +78,13 @@ describe('TopBar', () => {
       fireEvent.click(tab('beta'))
 
       expect(App.SetActiveServerID).toHaveBeenCalledWith('beta')
+    })
+
+    it('says which servers run, selected or not', () => {
+      useServerStore.getState().setRunning('beta', true)
+      render(<TopBar />)
+      tab('alpha')
+      tab('beta, running')
     })
 
     it('opens adding a server from the plus tab and selects it', () => {
@@ -248,6 +256,14 @@ describe('TopBar', () => {
       fireEvent.click(button('alpha'))
       fireEvent.click(screen.getByRole('menuitemradio', { name: 'beta' }))
       expect(App.SetActiveServerID).toHaveBeenCalledWith('beta')
+    })
+
+    it('says in the picker which servers run', () => {
+      useServerStore.getState().setRunning('beta', true)
+      render(<TopBar />)
+      fireEvent.click(button('alpha'))
+      screen.getByRole('menuitemradio', { name: 'alpha' })
+      screen.getByRole('menuitemradio', { name: /^beta\s*Running$/ })
     })
 
     it('names the open tool and steps back from it', () => {

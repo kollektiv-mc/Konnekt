@@ -4,6 +4,7 @@ import { useProcessesStore } from '../stores/useProcessesStore'
 import type { ProcessView } from '../stores/useProcessesStore'
 import { useUiStore } from '../stores/useUiStore'
 import { X } from '../lib/icons'
+import { switchServer } from '../lib/switchServer'
 import { Icon } from './ui/Icon'
 
 function openView(view: ProcessView) {
@@ -15,6 +16,8 @@ function openView(view: ProcessView) {
       useInstallStore.getState().show()
       return
     case 'tile':
+      // Held by unsaved work in the open tile, which then asks about it.
+      if (view.serverId && switchServer(view.serverId)) return
       useUiStore.getState().requestMaximize(view.tileId, null)
       return
   }

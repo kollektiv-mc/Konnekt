@@ -142,7 +142,6 @@ func runningInstance(t *testing.T, s *ServerService) (stdinLines func() []string
 	}()
 
 	in := s.instanceFor(fixtureServerID)
-	s.setCurrent(in)
 	in.mu.Lock()
 	in.stdin = pw
 	in.running = true

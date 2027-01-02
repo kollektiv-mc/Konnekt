@@ -58,6 +58,11 @@ On a first run that is almost always the EULA.
 Minecraft will not start until you have accepted it, and says so in the log on its way out.
 Konnekt watches for that line and offers to write `eula.txt` for you, then starts the server again.
 
+### Can I run several servers at once?
+
+Yes, as many as your computer's memory holds.
+Each one needs ports of its own: when one is taken, Konnekt names the server that has it and the setting to change in `server.properties`.
+
 ### Can I manage a server on another machine?
 
 No, Konnekt manages servers on the machine it runs on.

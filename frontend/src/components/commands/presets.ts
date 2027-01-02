@@ -49,12 +49,12 @@ export const CONFIRM_COPY: Record<
 > = {
   stop: {
     title: 'Stop server?',
-    body: 'This will stop the running server. Any unsaved progress may be lost.',
+    body: 'This will stop the server. Any unsaved progress may be lost.',
     button: 'Stop',
   },
   restart: {
     title: 'Restart server?',
-    body: 'This will restart the running server. Players will be briefly disconnected.',
+    body: 'This will restart the server. Players will be briefly disconnected.',
     button: 'Restart',
   },
   'force-stop': {

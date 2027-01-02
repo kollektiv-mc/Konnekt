@@ -1,10 +1,13 @@
-import { describe, it, expect, afterEach, beforeEach } from 'vitest'
-import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
 import { ActiveProcesses } from './ActiveProcesses'
 import { useInstallStore } from '../stores/useInstallStore'
 import { useLoaderStore } from '../stores/useLoaderStore'
 import { useProcessesStore } from '../stores/useProcessesStore'
+import { useServerConfigStore } from '../stores/useServerConfigStore'
 import { useUiStore } from '../stores/useUiStore'
+
+vi.mock('../../wailsjs/go/main/App')
 
 // Vitest runs with `globals: false`, so RTL cannot register its own auto-cleanup
 // afterEach and a previous test's DOM would still be mounted.
@@ -71,6 +74,19 @@ describe('ActiveProcesses', () => {
     fireEvent.click(screen.getByRole('button', { name: new RegExp(label) }))
 
     expect(useUiStore.getState().maximizeRequest).toEqual({ id: tileId, rect: null })
+  })
+
+  it('opens the tile on the server the work is for', async () => {
+    useServerConfigStore.setState({ activeId: 'srv1' })
+    useProcessesStore.getState().start('srv2', 'Backing up Creative…', {
+      view: { kind: 'tile', tileId: 'backups', serverId: 'srv2' },
+    })
+    render(<ActiveProcesses />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Backing up Creative…/ }))
+
+    expect(useUiStore.getState().maximizeRequest).toEqual({ id: 'backups', rect: null })
+    await waitFor(() => expect(useServerConfigStore.getState().activeId).toBe('srv2'))
   })
 
   it('leaves a row without a view unclickable', () => {

@@ -53,7 +53,7 @@
       {
         "id": "errors",
         "title": "Errors",
-        "text": "Message says Do command is empty Fill in Command, or wire a value into it. server already running Use Start Server only while the server is stopped. server not running Make sure the server is up when this block runs. another power action is in progress Wait for the running start, stop or restart to finish. command must be a single line Remove the line break from the command. failed to start server: reason Fix what the reason names, then run again."
+        "text": "Message says Do command is empty Fill in Command, or wire a value into it. server already running Use Start Server only while the server is stopped. setting port in server.properties is in use by server Give that setting another port, or stop the other server. server not running Make sure the server is up when this block runs. another power action is in progress Wait for the running start, stop or restart to finish. command must be a single line Remove the line break from the command. failed to start server: reason Fix what the reason names, then run again."
       }
     ]
   },
@@ -857,7 +857,7 @@
       {
         "id": "servers",
         "title": "Servers",
-        "text": "Which server types work? Vanilla, Paper, Spigot and Bukkit, and modded Fabric, Forge and NeoForge. The loader is detected automatically. Bedrock is not supported. Why does the server stop as soon as I start it? On a first run that is almost always the EULA. Minecraft will not start until you have accepted it, and says so in the log on its way out. Konnekt watches for that line and offers to write eula.txt for you, then starts the server again. Can I manage a server on another machine? No, Konnekt manages servers on the machine it runs on. Remote Access opens that machine's dashboard in a browser elsewhere."
+        "text": "Which server types work? Vanilla, Paper, Spigot and Bukkit, and modded Fabric, Forge and NeoForge. The loader is detected automatically. Bedrock is not supported. Why does the server stop as soon as I start it? On a first run that is almost always the EULA. Minecraft will not start until you have accepted it, and says so in the log on its way out. Konnekt watches for that line and offers to write eula.txt for you, then starts the server again. Can I run several servers at once? Yes, as many as your computer's memory holds. Each one needs ports of its own: when one is taken, Konnekt names the server that has it and the setting to change in server.properties. Can I manage a server on another machine? No, Konnekt manages servers on the machine it runs on. Remote Access opens that machine's dashboard in a browser elsewhere."
       },
       {
         "id": "updates",

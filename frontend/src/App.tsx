@@ -18,6 +18,7 @@ import { useSettingsStore } from './stores/useSettingsStore'
 import { useProcessesStore } from './stores/useProcessesStore'
 import { emitNotification } from './lib/appNotify'
 import { deliverScheduleNotify } from './lib/scheduleNotify'
+import { serverLabel, titled } from './lib/serverTitle'
 import { createLowTpsWatch } from './lib/lowTps'
 import type { TpsSnapshot } from './lib/lowTps'
 import { failedRunToast, showToast } from './lib/toast'
@@ -40,19 +41,6 @@ import { hasWailsBridge, isRemoteBrowser } from './lib/ipc'
 const RemotePrompts = lazy(() =>
   import('./components/RemotePrompts').then((m) => ({ default: m.RemotePrompts })),
 )
-// The server a bubble is about, by name: with several configured, "Server
-// crashed" alone does not say which. Falls back to the id, then to nothing.
-function serverLabel(serverID?: string): string {
-  if (!serverID) return ''
-  const cfg = useServerConfigStore.getState().configs.find((c) => c.id === serverID)
-  return cfg?.name || serverID
-}
-
-function titled(title: string, serverID?: string): string {
-  const name = serverLabel(serverID)
-  return name ? `${title}: ${name}` : title
-}
-
 // The bubble layer, fetched with the first bubble: most sessions raise none,
 // and the entry chunk has a budget. The store that holds them is eager, so a
 // bubble raised before the chunk arrives is drawn when it does.
@@ -171,7 +159,7 @@ function App() {
               : code === -1
                 ? ' (killed by a signal)'
                 : ` (exit code ${code})`
-          const text = `Server stopped unexpectedly${detail}`
+          const text = 'Server stopped unexpectedly'
           // App-wide on purpose: a crash on any server should be heard about.
           // The id names the server rather than filtering the event out.
           showToast({
@@ -179,9 +167,9 @@ function App() {
             category: 'crash',
             tone: 'error',
             title: titled('Server crashed', payload?.serverID),
-            text,
+            text: text + detail,
           })
-          emitNotification('crash', text)
+          emitNotification('crash', titled(text, payload?.serverID) + detail)
         },
       )
     } catch {
@@ -200,10 +188,9 @@ function App() {
   useEffect(() => {
     let cleanup: (() => void) | undefined
     try {
-      // server.go emits {name, ip} — not a bare string.
-      cleanup = EventsOn(EVENTS.PLAYER_JOINED, (d?: { name?: string }) => {
+      cleanup = EventsOn(EVENTS.PLAYER_JOINED, (d?: { name?: string; serverID?: string }) => {
         if (!d?.name) return
-        emitNotification('join', `${d.name} joined the game`)
+        emitNotification('join', `${d.name} joined ${serverLabel(d.serverID) || 'the game'}`)
       })
     } catch {
       /* non-Wails context */
@@ -228,9 +215,10 @@ function App() {
     let c7: (() => void) | undefined
     try {
       c1 = EventsOn(EVENTS.BACKUP_STARTED, (data?: { serverID?: string; filename?: string }) => {
-        useProcessesStore.getState().start(data?.serverID ?? 'backup', 'Backing up world…', {
+        const name = serverLabel(data?.serverID) || 'world'
+        useProcessesStore.getState().start(data?.serverID ?? 'backup', `Backing up ${name}…`, {
           filename: data?.filename,
-          view: { kind: 'tile', tileId: 'backups' },
+          view: { kind: 'tile', tileId: 'backups', serverId: data?.serverID },
         })
       })
       c2 = EventsOn(EVENTS.BACKUP_PROGRESS, (data?: { serverID?: string; percent?: number }) => {
@@ -238,38 +226,41 @@ function App() {
       })
       c3 = EventsOn(EVENTS.BACKUP_COMPLETED, (data?: { serverID?: string }) => {
         useProcessesStore.getState().finish(data?.serverID ?? 'backup', 'done')
-        emitNotification('info', 'Backup completed')
+        emitNotification('info', titled('Backup completed', data?.serverID))
       })
-      c4 = EventsOn(EVENTS.RESTORE_COMPLETED, () => {
-        emitNotification('info', 'Restore completed')
+      c4 = EventsOn(EVENTS.RESTORE_COMPLETED, (data?: { serverID?: string }) => {
+        emitNotification('info', titled('Restore completed', data?.serverID))
       })
       c5 = EventsOn(EVENTS.BACKUP_FAILED, (data?: { serverID?: string; error?: string }) => {
         useProcessesStore.getState().finish(data?.serverID ?? 'backup', 'failed')
-        emitNotification('crash', `Backup failed${data?.error ? ': ' + data.error : ''}`, 'errors')
+        const title = titled('Backup failed', data?.serverID)
+        emitNotification('crash', `${title}${data?.error ? ': ' + data.error : ''}`, 'errors')
         showToast({
           category: 'errors',
           tone: 'error',
-          title: titled('Backup failed', data?.serverID),
+          title,
           text: data?.error || 'The backup failed.',
         })
       })
       // No processes row to finish: a restore never opens one. Restore used
       // to fail through BACKUP_FAILED and toast as a failed backup (#280).
-      c6 = EventsOn(EVENTS.RESTORE_FAILED, (data?: { error?: string }) => {
-        emitNotification('crash', `Restore failed${data?.error ? ': ' + data.error : ''}`, 'errors')
+      c6 = EventsOn(EVENTS.RESTORE_FAILED, (data?: { serverID?: string; error?: string }) => {
+        const title = titled('Restore failed', data?.serverID)
+        emitNotification('crash', `${title}${data?.error ? ': ' + data.error : ''}`, 'errors')
         showToast({
           category: 'errors',
           tone: 'error',
-          title: 'Restore failed',
+          title,
           text: data?.error || 'The restore failed.',
         })
       })
       // Not a backup failure: the archive may be fine and the server is what
       // needs attention, since autosave stays off until it restarts (#309).
-      c7 = EventsOn(EVENTS.AUTOSAVE_STUCK, (data?: { error?: string }) => {
-        const text = `Auto-save is still off: the server did not accept save-on${data?.error ? ' (' + data.error + ')' : ''}`
-        emitNotification('warn', text)
-        showToast({ category: 'warnings', tone: 'warn', title: 'Auto-save is off', text })
+      c7 = EventsOn(EVENTS.AUTOSAVE_STUCK, (data?: { serverID?: string; error?: string }) => {
+        const text = `The server did not accept save-on${data?.error ? ' (' + data.error + ')' : ''}`
+        const title = titled('Auto-save is still off', data?.serverID)
+        emitNotification('warn', `${title}. ${text}`)
+        showToast({ category: 'warnings', tone: 'warn', title, text })
       })
     } catch {
       /* non-Wails context */
@@ -326,7 +317,7 @@ function App() {
           const store = useProcessesStore.getState()
           if (!store.processes[key]) {
             store.start(key, `Downloading ${d?.fileName ?? 'mod'}…`, {
-              view: { kind: 'tile', tileId: 'mods' },
+              view: { kind: 'tile', tileId: 'mods', serverId: d?.serverID },
             })
           }
           store.updateProgress(key, d?.percent ?? 0)
@@ -465,30 +456,33 @@ function App() {
         ),
       )
       offs.push(
-        EventsOn(EVENTS.LOADER_UPDATE_FINISHED, (d?: { version?: string }) => {
+        EventsOn(EVENTS.LOADER_UPDATE_FINISHED, (d?: { serverID?: string; version?: string }) => {
           useProcessesStore.getState().finish(current, 'done')
           useLoaderStore.getState().finishUpdate()
-          emitNotification('info', `Loader updated to ${d?.version ?? 'a new build'}`)
+          emitNotification(
+            'info',
+            titled(`Loader updated to ${d?.version ?? 'a new build'}`, d?.serverID),
+          )
         }),
       )
       offs.push(
-        EventsOn(EVENTS.LOADER_UPDATE_FAILED, (d?: { error?: string; rolledBack?: boolean }) => {
-          useProcessesStore.getState().finish(current, 'failed')
-          useLoaderStore
-            .getState()
-            .failUpdate(d?.error ?? 'The loader update failed.', d?.rolledBack ?? false)
-          emitNotification(
-            'crash',
-            `Loader update failed${d?.error ? ': ' + d.error : ''}`,
-            'errors',
-          )
-          showToast({
-            category: 'errors',
-            tone: 'error',
-            title: 'Loader update failed',
-            text: d?.error || 'The loader update failed.',
-          })
-        }),
+        EventsOn(
+          EVENTS.LOADER_UPDATE_FAILED,
+          (d?: { serverID?: string; error?: string; rolledBack?: boolean }) => {
+            useProcessesStore.getState().finish(current, 'failed')
+            useLoaderStore
+              .getState()
+              .failUpdate(d?.error ?? 'The loader update failed.', d?.rolledBack ?? false)
+            const title = titled('Loader update failed', d?.serverID)
+            emitNotification('crash', `${title}${d?.error ? ': ' + d.error : ''}`, 'errors')
+            showToast({
+              category: 'errors',
+              tone: 'error',
+              title,
+              text: d?.error || 'The loader update failed.',
+            })
+          },
+        ),
       )
       // install:log carries the installer's output for both a first install
       // and a loader update — the backend reuses it deliberately so one log
@@ -530,8 +524,9 @@ function App() {
         (p?: RunFinished & { serverID?: string }) => {
           const toast = failedRunToast(p)
           if (!toast) return
-          emitNotification('error', `${toast.title}. ${toast.text}`)
-          showToast({ ...toast, title: titled(toast.title, p?.serverID) })
+          const title = titled(toast.title, p?.serverID)
+          emitNotification('error', `${title}. ${toast.text}`)
+          showToast({ ...toast, title })
         },
       )
     } catch {
@@ -567,8 +562,8 @@ function App() {
   useEffect(() => {
     let cleanup: (() => void) | undefined
     try {
-      cleanup = EventsOn(EVENTS.SERVER_STARTED, () => {
-        emitNotification('info', 'Server started')
+      cleanup = EventsOn(EVENTS.SERVER_STARTED, (p?: { serverID?: string }) => {
+        emitNotification('info', titled('Server started', p?.serverID))
       })
     } catch {
       /* non-Wails context */
@@ -586,10 +581,9 @@ function App() {
   useEffect(() => {
     let cleanup: (() => void) | undefined
     try {
-      // server.go emits {name} — not a bare string.
-      cleanup = EventsOn(EVENTS.PLAYER_LEFT, (d?: { name?: string }) => {
+      cleanup = EventsOn(EVENTS.PLAYER_LEFT, (d?: { name?: string; serverID?: string }) => {
         if (!d?.name) return
-        emitNotification('join', `${d.name} left the game`)
+        emitNotification('join', `${d.name} left ${serverLabel(d.serverID) || 'the game'}`)
       })
     } catch {
       /* non-Wails context */
@@ -610,9 +604,11 @@ function App() {
     try {
       cleanup = EventsOn(EVENTS.STATS_SNAPSHOT, (snap: TpsSnapshot) => {
         if (!shouldWarn(snap)) return
+        const id = snap.serverID ?? ''
+        const title = titled('Low TPS', id)
         const text = `TPS has been below 14 for 30 seconds, now ${snap.tps.toFixed(1)}`
-        emitNotification('warn', text)
-        showToast({ key: 'low-tps', category: 'warnings', tone: 'warn', title: 'Low TPS', text })
+        emitNotification('warn', `${title}. ${text}`)
+        showToast({ key: `low-tps:${id}`, category: 'warnings', tone: 'warn', title, text })
       })
     } catch {
       /* non-Wails context */

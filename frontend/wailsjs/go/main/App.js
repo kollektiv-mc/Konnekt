@@ -146,8 +146,8 @@ export function GetKommandsCommands() {
   return window['go']['main']['App']['GetKommandsCommands']();
 }
 
-export function GetLastStop() {
-  return window['go']['main']['App']['GetLastStop']();
+export function GetLastStop(arg1) {
+  return window['go']['main']['App']['GetLastStop'](arg1);
 }
 
 export function GetLayoutPresets() {

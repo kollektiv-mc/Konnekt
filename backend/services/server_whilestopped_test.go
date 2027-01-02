@@ -111,8 +111,8 @@ func TestWhileDownRefusesARunningServer(t *testing.T) {
 
 func TestWhileStoppedRefusesWhileAnotherPowerActionHoldsTheGate(t *testing.T) {
 	s, _ := newServerFixture()
-	s.powerMu.Lock()
-	defer s.powerMu.Unlock()
+	curInst(s).powerMu.Lock()
+	defer curInst(s).powerMu.Unlock()
 
 	called := false
 	stopErr, startErr := s.WhileStopped(fixtureServerID, "", nil, t.TempDir(), time.Second, func() { called = true })

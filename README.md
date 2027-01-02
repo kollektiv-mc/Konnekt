@@ -21,7 +21,7 @@ A desktop dashboard for the Minecraft Java servers on your computer.
 [Roadmap](https://konnekt.pages.dev/roadmap)
 
 Konnekt is alpha.
-It runs Vanilla, Paper, Spigot, Bukkit, Fabric, Forge and NeoForge servers, one at a time.
+It runs Vanilla, Paper, Spigot, Bukkit, Fabric, Forge and NeoForge servers, several at once.
 
 ## Features
 

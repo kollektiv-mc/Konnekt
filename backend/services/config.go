@@ -101,6 +101,15 @@ func (s *ConfigService) GetServerConfig(id string) (*models.ServerConfig, error)
 	return nil, fmt.Errorf("server config %q not found", id)
 }
 
+// ServerLabel is the configured name of a server, or its id when the config is
+// gone or unnamed.
+func (s *ConfigService) ServerLabel(id string) string {
+	if cfg, err := s.GetServerConfig(id); err == nil && cfg.Name != "" {
+		return cfg.Name
+	}
+	return id
+}
+
 // validServerID rejects an id that is not one plain path segment. A server id
 // is minted in the frontend and joined straight into data-dir paths by the
 // backup, mod-manifest, config-backup and loader-snapshot services, so an id

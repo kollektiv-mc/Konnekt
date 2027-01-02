@@ -118,11 +118,19 @@ function narrate(id, text, outcome) {
   line(id, text, { source: "manager", outcome });
 }
 
+function pushStatus(id) {
+  events.EventsEmit("server:status", { ...status(id), serverID: id });
+}
+
 function transition(id, state, patch) {
   const r = rec(id);
   r.status = { ...r.status, state, ...patch };
-  events.EventsEmit("server:state", { state, timedOut: false });
-  events.EventsEmit("server:status", status(id));
+  events.EventsEmit("server:state", {
+    state,
+    timedOut: false,
+    serverID: id,
+  });
+  pushStatus(id);
 }
 
 /* Runs [gapMs, fn] steps one after another, each gap measured from the step
@@ -168,7 +176,7 @@ export function startServer(id) {
           ramUsed: Math.round(r.status.ramTotal * 0.31),
         });
         narrate(id, `${name} is running`, "ok");
-        events.EventsEmit("server:started");
+        events.EventsEmit("server:started", { serverID: id });
       },
     ],
   ]);
@@ -197,7 +205,7 @@ export function stopServer(id) {
           ramUsed: 0,
         });
         narrate(id, `${name} stopped`, "ok");
-        events.EventsEmit("server:stopped", r.lastStop);
+        events.EventsEmit("server:stopped", { ...r.lastStop, serverID: id });
       },
     ],
   ]);
@@ -239,8 +247,11 @@ function setOnline(name, online) {
     ...r.status,
     players: roster.filter((x) => x.online).length,
   };
-  events.EventsEmit(online ? "player:joined" : "player:left", { name });
-  events.EventsEmit("server:status", status(SERVER_ID));
+  events.EventsEmit(online ? "player:joined" : "player:left", {
+    name,
+    serverID: SERVER_ID,
+  });
+  pushStatus(SERVER_ID);
 }
 
 export const playerJoined = (name) => setOnline(name, true);
@@ -274,10 +285,7 @@ export function setAccess(patch) {
    is up. This is that tick, and it is what keeps the uptime counting after a
    start rather than reading "0s" until something else happens. */
 export function startStatusTicker() {
-  window.setInterval(
-    () => events.EventsEmit("server:status", status(activeServerId)),
-    10_000,
-  );
+  window.setInterval(() => [...servers.keys()].forEach(pushStatus), 10_000);
 }
 
 // ── Scheduler graphs ────────────────────────────────────────────────────
